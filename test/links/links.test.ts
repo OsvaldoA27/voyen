@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { setup } from '../helpers.ts'
-import * as L from '../../server/library/library.ts'
+import * as L from '../../server/library/index.ts'
 import { audiobookshelf } from '../../server/links/audiobookshelf.ts'
 import { isVolume, putBook } from '../../server/links/komga.ts'
 

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'wouter'
-import type { Card } from '../../server/library/library.ts'
+import type { Card } from '../../server/library/card.ts'
 import { BulkBar } from '../components/library/BulkBar.tsx'
 import { SavedViews } from '../components/library/SavedViews.tsx'
 import { Chips } from '../components/ui/Chips.tsx'

@@ -1,7 +1,7 @@
 import { type DB, now } from '../core/db.ts'
 import { AppError } from '../core/errors.ts'
 import type { Status } from './kinds.ts'
-import { entryRow, removeEntry } from './library.ts'
+import { entryRow, removeEntry } from './works.ts'
 import { addToList } from './lists.ts'
 
 export type Bulk =

@@ -9,7 +9,7 @@ Registro corto: qué se decidió, por qué y qué la haría cambiar. Las del arr
 | D3 | El equipo de la casa es una sesión que puede no tener persona | "¿Quién eres?" no revela nada a un desconocido, y cambiar de perfil renueva la sesión | No se prevé |
 | D4 | El PIN solo sirve en equipos de la casa. Quien administra siempre necesita PIN o contraseña | Sin eso, cualquiera en la sala controla el servidor | No se prevé |
 | D5 | Los tipos propios son comunes a la casa y solo se borran si nadie los usa | Duplicarlos por persona rompe "¿Qué vemos hoy?" | Alguien pide tipos privados |
-| D6 | Las rutas nuevas van en `server/routes/`, una por tema, y reciben sus dependencias | `app.ts` ya era grande. Agregar una función no obliga a tocarlo | Se terminan de mover las antiguas |
+| D6 | Las rutas nuevas van en `server/routes/`, una por tema, y reciben sus dependencias | `app.ts` ya era grande. Agregar una función no obliga a tocarlo | No se prevé |
 | D7 | Lo público se arma campo por campo contra un esquema | Un dato nuevo no se publica por olvido | No se prevé |
 | D8 | Recibir nunca agrega al abrir, y no se leen direcciones privadas | Un enlace no debe escribir en tu biblioteca ni explorar tu red. Si el otro Voyen es local, se usa el archivo | No se prevé |
 | D9 | "Lo vimos juntos" crea un registro por persona, con una clave común | Cada quien es dueño del suyo. Repetir el envío no duplica | No se prevé |

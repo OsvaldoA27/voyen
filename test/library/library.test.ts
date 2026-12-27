@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { eps, setup } from '../helpers.ts'
-import * as L from '../../server/library/library.ts'
+import * as L from '../../server/library/index.ts'
 import { stats } from '../../server/library/stats.ts'
 
 test('serie: avance, siguiente, hueco y al día', () => {

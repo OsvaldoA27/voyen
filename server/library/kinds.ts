@@ -1,3 +1,5 @@
+import type { DB } from '../core/db.ts'
+import { AppError } from '../core/errors.ts'
 // Tipos de medio. `mode` decide cómo se mide el avance:
 //   once: se ve completo de una vez · episodes: temporada + número
 //   count: capítulos sueltos · position: vas en la página o el minuto N · time: sesiones de minutos
@@ -30,3 +32,16 @@ export const BUILTIN: Kind[] = [
 ]
 export const STATUSES = ['planned', 'active', 'paused', 'done', 'dropped'] as const
 export type Status = (typeof STATUSES)[number]
+
+export function kindOf(db: DB, slug: string): Kind {
+  const b = BUILTIN.find(k => k.slug === slug)
+  if (b) return b
+  const c = db.get('select * from kinds where slug=?', slug)
+  if (!c) throw new AppError(422, `Tipo desconocido: ${slug}`)
+  return { ...(c as any), group: slug, custom: true }
+}
+
+export const allKinds = (db: DB): Kind[] => [
+  ...BUILTIN,
+  ...db.all('select * from kinds order by label').map(k => ({ ...(k as any), group: k.slug, custom: true })),
+]

@@ -32,3 +32,8 @@ export function saveConfig(db: DB, c: { contact?: string; sourceUrl?: string; tr
   applyConfig(db)
 }
 export const applyConfig = (db: DB) => void (identity.contact = config(db).contact)
+
+const settingsOf = (db: DB, userId: number) =>
+  JSON.parse(db.get('select settings from users where id=?', userId)?.settings ?? '{}') as Record<string, any>
+
+export const tzOf = (db: DB, userId: number) => settingsOf(db, userId).tz || 'UTC'

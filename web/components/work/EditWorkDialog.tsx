@@ -1,6 +1,6 @@
 import { useMe } from '../../lib/session.ts'
 import { type FormEvent } from 'react'
-import type { WorkDetail } from '../../../server/library/library.ts'
+import type { WorkDetail } from '../../../server/library/detail.ts'
 import { Modal } from '../ui/Modal.tsx'
 import { Field, FormActions, Suggest } from '../ui/fields.tsx'
 import { KindSelect, Select } from '../ui/Select.tsx'

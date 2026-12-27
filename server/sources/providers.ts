@@ -1,5 +1,5 @@
 import type { DB } from '../core/db.ts'
-import type { Details, Unit } from '../library/library.ts'
+import type { Details, Unit } from '../library/works.ts'
 import { AppError } from '../core/errors.ts'
 import { fetchJson, safeGet } from '../core/net.ts'
 import { norm, similarity, stripHtml } from '../core/text.ts'

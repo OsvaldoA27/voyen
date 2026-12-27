@@ -1,10 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { client, eps, setup } from '../helpers.ts'
-import * as L from '../../server/library/library.ts'
+import * as L from '../../server/library/index.ts'
 import { groups } from '../../server/library/groups.ts'
 import { bestOpen, placeOf, places, placesFromClaims } from '../../server/sources/places.ts'
-import { calendar, dailyNotices, noticeBody } from '../../server/library/notices.ts'
+import { dailyNotices, noticeBody } from '../../server/library/notices.ts'
 
 const day = (n: number) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10)
 

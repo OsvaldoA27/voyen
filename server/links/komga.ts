@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { capture, findExact } from '../library/capture.ts'
 import type { DB } from '../core/db.ts'
 import { AppError } from '../core/errors.ts'
-import { entryRow } from '../library/library.ts'
+import { entryRow } from '../library/works.ts'
 import type { Service } from './index.ts'
 import { Server, lan } from './lan.ts'
 

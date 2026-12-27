@@ -1,5 +1,5 @@
 import type { DB, Row } from '../core/db.ts'
-import { SELECT, card, type Card } from './library.ts'
+import { SELECT, card, type Card } from './card.ts'
 import { norm } from '../core/text.ts'
 
 export type Relation = {

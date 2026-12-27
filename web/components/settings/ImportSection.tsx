@@ -1,7 +1,7 @@
 import { kindPlural } from '../../lib/kinds.ts'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Books, Check } from '@phosphor-icons/react'
+
 import { SheetColumns } from './SheetColumns.tsx'
 import type { ColumnMap, SheetInfo } from '../../../server/transfer/sheet.ts'
 import { Field, PasswordField } from '../ui/fields.tsx'

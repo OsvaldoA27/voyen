@@ -1,5 +1,5 @@
 import { Link } from 'wouter'
-import type { Card } from '../../../server/library/library.ts'
+import type { Card } from '../../../server/library/card.ts'
 import { Advance, Open } from './Advance.tsx'
 import { Cover } from './Cover.tsx'
 import { Ribbon } from './Ribbon.tsx'

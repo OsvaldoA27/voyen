@@ -4,7 +4,7 @@ import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { openDb } from '../../server/core/db.ts'
-import * as L from '../../server/library/library.ts'
+import * as L from '../../server/library/index.ts'
 import { exportAll, restoreAll } from '../../server/transfer/portability.ts'
 import { eps, setup } from '../helpers.ts'
 

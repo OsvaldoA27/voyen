@@ -7,7 +7,7 @@ import { eps, setup } from '../helpers.ts'
 import { jellyfin } from '../../server/links/jellyfin.ts'
 import { kodi } from '../../server/links/kodi.ts'
 import { finished, gpodder, mediaKey, record } from '../../server/links/gpodder.ts'
-import { logEvent } from '../../server/library/library.ts'
+import { logEvent } from '../../server/library/events.ts'
 import { parseFeed } from '../../server/sources/providers.ts'
 import { zoned } from '../../server/core/text.ts'
 

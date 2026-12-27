@@ -4,7 +4,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { openDb } from '../server/core/db.ts'
 import { createApp } from '../server/app.ts'
-import { ensureEntry, saveWork, type Details, entryRow, progressOf } from '../server/library/library.ts'
+import { ensureEntry, saveWork, type Details, entryRow } from '../server/library/works.ts'
+import { progressOf } from '../server/library/progress.ts'
 
 export function setup(tz = 'America/Mexico_City') {
   const db = openDb(':memory:')

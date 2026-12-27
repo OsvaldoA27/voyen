@@ -20,7 +20,7 @@ import {
 } from './http.ts'
 import { sendFile } from './files.ts'
 import { Item, findItem } from '../sources/jobs.ts'
-import { allKinds } from '../library/library.ts'
+import { allKinds } from '../library/kinds.ts'
 import * as L from '../library/lists.ts'
 import { safeGet } from '../core/net.ts'
 import * as S from '../social/shares.ts'

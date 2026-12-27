@@ -1,5 +1,6 @@
 import { useInfiniteQuery } from '@tanstack/react-query'
-import type { HistoryItem, WorkDetail } from '../../../server/library/library.ts'
+import type { HistoryItem } from '../../../server/library/history.ts'
+import type { WorkDetail } from '../../../server/library/detail.ts'
 import { LogRow } from './LogRow.tsx'
 import { More } from '../ui/More.tsx'
 import { Failed } from '../ui/states.tsx'

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import type { Card } from '../../server/library/library.ts'
+import type { Card } from '../../server/library/card.ts'
 import type { Candidate } from '../../server/sources/providers.ts'
 import { api } from './api.ts'
 import { toast } from './toast.ts'

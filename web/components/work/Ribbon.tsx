@@ -1,4 +1,4 @@
-import type { Card } from '../../../server/library/library.ts'
+import type { Card } from '../../../server/library/card.ts'
 import { t } from '../../lib/i18n.ts'
 
 export function Ribbon({ c }: { c: Card }) {

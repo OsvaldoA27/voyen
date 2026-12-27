@@ -7,7 +7,9 @@ import assert from 'node:assert/strict'
 import { setup } from '../helpers.ts'
 import { noonOf } from '../../server/core/text.ts'
 import { netflixTitle, parseCsv, parseImport, previewImport, runImport } from '../../server/transfer/importers.ts'
-import { library, saveWork, resolveLabels, history } from '../../server/library/library.ts'
+import { library } from '../../server/library/browse.ts'
+
+import { history } from '../../server/library/history.ts'
 import { parseFeed, youtubeId } from '../../server/sources/providers.ts'
 import { exportAll, exportCsv, restoreAll } from '../../server/transfer/portability.ts'
 

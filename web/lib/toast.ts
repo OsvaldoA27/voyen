@@ -1,5 +1,4 @@
 import { useSyncExternalStore } from 'react'
-import { undo } from './actions.ts'
 
 // ---------- Avisos ----------
 type Toast = { id: number; text: string; undo?: () => void; error?: boolean }

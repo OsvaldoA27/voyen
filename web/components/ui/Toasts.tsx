@@ -1,5 +1,5 @@
 import { t } from '../../lib/i18n.ts'
-import { dismiss, toast, useToasts } from '../../lib/toast.ts'
+import { dismiss, useToasts } from '../../lib/toast.ts'
 
 export function Toasts() {
   return (

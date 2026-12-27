@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { type DB, now } from '../core/db.ts'
 import { shrink } from '../sources/jobs.ts'
-import { tzOf } from './library.ts'
+import { tzOf } from '../core/config.ts'
 import { fetchJson, patient, safeGet } from '../core/net.ts'
 import { localDay, norm } from '../core/text.ts'
 

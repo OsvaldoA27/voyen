@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { client, eps } from '../helpers.ts'
-import { ensureEntry, entryRow, saveWork } from '../../server/library/library.ts'
+import { ensureEntry, entryRow, saveWork } from '../../server/library/works.ts'
 
 async function start(scope = 'ai-write') {
   const c = await client()

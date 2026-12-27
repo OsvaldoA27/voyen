@@ -5,7 +5,7 @@ import { z } from 'zod'
 import { type DB, type Row, now } from '../core/db.ts'
 import { AppError, notFound } from '../core/errors.ts'
 import { Item, artFile, itemOf } from '../sources/jobs.ts'
-import { entryRow } from '../library/library.ts'
+import { entryRow } from '../library/works.ts'
 import { stats } from '../library/stats.ts'
 import { norm } from '../core/text.ts'
 

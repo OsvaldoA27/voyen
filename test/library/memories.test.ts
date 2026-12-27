@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import * as L from '../../server/library/library.ts'
+import * as L from '../../server/library/index.ts'
 import { calendar } from '../../server/library/notices.ts'
 import { stats } from '../../server/library/stats.ts'
 import { eps, setup } from '../helpers.ts'

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useLocation } from 'wouter'
-import type { WorkDetail } from '../../../server/library/library.ts'
+import type { WorkDetail } from '../../../server/library/detail.ts'
 import { HitRow } from './HitRow.tsx'
 import { Modal } from '../ui/Modal.tsx'
 import { Field } from '../ui/fields.tsx'

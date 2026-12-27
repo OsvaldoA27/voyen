@@ -1,4 +1,4 @@
-import type { home } from '../../../server/library/library.ts'
+import type { home } from '../../../server/library/home.ts'
 import { Checklist } from '../ui/Checklist.tsx'
 import { markSeen, seen } from '../../lib/guides.ts'
 import { t } from '../../lib/i18n.ts'

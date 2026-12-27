@@ -1,16 +1,9 @@
 import { type DB, type Row, now } from '../core/db.ts'
-import {
-  addAlias,
-  ensureEntry,
-  entryRow,
-  kindOf,
-  logEvent,
-  progressOf,
-  saveWork,
-  tzOf,
-  unitsIn,
-  type LogInput,
-} from './library.ts'
+import { addAlias, ensureEntry, entryRow, saveWork } from './works.ts'
+import { kindOf } from './kinds.ts'
+import { logEvent, type LogInput } from './events.ts'
+import { progressOf, unitsIn } from './progress.ts'
+import { tzOf } from '../core/config.ts'
 import { relatedTo } from './groups.ts'
 import { AppError, notFound } from '../core/errors.ts'
 import { localDay, norm, similarity, instantOf } from '../core/text.ts'

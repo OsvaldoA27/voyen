@@ -1,6 +1,7 @@
 import { type DB, now } from '../core/db.ts'
 import { AppError, notFound } from '../core/errors.ts'
-import { type Card, SELECT, card, entryRow } from './library.ts'
+import { type Card, SELECT, card } from './card.ts'
+import { entryRow } from './works.ts'
 
 export type List = {
   id: number

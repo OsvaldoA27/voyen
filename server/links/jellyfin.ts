@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import type { DB } from '../core/db.ts'
-import { kindOf } from '../library/library.ts'
+import { kindOf } from '../library/kinds.ts'
 import type { Service } from './index.ts'
 import { jellyfinUser } from './media.ts'
 import { localDay, norm } from '../core/text.ts'
