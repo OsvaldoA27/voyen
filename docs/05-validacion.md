@@ -8,7 +8,7 @@ Versión 0.4.0. Lo marcado con (0.2.0) se comprobó en esa versión y no se repi
 
 | Prueba | Resultado |
 |---|---|
-| Reglas, API y asistente (`npm test`) | 173 de 173 |
+| Reglas, API y asistente (`npm test`) | 174 de 174 |
 | Navegador (`npm run test:e2e`) | 54 de 54. Incluye perfiles, reparar un historial de Netflix, calificar de corrido, PIN, listas, enlaces públicos, la extensión, música, hojas CSV, acciones en lote y vistas guardadas |
 | Firefox, Safari (WebKit), iPhone 15 y Pixel 7 emulados | El recorrido completo pasa en los cuatro: cuenta, registro, lista, enlace y perfiles |
 | Fuentes reales (`npm run test:live`) | 10 de 10 sin clave. Las 2 de TMDB pasaron con clave en la 0.2.0 |

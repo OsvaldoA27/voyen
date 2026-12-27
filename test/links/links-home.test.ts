@@ -49,15 +49,20 @@ test('kodi: anota lo visto en orden, y volver a abrirlo no cuenta como otra vez'
       const { method, params } = JSON.parse(s),
         cut = (l: any[]) =>
           l.toSorted((a, b) => b.lastplayed.localeCompare(a.lastplayed)).slice(params.limits.start, params.limits.end)
-      const answers = new Map<string, () => unknown>([
-        ['JSONRPC.Version', () => ({ version: { major: 13 } })],
-        ['VideoLibrary.GetEpisodes', () => ({ episodes: cut(episodes) })],
-        ['VideoLibrary.GetMovies', () => ({ movies: cut(movies) })],
-        ['VideoLibrary.GetTVShows', () => ({ tvshows: [{ tvshowid: 7, uniqueid: { tmdb: '99' } }] })],
-      ])
-      const answer = answers.get(method)
-      if (!answer) return void r.writeHead(404).end()
+      const answer = () => {
+        switch (method) {
+          case 'JSONRPC.Version':
+            return { version: { major: 13 } }
+          case 'VideoLibrary.GetEpisodes':
+            return { episodes: cut(episodes) }
+          case 'VideoLibrary.GetMovies':
+            return { movies: cut(movies) }
+          case 'VideoLibrary.GetTVShows':
+            return { tvshows: [{ tvshowid: 7, uniqueid: { tmdb: '99' } }] }
+        }
+      }
       const result = answer()
+      if (!result) return void r.writeHead(404).end()
       r.end(JSON.stringify({ jsonrpc: '2.0', id: 1, result }))
     })
   })

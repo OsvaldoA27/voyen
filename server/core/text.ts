@@ -47,11 +47,18 @@ export const validTz = (tz: string) => {
   }
 }
 
+/** Se repite hasta que no cambia, para que quitar una etiqueta nunca deje armada otra. */
+function dropTags(s: string) {
+  let before
+  do {
+    before = s
+    s = s.replace(/<[^>]*>/g, '')
+  } while (s !== before)
+  return s
+}
 export const stripHtml = (s?: string | null) =>
   s
-    ? s
-        .replace(/<br\s*\/?>|<\/p>/gi, '\n')
-        .replace(/<[^>]*>/g, '')
+    ? dropTags(s.replace(/<br\s*\/?>|<\/p>/gi, '\n'))
         .replace(/&(?:#(\d+)|#x([0-9a-f]+)|(amp|lt|gt|quot|apos|nbsp));/gi, (_, d, h, n) =>
           n
             ? ({ amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' } as Record<string, string>)[

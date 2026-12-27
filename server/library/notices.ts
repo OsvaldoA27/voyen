@@ -103,7 +103,8 @@ export async function dailyNotices(
       }
       db.run("update users set settings=json_set(settings,'$.notifiedDay',?) where id=?", today, u.id)
     } catch (e) {
-      console.error('Aviso no enviado:', (e as Error).message)
+      // En un solo renglón: el mensaje puede traer texto del servidor de avisos.
+      console.error('Aviso no enviado:', (e as Error).message.replace(/[\r\n]+/g, ' '))
     }
   }
   return sent

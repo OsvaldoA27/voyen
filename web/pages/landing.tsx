@@ -373,7 +373,7 @@ export default function Landing({ setup }: { setup: boolean }) {
           <p>
             {t('Abre localhost:4747 y crea tu cuenta.', 'Open localhost:4747 and create your account.')}{' '}
             {t('¿Falló algo o tienes una idea?', 'Something failed, or you have an idea?')}{' '}
-            <External href={source.includes('//github.com/') ? `${source}/issues` : source}>
+            <External href={/^https:\/\/github\.com\//.test(source) ? `${source}/issues` : source}>
               {t('Cuéntalo en el repositorio', 'Tell us in the repository')}
             </External>
           </p>

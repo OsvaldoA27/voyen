@@ -11,7 +11,7 @@ self.addEventListener('activate', e =>
   ),
 )
 self.addEventListener('message', e => {
-  if (e.data !== 'clear') return
+  if (e.origin !== self.location.origin || e.data !== 'clear') return
   turn++
   e.waitUntil(caches.delete(DATA).then(() => e.ports[0]?.postMessage('ok')))
 })
