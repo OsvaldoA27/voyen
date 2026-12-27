@@ -51,12 +51,12 @@ export function publicRoutes(app: App, { db, dataDir }: Kit) {
     return c.json(d)
   })
   app.get('/api/public/:code/covers/:id', async c =>
-    sendFile(c, await S.sharedCover(db, dataDir, code(c), id(c)), 'public, max-age=86400'),
+    sendFile(c, await S.sharedCover(db, dataDir, code(c), id(c)), 'private, max-age=3600'),
   )
   app.get('/api/public/:code/card.jpg', async c =>
     c.body(new Uint8Array(await S.shareCard(db, dataDir, code(c))), 200, {
       'content-type': 'image/jpeg',
-      'cache-control': 'public, max-age=3600',
+      'cache-control': 'private, max-age=3600',
     }),
   )
 }
@@ -155,7 +155,6 @@ export function socialRoutes(app: App, { db }: Kit) {
     ...d,
     items: d.items.map(i => ({
       ...i,
-      // La portada se pide al catálogo o al Voyen de quien compartió, nunca a una dirección que venga en los datos.
       coverUrl: i.coverUrl ?? null,
       workId: findItem(db, U(c), i) ?? null,
       // Un tipo propio de otra instalación aquí no existe.

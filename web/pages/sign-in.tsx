@@ -4,6 +4,7 @@ import { Brand } from '../components/Brand.tsx'
 import { Field, PasswordField } from '../components/fields.tsx'
 import { api, qc } from '../lib/api.ts'
 import { useAct } from '../lib/hooks.ts'
+import { forget } from '../lib/profile.ts'
 import { getLang, t } from '../lib/i18n.ts'
 
 export function SignIn({ setup }: { setup: boolean }) {
@@ -20,6 +21,7 @@ export function SignIn({ setup }: { setup: boolean }) {
           'POST',
           setup ? { ...d, tz: Intl.DateTimeFormat().resolvedOptions().timeZone, lang: getLang() } : d,
         )
+        await forget()
         await qc.invalidateQueries()
       } catch (x) {
         setErr((x as Error).message)

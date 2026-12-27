@@ -80,6 +80,11 @@ for (const [a, n] of [
   ['fe80::', 10],
   ['ff00::', 8],
   ['64:ff9b::', 96],
+  ['64:ff9b:1::', 48],
+  ['fec0::', 10],
+  ['2002::', 16],
+  ['2001::', 32],
+  ['::', 96],
 ] as const)
   blocked.addSubnet(a, n, 'ipv6')
 export function isPrivate(ip: string) {

@@ -67,8 +67,8 @@ const privacy = (): Block[] => [
       'When you search or refresh a title, Voyen sends the search text or the title identifier to the sources on the credits page. It does not send your username or your history.',
     ),
     t(
-      'En los resultados de búsqueda, tu navegador carga las portadas directamente desde esas fuentes, que ven tu dirección IP. Las portadas de tu biblioteca se sirven desde tu instalación.',
-      'In search results, your browser loads covers directly from those sources, which can see your IP address. Covers in your library are served from your installation.',
+      'En los resultados de búsqueda y al revisar un enlace recibido, tu navegador carga las portadas directamente desde su origen, que ve tu dirección IP. Las portadas de tu biblioteca se sirven desde tu instalación.',
+      'In search results and when reviewing a received link, your browser loads covers directly from their origin, which can see your IP address. Covers in your library are served from your installation.',
     ),
   ],
   [

@@ -140,6 +140,12 @@ create table shares (
 );
 create index shares_user on shares(user_id);
 `,
+  // SQLite reutiliza el número de lo borrado: sin esto, un enlace viejo enseñaría otra obra u otra lista.
+  `
+create trigger works_shares after delete on works begin delete from shares where kind='work' and ref=old.id; end;
+create trigger lists_shares after delete on lists begin delete from shares where kind='list' and ref=old.id; end;
+delete from shares where (kind='work' and ref not in (select id from works)) or (kind='list' and ref not in (select id from lists));
+`,
 ]
 
 export type DB = ReturnType<typeof openDb>

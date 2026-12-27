@@ -114,7 +114,7 @@ export function tonight(db: DB, me: number, ids: number[], f: { kind?: string; m
 
 /**
  * Lo vimos juntos: anota en mi diario y en el de los demás. Cada registro es de su dueño, que puede corregirlo o borrarlo.
- * La clave `together:` los une para que deshacer quite todos.
+ * La clave `together:<quien anota>:` los une: solo esa persona, y recién hecho, puede quitarlo de todos.
  */
 export function logTogether(db: DB, me: number, workId: number, i: LogInput, ids: number[]) {
   return db.tx(() => {
@@ -125,7 +125,7 @@ export function logTogether(db: DB, me: number, workId: number, i: LogInput, ids
     const names = [db.get('select name from users where id=?', me)!.name as string, ...list.map(u => u.name as string)],
       extra = i.companions?.trim()
     const withWho = (own: string) => [...names.filter(n => n !== own), ...(extra ? [extra] : [])].join(', ')
-    const key = `together:${randomUUID()}`,
+    const key = `together:${me}:${randomUUID()}`,
       mine = logEvent(db, me, workId, { ...i, companions: withWho(names[0]), dedupeKey: key })
     const item = itemOf(db, workId),
       event = db.get('select season,number_from,number,label,minutes,estimated from events where id=?', mine.id)!

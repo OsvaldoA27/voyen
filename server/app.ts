@@ -150,7 +150,16 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
       throw new AppError(422, 'Datos demasiado grandes')
     },
   })
-  app.use('/api/*', (c, next) => (/^\/api\/(import|restore)/.test(c.req.path) ? big(c, next) : small(c, next)))
+  // Una lista recibida trae hasta mil obras con su resumen.
+  const list = bodyLimit({
+    maxSize: 8 * 2 ** 20,
+    onError: () => {
+      throw new AppError(422, 'Datos demasiado grandes')
+    },
+  })
+  app.use('/api/*', (c, next) =>
+    (/^\/api\/(import|restore)/.test(c.req.path) ? big : /^\/api\/receive/.test(c.req.path) ? list : small)(c, next),
+  )
   app.use('/api/*', async (c, next) => {
     if (!/^\/api\/(covers|backdrops)\//.test(c.req.path)) c.header('cache-control', 'no-store')
     // Protección CSRF: con cookie, un cambio solo se acepta desde el mismo sitio.
@@ -669,11 +678,12 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
     const e = id(c)
     return c.json(
       db.tx(() => {
-        const key = db.get('select dedupe_key k from events where id=? and user_id=?', e, U(c))?.k as string | null,
+        const ev = db.get('select dedupe_key k,created_at t from events where id=? and user_id=?', e, U(c)),
           workId = lib.deleteEvent(db, U(c), e)
-        // Deshacer algo que se acaba de anotar entre varios lo quita de todos los diarios.
-        if (c.req.query('together') === '1' && key?.startsWith('together:'))
-          for (const x of db.all('select id,user_id from events where dedupe_key=?', key))
+        // Deshacer quita de todos los diarios lo que uno mismo acaba de anotar. Después, o si lo anotó otra persona, solo lo propio.
+        const undo = ev?.k?.startsWith(`together:${U(c)}:`) && Date.now() - Date.parse(ev.t) < 10 * 60_000
+        if (c.req.query('together') === '1' && undo)
+          for (const x of db.all('select id,user_id from events where dedupe_key=?', ev!.k))
             lib.deleteEvent(db, x.user_id, x.id)
         return { workId }
       }),
@@ -784,7 +794,7 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
     const d = await c.req.json().catch(() => {
       throw new AppError(400, 'El archivo no es JSON válido')
     })
-    jobs.backup(db, join(opts.dataDir, 'backups', 'antes-de-restaurar'), 3)
+    jobs.backup(db, join(opts.dataDir, 'backups', 'antes-de-restaurar'), 3, true)
     return c.json(restoreAll(db, U(c), d))
   })
 

@@ -137,6 +137,16 @@ function worksOf(db: DB, s: Row): number[] {
     )
     .map(r => r.w)
 }
+/** Un podcast privado lleva su clave en la dirección, y una portada pegada a mano puede llevar la de otro servidor. */
+const publicUrl = (url: string | null | undefined) => {
+  if (!url || !URL.canParse(url)) return null
+  const u = new URL(url)
+  return u.protocol === 'https:' && !u.search && !u.username && /\.[a-z]{2,}$/i.test(u.hostname) ? url : null
+}
+const publicItem = (db: DB, id: number) => {
+  const i = itemOf(db, id)
+  return { ...i, coverUrl: publicUrl(i.coverUrl), ids: i.ids.filter(x => x.provider !== 'rss') }
+}
 export function shared(db: DB, code: string): Shared {
   const s = find(db, code),
     o = JSON.parse(s.options) as { name: boolean; ratings: boolean; message: string },
@@ -155,7 +165,7 @@ export function shared(db: DB, code: string): Shared {
     items: ids.map(id => {
       const w = db.get('select cover_url,cover_file from works where id=?', id)!
       return {
-        ...itemOf(db, id),
+        ...publicItem(db, id),
         n: id,
         cover: !!(w.cover_url || w.cover_file),
         rating: o.ratings

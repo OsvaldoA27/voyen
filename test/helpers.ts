@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict'
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -69,4 +70,31 @@ export async function client(ip = () => '1.1.1.1') {
     setup: () =>
       call('POST', '/api/setup', { username: 'ana', password: 'una-clave-larga', tz: 'America/Mexico_City' }),
   }
+}
+
+/** Otra persona o equipo contra el mismo servidor, con su propia cookie. */
+function device(c: Awaited<ReturnType<typeof client>>) {
+  let cookie = ''
+  return async (method: string, path: string, body?: unknown, headers: Record<string, string> = {}) => {
+    const r = await c.app.request(path, {
+      method,
+      headers: { cookie, 'content-type': 'application/json', ...headers },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+    cookie = r.headers.get('set-cookie')?.split(';')[0] ?? cookie
+    return { status: r.status, json: (await r.json().catch(() => null)) as any }
+  }
+}
+export async function family() {
+  const c = await client()
+  await c.setup()
+  await c.call('PATCH', '/api/me/profile', { name: 'Ana' })
+  const make = async (b: object) => (await c.call('POST', '/api/profiles', b)).json.id as number,
+    luis = await make({ name: 'Luis', role: 'member', password: 'otra-clave-larga', username: 'luis' }),
+    mia = await make({ name: 'Mía', role: 'child' }),
+    asLuis = device(c)
+  assert.equal((await asLuis('POST', '/api/login', { username: 'luis', password: 'otra-clave-larga' })).status, 200)
+  const work = async (who: typeof c.call, b: object, status = 'planned') =>
+    (await who('POST', '/api/works', { status, manual: b })).json.id as number
+  return { c, ana: c.call, asLuis: asLuis as unknown as typeof c.call, luis, mia, work, device: () => device(c) }
 }

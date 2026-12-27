@@ -5,7 +5,7 @@ const esc = (s: string) => s.replace(/[&<>"']/g, x => `&#${x.charCodeAt(0)};`)
 /** La página que se entrega. En un enlace compartido lleva el título y la imagen que leen WhatsApp, Discord y demás. */
 export function page(db: DB, html: string, url: URL) {
   html = html.replace('"/og.jpg"', `"${url.origin}/og.jpg"`)
-  const code = url.pathname.startsWith('/c/') && codeIn(decodeURI(url.pathname))
+  const code = url.pathname.startsWith('/c/') && codeIn(url.pathname)
   if (!code) return html
   let d
   try {

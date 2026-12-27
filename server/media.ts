@@ -13,6 +13,12 @@ export const mediaUsers = (db: DB) => read(db)
 export function assign(db: DB, u: MediaUser) {
   write(db, [...read(db).filter(x => x.source !== u.source || x.name !== u.name), u])
 }
+/** Al borrar un perfil: su número se puede reutilizar y no debe heredar lo que ve otra persona. */
+export const forgetProfile = (db: DB, profile: number) =>
+  write(
+    db,
+    read(db).map(x => (x.profile === profile ? { ...x, profile: null } : x)),
+  )
 /** A qué perfil va lo que vio este usuario. Nulo significa que se pidió no registrarlo. */
 export function route(db: DB, owner: number, source: MediaUser['source'], data: any): number | null {
   const name = String((source === 'plex' ? data?.Account?.title : data?.NotificationUsername) ?? '')

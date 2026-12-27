@@ -7,9 +7,21 @@ import type { Profile } from '../../server/routes/profiles.ts'
 export const useProfiles = (on = true) =>
   useQuery<Profile[]>({ queryKey: ['profiles'], queryFn: () => api('/profiles'), enabled: on })
 
+/** Borra la copia para usar sin conexión, que es de quien estaba antes. */
+export async function forget() {
+  const sw = navigator.serviceWorker?.controller
+  if (sw)
+    await new Promise(done => {
+      const { port1, port2 } = new MessageChannel()
+      port1.onmessage = done
+      sw.postMessage('clear', [port2])
+      setTimeout(done, 500)
+    })
+  else if ('caches' in window) await caches.delete('voyen-data-1').catch(() => {})
+}
 /** Recarga la app sin rastro del perfil anterior. */
 export async function fresh(to = '/') {
-  if ('caches' in window) await caches.delete('voyen-data-1').catch(() => {})
+  await forget()
   qc.clear()
   location.href = to
 }

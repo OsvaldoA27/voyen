@@ -127,7 +127,10 @@ export function itemOf(db: DB, workId: number): Item {
     summary: w.summary?.slice(0, 1500) ?? null,
     runtime: w.runtime,
     total: w.total,
-    ids: db.all('select provider,external_id externalId from external_ids where work_id=? limit 12', workId) as any,
+    ids: db.all(
+      'select provider,external_id externalId from external_ids where work_id=? and length(external_id)<=300 limit 12',
+      workId,
+    ) as any,
   }
 }
 /** La ficha de esta persona para esa obra: por identificador y, si no hay, por título, tipo y año. */
@@ -283,15 +286,16 @@ export function artFile(db: DB, dir: string, workId: number, art: Art): Promise<
 
 // ---------- Respaldo ----------
 
-export function backup(db: DB, dir: string, keep = 7) {
+/** `each` guarda una copia por vez y no una por día: la de seguridad no debe pisar a la anterior. */
+export function backup(db: DB, dir: string, keep = 7, each = false) {
   mkdirSync(dir, { recursive: true })
-  const file = join(dir, `voyen-${now().slice(0, 10)}.db`)
+  const file = join(dir, `voyen-${each ? now().replace(/[:.]/g, '-') : now().slice(0, 10)}.db`)
   // Primero se completa la copia nueva; la anterior del día solo se reemplaza al final.
   rmSync(`${file}.tmp`, { force: true })
   db.run('vacuum into ?', `${file}.tmp`)
   renameSync(`${file}.tmp`, file)
   for (const f of readdirSync(dir)
-    .filter(f => /^voyen-\d{4}-\d\d-\d\d\.db$/.test(f))
+    .filter(f => /^voyen-\d{4}-\d\d-\d\d(T[\dZ-]+)?\.db$/.test(f))
     .sort()
     .slice(0, -keep))
     rmSync(join(dir, f))

@@ -6,6 +6,7 @@ import { type DB, now } from '../db.ts'
 import { AppError } from '../errors.ts'
 import { type App, COOKIE, type Kit, Password, U, admin, body, id, owner, str } from '../http.ts'
 import { backup } from '../jobs.ts'
+import { forgetProfile } from '../media.ts'
 import { norm } from '../text.ts'
 
 export const COLORS = 8
@@ -133,6 +134,8 @@ export function profileRoutes(app: App, { db, dataDir }: Kit) {
     const pass = b.password && (await auth.hashPassword(b.password)),
       pin = b.pin && (await auth.hashPassword(b.pin))
     db.tx(() => {
+      // Se repite aquí: mientras se cifraba la clave, otra petición pudo quitar a la otra persona que administraba.
+      if (role !== 'admin' && lastAdmin(uid)) throw new AppError(409, 'Tiene que quedar alguien que administre')
       const set = (col: string, v: string | number | null) => db.run(`update users set ${col}=? where id=?`, v, uid)
       if (b.name) set('name', b.name)
       if (b.color !== undefined) set('color', b.color)
@@ -145,6 +148,7 @@ export function profileRoutes(app: App, { db, dataDir }: Kit) {
         set('password_hash', '')
         db.run('delete from tokens where user_id=?', uid)
         db.run('delete from shares where user_id=?', uid)
+        db.run("update users set settings=json_remove(settings,'$.calendarKey','$.notifyUrl') where id=?", uid)
       }
       if ((pass && uid !== U(c)) || (b.role && b.role !== u.role && uid !== U(c)))
         db.run('delete from sessions where user_id=? and home=0', uid)
@@ -156,8 +160,11 @@ export function profileRoutes(app: App, { db, dataDir }: Kit) {
     if (uid === U(c)) throw new AppError(409, 'No puedes borrar el perfil que estás usando')
     if (!db.get('select 1 from users where id=?', uid)) throw new AppError(404, 'Ese perfil ya no existe')
     // Borrar a alguien se lleva todo su historial: antes queda una copia en la carpeta de datos.
-    backup(db, join(dataDir, 'backups', 'antes-de-borrar-perfil'), 5)
-    db.run('delete from users where id=?', uid)
+    backup(db, join(dataDir, 'backups', 'antes-de-borrar-perfil'), 5, true)
+    db.tx(() => {
+      forgetProfile(db, uid)
+      db.run('delete from users where id=?', uid)
+    })
     return c.json({ ok: true })
   })
   app.patch('/api/me/profile', owner, async c => {

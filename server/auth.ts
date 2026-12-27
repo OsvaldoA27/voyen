@@ -26,8 +26,11 @@ function attempt(key: string, max: number, minutes: number) {
   const f = fails.get(key)
   if (f && f.until < Date.now()) fails.delete(key)
   else if (f && f.n >= max) throw new AppError(429, `Demasiados intentos. Espera ${minutes} minutos`)
-  fails.set(key, { n: (fails.get(key)?.n ?? 0) + 1, until: Date.now() + minutes * 60_000 })
-  return () => fails.delete(key)
+  const now = fails.get(key) ?? { n: 0, until: Date.now() + minutes * 60_000 }
+  now.n++
+  fails.set(key, now)
+  // Solo perdona este intento: entrar a la cuenta propia no debe borrar los que se hicieron contra otra.
+  return () => void now.n--
 }
 export async function login(db: DB, username: string, password: string, ip: string) {
   const forgive = attempt(ip, 8, 15),
@@ -77,8 +80,10 @@ export async function enterProfile(db: DB, token: string, userId: number, secret
 }
 
 export async function changePassword(db: DB, userId: number, current: string, next: string, keep?: string) {
+  const forgive = attempt(`clave:${userId}`, 8, 15)
   if (!(await verify(current, db.get('select password_hash h from users where id=?', userId)!.h || NOBODY)))
     throw new AppError(403, 'La contraseña actual no es correcta')
+  forgive()
   const h = await hashPassword(next)
   db.tx(() => {
     db.run('update users set password_hash=? where id=?', h, userId)
