@@ -41,6 +41,7 @@ Registro corto: qué se decidió, por qué y qué la haría cambiar. Las del arr
 | D35 | La extensión lee la lista de episodios por el texto visible, no por las clases del sitio | Las clases cambian seguido y no se pueden vigilar: esos sitios bloquean navegadores automáticos | Un sitio no muestra el dato como texto |
 | D36 | Lo que un sitio marca como visto se anota sin fecha y solo cuando se pulsa el botón | No se sabe cuándo se vio, y ponerle hoy falsearía los números del día | No se prevé |
 | D37 | La lista de la serie se recuerda en la pestaña, en `sessionStorage` | Es dato del propio sitio, no sale de ahí y se borra al cerrar la pestaña | No se prevé |
+| D38 | Las plataformas conocidas se autorizan juntas. No se pide "todos los sitios" | Un permiso total leería también el banco y el correo | No se prevé |
 
 ## Cómo agregar algo
 
@@ -50,6 +51,7 @@ Registro corto: qué se decidió, por qué y qué la haría cambiar. Las del arr
 | Un formato para importar | `FORMATS` y su lector en `server/importers.ts`, y su ayuda en `ImportSection.tsx` |
 | Un tema de la API | Un archivo en `server/routes/` con sus reglas aparte, sin HTTP |
 | Un cambio en la base | Una migración al final de la lista en `server/db.ts`. Nunca se edita una anterior |
+| Una plataforma al permiso conjunto | Su dirección en `extension/sites.js` |
 | Un sitio que la extensión no reconoce | Una regla en `extension/detect.js` y un caso en `test/detect.test.ts` |
 | Una herramienta del asistente | `server/mcp.ts`, con su permiso y su forma de deshacer |
 | Una columna que la hoja CSV no reconoce | Su nombre en `NAMES`, `KINDS` o `STATUS` de `server/sheet.ts` |

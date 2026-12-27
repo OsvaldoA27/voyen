@@ -5,6 +5,7 @@
 ### Nuevo
 
 - **La extensión entiende la página de una serie.** Reconoce título, temporada y episodio, te dice dónde vas en tu Voyen y anota juntos los que el sitio marca como vistos y te faltan. Se guardan sin fecha.
+- **Un solo permiso para todas las plataformas,** en vez de activarlas una por una. YouTube va aparte, porque anotaría cada video.
 - Al registrar un capítulo puedes incluir los anteriores que falten.
 - El registro automático funciona en reproductores que no dicen qué episodio es, si lo abriste desde la lista de la serie.
 

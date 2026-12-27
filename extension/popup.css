@@ -104,6 +104,16 @@ button {
   color: var(--ink);
   font-weight: 600;
 }
+#everywhere {
+  margin-top: 12px;
+  padding-top: 8px;
+  border-top: 1px solid light-dark(#0000001a, #ffffff1a);
+}
+#platforms {
+  margin-left: 29px;
+  font-size: 12px;
+  line-height: 16px;
+}
 #change {
   margin-top: 4px;
   padding: 0;

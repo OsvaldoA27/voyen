@@ -84,7 +84,15 @@ chrome.runtime.onStartup.addListener(() => {
   sync()
   flush()
 })
-chrome.permissions.onAdded.addListener(sync)
+chrome.permissions.onAdded.addListener(async p => {
+  await sync()
+  // Las pestañas ya abiertas empiezan sin recargar. Repetirlo no hace nada: content.js se protege solo.
+  const { server } = await get(),
+    mine = server ? new URL(server).host : ''
+  for (const t of await chrome.tabs.query({ url: p.origins ?? [] }))
+    if (new URL(t.url).host !== mine)
+      chrome.scripting.executeScript({ target: { tabId: t.id }, files: ['detect.js', 'content.js'] }).catch(() => {})
+})
 chrome.permissions.onRemoved.addListener(sync)
 chrome.alarms.onAlarm.addListener(flush)
 chrome.runtime.onMessage.addListener((m, sender, reply) => {

@@ -100,12 +100,34 @@ async function compare() {
   }
 }
 
+/** Un solo permiso para todas, en vez de repetirlo sitio por sitio. */
+async function everywhere() {
+  const origins = Object.values(voyenSites).flat()
+  $('#platforms').textContent = Object.keys(voyenSites).join(', ') + '. YouTube va aparte.'
+  $('#all').checked = await chrome.permissions.contains({ origins })
+  $('#platforms').hidden = $('#all').checked
+  $('#all').onchange = async e => {
+    const on = e.target.checked
+    // La ventana de permiso puede cerrar esta: lo que sigue lo termina background.js.
+    e.target.checked = on
+      ? await chrome.permissions.request({ origins })
+      : !(await chrome.permissions.remove({ origins }))
+    if (on && e.target.checked) say('Listo. Se anota al terminar de ver o leer')
+    if (!on) say('Ya no se registra solo en las plataformas')
+    if (tab?.url?.startsWith('http'))
+      $('#auto').checked = await chrome.permissions.contains({
+        origins: [new URL(tab.url).origin.replace(/:\d+$/, '') + '/*'],
+      })
+  }
+}
+
 async function start() {
   const { server, token } = await chrome.storage.local.get({ server: '', token: '' })
   $('#connect').hidden = !!(server && token)
-  $('#log').hidden = $('#change').hidden = !(server && token)
+  $('#log').hidden = $('#change').hidden = $('#everywhere').hidden = !(server && token)
   $('#connect').server.value = server || 'http://localhost:4747'
   if (!server || !token) return
+  void everywhere()
   ;[tab] = await chrome.tabs.query({ active: true, currentWindow: true })
   // Un enlace compartido de cualquier Voyen se abre en el tuyo, donde se revisa antes de agregar.
   if (/\/c\/[^/]*[a-f0-9]{24}$/.test(tab.url?.split(/[?#]/)[0] ?? '')) {
@@ -157,14 +179,14 @@ async function start() {
   $('#auto').onchange = async e => {
     if (e.target.checked) {
       e.target.checked = await chrome.permissions.request({ origins })
-      if (e.target.checked) {
-        await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['detect.js', 'content.js'] })
-        say('Listo. Se anota al terminar de ver o leer')
-      }
+      if (e.target.checked) say('Listo. Se anota al terminar de ver o leer')
     } else {
-      await chrome.permissions.remove({ origins })
+      // Puede venir del permiso de todas las plataformas: se quita el que cubra este sitio.
+      const all = (await chrome.permissions.getAll()).origins ?? []
+      await chrome.permissions.remove({ origins: all.filter(o => voyenCovers(o, u.hostname)) })
       say('Ya no se registra solo en este sitio')
     }
+    void everywhere()
   }
 }
 $('#log').onsubmit = async e => {
@@ -212,6 +234,7 @@ $('#connect').onsubmit = async e => {
 $('#change').onclick = () => {
   $('#connect').hidden = false
   $('#log').hidden = true
+  $('#everywhere').hidden = true
   $('#change').hidden = true
 }
 start()

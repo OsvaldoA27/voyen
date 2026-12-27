@@ -70,7 +70,7 @@ Para usarlo fuera de casa o instalarlo en el teléfono necesitas HTTPS: ver [Mó
 
 1. En Voyen, abre Ajustes, Conexiones y descarga la extensión. Descomprime el archivo.
 2. En Chrome, Edge o Brave abre `chrome://extensions`, activa el modo de desarrollador, pulsa "Cargar descomprimida" y elige la carpeta.
-3. Crea un acceso en esa misma página. Abre la extensión, pega la dirección de tu Voyen y el acceso, y autoriza los sitios que quieras.
+3. Crea un acceso en esa misma página. Abre la extensión, pega la dirección de tu Voyen y el acceso, y marca "Y en todas las plataformas". También puedes autorizar sitio por sitio.
 
 ## Asistente de IA
 

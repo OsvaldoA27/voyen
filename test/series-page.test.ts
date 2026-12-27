@@ -2,6 +2,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 // @ts-expect-error script clásico sin tipos
 await import('../extension/detect.js')
+// @ts-expect-error script clásico sin tipos
+await import('../extension/sites.js')
 const { voyenSeries: series, voyenDetect: detect } = globalThis as any
 const list = (a: number, b: number, o: object = {}) =>
   Array.from({ length: b - a + 1 }, (_, i) => ({ season: 2, number: a + i, sure: true, watched: true, ...o }))
@@ -32,4 +34,14 @@ test('el reproductor sin título usa lo que decía la lista', () => {
   const known = { kind: 'tv', title: 'Georgie & Mandy', season: 3, number: 8, label: 'Un nuevo organista' }
   const d = detect({ url: 'https://www.hbomax.com/video/watch/1', title: 'HBO Max', video: true, known })
   assert.deepEqual([d.title, d.season, d.number, d.via], ['Georgie & Mandy', 3, 8, 'video'])
+})
+test('el permiso conjunto cubre los subdominios y nada más', () => {
+  const { voyenCovers: covers, voyenSites: sites } = globalThis as any
+  assert.ok(covers('https://*.netflix.com/*', 'www.netflix.com') && covers('https://*.netflix.com/*', 'netflix.com'))
+  assert.ok(!covers('https://*.max.com/*', 'climax.com') && !covers('https://tv.apple.com/*', 'www.apple.com'))
+  assert.ok(
+    !Object.values(sites)
+      .flat()
+      .some((o: any) => covers(o, 'www.youtube.com')),
+  )
 })

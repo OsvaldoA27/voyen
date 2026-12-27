@@ -173,7 +173,7 @@ test('en la página de una serie sabe dónde vas y anota juntos los que faltan',
         url + path,
       )
       const popup = await c.newPage()
-      await popup.setViewportSize({ width: 352, height: 560 })
+      await popup.setViewportSize({ width: 352, height: 680 })
       await popup.addInitScript(
         ([id, url]) => {
           ;(globalThis as any).chrome.tabs.query = async () => [{ id, url }]
@@ -213,6 +213,16 @@ test('en la página de una serie sabe dónde vas y anota juntos los que faltan',
     await expect(cr.popup.locator('#log').getByLabel('Número')).toHaveValue('174')
     await expect(cr.popup.locator('#hint')).toContainText('No está en tu biblioteca')
     await expect(cr.popup.locator('#seen-list')).toHaveText('T2 E171 a E174. Se guardan sin fecha.')
+    // La ventana del navegador no se puede pulsar: se comprueba que se pide una vez, con todas juntas.
+    await cr.popup.evaluate(() => {
+      const w = globalThis as any
+      w.asked = []
+      w.chrome.permissions.request = async (x: any) => (w.asked.push(x.origins), true)
+    })
+    await cr.popup.getByLabel('Y en todas las plataformas').check()
+    const asked = await cr.popup.evaluate(() => (globalThis as any).asked as string[][])
+    expect(asked).toHaveLength(1)
+    expect(asked[0]).toEqual(expect.arrayContaining(['https://*.netflix.com/*', 'https://*.crunchyroll.com/*']))
     await cr.popup.screenshot({ path: 'test-results/extension-crunchyroll.png' })
     await cr.popup.getByRole('button', { name: 'Anotar los 4' }).click()
     await expect(cr.popup.locator('#status')).toHaveText('Guardado. Confírmalo en Voyen')
