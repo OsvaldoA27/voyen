@@ -8,8 +8,8 @@ export async function logNext(c: { id: number; title: string }) {
   refresh()
   toast(t(`Anotado: ${c.title}`, `Logged: ${c.title}`), () => undo(r.id))
 }
-export const undo = (id: number) =>
-  api(`/events/${id}`, 'DELETE').then(
+export const undo = (id: number, together = false) =>
+  api(`/events/${id}${together ? '?together=1' : ''}`, 'DELETE').then(
     () => {
       refresh()
       toast(t('Deshecho', 'Undone'))

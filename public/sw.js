@@ -33,13 +33,15 @@ self.addEventListener('fetch', e => {
         .match(e.request)
         .then(r => r || fetch(e.request).then(x => put(u.pathname.startsWith('/assets/') ? APP : DATA, e.request, x))),
     )
+  // Un enlace compartido trae su propio título y no debe quedar guardado como si fuera la app.
+  if (u.pathname.startsWith('/c/')) return
   if (e.request.mode === 'navigate')
     return e.respondWith(
       fetch(e.request)
         .then(x => put(APP, '/', x))
         .catch(() => caches.match('/')),
     )
-  if (/^\/api\/(home|library|works|history|stats|me|facets|state)/.test(u.pathname))
+  if (/^\/api\/(home|library|works|history|stats|me|facets|state|lists|suggestions|profiles)/.test(u.pathname))
     e.respondWith(
       fetch(e.request)
         .then(x => put(DATA, e.request, x))

@@ -10,12 +10,18 @@ export class ApiError extends Error {
     this.status = s
   }
 }
+let profile = 0
+/** Quién está usando esta pestaña. El servidor rechaza lo que llegue a nombre de otra persona. */
+export const setProfile = (id: number) => (profile = id)
 export async function api<T = any>(path: string, method = 'GET', body?: unknown): Promise<T> {
   let r: Response
   try {
     r = await fetch(`/api${path}`, {
       method,
-      headers: body === undefined ? {} : { 'content-type': 'application/json' },
+      headers: {
+        ...(body !== undefined && { 'content-type': 'application/json' }),
+        ...(profile && { 'x-voyen-profile': String(profile) }),
+      },
       body: body === undefined ? undefined : JSON.stringify(body),
     })
   } catch {
@@ -23,6 +29,8 @@ export async function api<T = any>(path: string, method = 'GET', body?: unknown)
   }
   const j = await r.json().catch(() => null)
   if (!r.ok) {
+    // Otra pestaña cambió de perfil: esta enseña datos de otra persona.
+    if (r.status === 409 && r.headers.has('x-voyen-profile')) location.href = '/'
     if (r.status === 401 && path !== '/login') qc.invalidateQueries({ queryKey: ['state'] })
     throw new ApiError(r.status, j?.error ?? t('Algo falló', 'Something failed'))
   }

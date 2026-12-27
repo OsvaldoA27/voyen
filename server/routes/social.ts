@@ -21,6 +21,7 @@ import {
   str,
 } from '../http.ts'
 import { Item, findItem } from '../jobs.ts'
+import { allKinds } from '../library.ts'
 import * as L from '../lists.ts'
 import { safeGet } from '../net.ts'
 import * as S from '../shares.ts'
@@ -149,6 +150,7 @@ export function socialRoutes(app: App, { db }: Kit) {
   })
 
   // ---------- Recibir de otro Voyen ----------
+  const known = (kind: string) => allKinds(db).some(k => k.slug === kind)
   const mark = (c: Context<Env>, d: S.Shared, origin: string | null) => ({
     ...d,
     items: d.items.map(i => ({
@@ -156,6 +158,8 @@ export function socialRoutes(app: App, { db }: Kit) {
       // La portada se pide al catálogo o al Voyen de quien compartió, nunca a una dirección que venga en los datos.
       coverUrl: i.coverUrl ?? null,
       workId: findItem(db, U(c), i) ?? null,
+      // Un tipo propio de otra instalación aquí no existe.
+      known: !!known(i.kind),
     })),
     origin,
   })
@@ -170,7 +174,8 @@ export function socialRoutes(app: App, { db }: Kit) {
       code = /\/c\/[^/]+$/.test(u.pathname) && S.codeIn(u.pathname)
     if (!code) throw new AppError(422, 'Ese enlace no es de Voyen')
     // Un enlace de este mismo Voyen se lee aquí: pedirlo por la red fallaría por ser una dirección local.
-    if (u.host === c.req.header('host')) return c.json(mark(c, S.shared(db, code), u.origin))
+    // Basta con que el código exista; detrás de un proxy el nombre del servidor puede no coincidir.
+    if (db.get('select 1 from shares where code=?', code)) return c.json(mark(c, S.shared(db, code), u.origin))
     const at = u.pathname.slice(0, u.pathname.lastIndexOf('/c/'))
     let j: unknown
     try {
@@ -199,8 +204,10 @@ export function socialRoutes(app: App, { db }: Kit) {
         list: opt(120),
       }),
     )
+    const good = b.items.filter(i => known(i.kind))
+    if (!good.length) throw new AppError(422, 'Este Voyen no tiene ese tipo de obra')
     const ids = db.tx(() => {
-      const all = b.items.map(i => T.take(db, U(c), i, b.action, b.by || undefined))
+      const all = good.map(i => T.take(db, U(c), i, b.action, b.by || undefined))
       if (b.list) {
         const l = L.createList(db, U(c), b.list)
         for (const w of new Set(all)) L.addToList(db, U(c), l, w)

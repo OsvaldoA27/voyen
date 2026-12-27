@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'wouter'
+import { Suggestions } from '../components/Suggestions.tsx'
 import { Cover } from '../components/Cover.tsx'
 import { HitRow } from '../components/HitRow.tsx'
 import { Modal } from '../components/Modal.tsx'
@@ -33,14 +34,17 @@ export function Inbox() {
       <header>
         <div>
           <h1>{t('Por confirmar', 'To confirm')}</h1>
-          <p className="soft" style={{ marginTop: 8, maxWidth: '60ch' }}>
-            {t(
-              'Voyen detectó esto y no está seguro de qué es. Dilo una vez y lo recordará.',
-              'Voyen picked this up and is not sure what it is. Tell it once and it will remember.',
-            )}
-          </p>
+          {!!q.data.length && (
+            <p className="soft" style={{ marginTop: 8, maxWidth: '60ch' }}>
+              {t(
+                'Voyen detectó esto y no está seguro de qué es. Dilo una vez y lo recordará.',
+                'Voyen picked this up and is not sure what it is. Tell it once and it will remember.',
+              )}
+            </p>
+          )}
         </div>
       </header>
+      <Suggestions />
       {q.data.length ? (
         <ul className="stack">
           {q.data.map(p => (

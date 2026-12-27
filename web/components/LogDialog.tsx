@@ -1,6 +1,9 @@
 import { useState, type FormEvent } from 'react'
 import { DeviceMobile } from '@phosphor-icons/react'
 import type { Card, HistoryItem } from '../../server/library.ts'
+import { People } from './People.tsx'
+import { useProfiles } from '../lib/profile.ts'
+import { useMe } from '../lib/session.ts'
 import { Modal } from './Modal.tsx'
 import { Stars } from './Stars.tsx'
 import { Field, FormActions, Suggest } from './fields.tsx'
@@ -33,7 +36,11 @@ export function LogDialog({
     next = work.progress?.next
   const [when, setWhen] = useState(event ? (event.at ? 'date' : 'unknown') : 'now'),
     [plat, setPlat] = useState(event?.platform ?? ''),
-    [rating, setRating] = useState(event?.rating ?? null)
+    [rating, setRating] = useState(event?.rating ?? null),
+    [who, setWho] = useState<number[]>([]),
+    me = useMe(),
+    // Quien no permite que anoten por él no aparece.
+    people = (useProfiles(!event && (me?.profiles ?? 1) > 1).data ?? []).filter(p => p.id !== me!.id && p.together)
   const unit = kindUnit(work.kind),
     // Lo que se ve de una vez ya tiene la calificación de su ficha.
     rated = mode === 'episodes' || mode === 'count'
@@ -66,8 +73,12 @@ export function LogDialog({
         await api(`/events/${event.id}`, 'PATCH', body)
         toast(t('Cambio guardado', 'Change saved'))
       } else {
-        const r = await api(`/works/${work.id}/events`, 'POST', body)
-        toast(t(`Anotado: ${work.title}`, `Logged: ${work.title}`), () => undo(r.id))
+        const r = await api(
+          `/works/${work.id}/${who.length ? 'together' : 'events'}`,
+          'POST',
+          who.length ? { ...body, with: who } : body,
+        )
+        toast(t(`Anotado: ${work.title}`, `Logged: ${work.title}`), () => undo(r.id, !!who.length))
       }
       refresh()
       close()
@@ -225,6 +236,17 @@ export function LogDialog({
             </div>
           )}
         </div>
+        {!!people.length && (
+          <People
+            label={t(
+              '¿Lo vimos juntos? También se anota en su diario',
+              'Watched together? It is logged in their diary too',
+            )}
+            people={people}
+            value={who}
+            onChange={setWho}
+          />
+        )}
         <details open={!!(event?.companions || event?.device || event?.note || event?.rating)}>
           <summary className="soft">
             <DeviceMobile size={18} aria-hidden />

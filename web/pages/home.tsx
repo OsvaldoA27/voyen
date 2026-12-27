@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'wouter'
-import { Tray } from '@phosphor-icons/react'
+import { Gift, Tray } from '@phosphor-icons/react'
 import type { home } from '../../server/library.ts'
 import { Featured } from '../components/Featured.tsx'
 import { Shelf } from '../components/Shelf.tsx'
@@ -16,7 +16,7 @@ export function Home() {
     h = q.data
   if (q.error) return <Failed error={q.error} retry={() => q.refetch()} />
   if (!h) return <Loading />
-  if (h.empty && !h.pending)
+  if (h.empty && !h.pending && !h.suggested)
     return (
       <div className="page">
         <div className="empty">
@@ -69,6 +69,17 @@ export function Home() {
           </span>
         </Link>
       )}
+      {h.suggested > 0 && (
+        <Link className="notice" href="/por-confirmar">
+          <Gift size={22} aria-hidden />
+          <span>
+            {t(
+              h.suggested === 1 ? 'Te recomendaron algo' : `Te recomendaron ${h.suggested} cosas`,
+              h.suggested === 1 ? 'You have a recommendation' : `You have ${h.suggested} recommendations`,
+            )}
+          </span>
+        </Link>
+      )}
       {!!rest.length && (
         <Shelf
           wide
@@ -90,9 +101,14 @@ export function Home() {
         <Shelf
           title={t('Pendientes', 'Planned')}
           more={
-            <Link className="link" href="/biblioteca?status=planned">
-              {t('Ver todos', 'See all')}
-            </Link>
+            <>
+              <Link className="link" href="/hoy">
+                {t('Ayúdame a elegir', 'Help me choose')}
+              </Link>
+              <Link className="link" href="/biblioteca?status=planned">
+                {t('Ver todos', 'See all')}
+              </Link>
+            </>
           }
         >
           {h.planned.map(x => (

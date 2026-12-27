@@ -8,6 +8,7 @@ import { capture } from '../server/capture.ts'
 import { fetchDetails } from '../server/jobs.ts'
 import { ensureEntry, logEvent, saveWork, workDetail, type LogInput } from '../server/library.ts'
 import { patient } from '../server/net.ts'
+import { family } from './demo-family.ts'
 import { norm } from '../server/text.ts'
 import { searchAll } from '../server/providers.ts'
 
@@ -214,6 +215,7 @@ db.run(
 )
 // Andor abre el inicio: enseña mejor el avance por episodio.
 db.run('update entries set updated_at=? where work_id=?', new Date().toISOString(), andor)
+family(db)
 console.log(
   `Demo lista: ${db.get('select count(*) n from works')!.n} obras, ${db.get('select count(*) n from events')!.n} registros. Sin fuente: ${failed.join(', ') || 'ninguna'}`,
 )

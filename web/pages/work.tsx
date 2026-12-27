@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { useLocation } from 'wouter'
+import { Link, useLocation } from 'wouter'
 import { ArrowSquareOut, DotsThree, Heart } from '@phosphor-icons/react'
 import type { WorkDetail } from '../../server/library.ts'
+import { AddToListDialog } from '../components/AddToListDialog.tsx'
+import { ShareDialog } from '../components/ShareDialog.tsx'
+import { SuggestDialog } from '../components/SuggestDialog.tsx'
 import { Advance, Open } from '../components/Advance.tsx'
 import { Backdrop } from '../components/Backdrop.tsx'
 import { Cover } from '../components/Cover.tsx'
@@ -26,14 +29,19 @@ import { useAct } from '../lib/hooks.ts'
 import { t } from '../lib/i18n.ts'
 import { kindName } from '../lib/kinds.ts'
 import { posLabel, whereAmI } from '../lib/progress.ts'
+import { useProfiles } from '../lib/profile.ts'
 import { toast } from '../lib/toast.ts'
+import type { Me } from '../lib/types.ts'
 
-export function Work({ id }: { id: number }) {
+export function Work({ id, me }: { id: number; me: Me }) {
+  const people = (useProfiles(me.profiles > 1).data ?? []).filter(p => p.id !== me.id)
   const q = useQuery<WorkDetail>({ queryKey: ['work', id], queryFn: () => api(`/works/${id}`) }),
     w = q.data,
     [busy, act] = useAct(),
     [, go] = useLocation()
-  const [dlg, setDlg] = useState<'' | 'log' | 'edit' | 'link' | 'delete' | 'restart' | 'drop'>(''),
+  const [dlg, setDlg] = useState<
+      '' | 'log' | 'edit' | 'list' | 'suggest' | 'share' | 'link' | 'delete' | 'restart' | 'drop'
+    >(''),
     [more, setMore] = useState(false),
     menu = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -108,6 +116,19 @@ export function Work({ id }: { id: number }) {
                 </button>
                 {more && (
                   <div>
+                    <button className="btn quiet" onClick={() => pick('list')}>
+                      {t('Agregar a una lista', 'Add to a list')}
+                    </button>
+                    {!!people.length && (
+                      <button className="btn quiet" onClick={() => pick('suggest')}>
+                        {t('Recomendar en casa', 'Recommend at home')}
+                      </button>
+                    )}
+                    {me.role !== 'child' && (
+                      <button className="btn quiet" onClick={() => pick('share')}>
+                        {t('Compartir enlace', 'Share a link')}
+                      </button>
+                    )}
                     <button className="btn quiet" onClick={() => pick('edit')}>
                       {t('Editar ficha', 'Edit details')}
                     </button>
@@ -144,6 +165,18 @@ export function Work({ id }: { id: number }) {
               </div>
             </div>
           </div>
+          {(w.recommendedBy || w.lists.length > 0) && (
+            <p className="soft small row wrap">
+              {w.recommendedBy && (
+                <span>{t(`Recomendación de ${w.recommendedBy}`, `Recommended by ${w.recommendedBy}`)}</span>
+              )}
+              {w.lists.map(l => (
+                <Link key={l.id} className="chip" href={`/lista/${l.id}`}>
+                  {l.name}
+                </Link>
+              ))}
+            </p>
+          )}
           <section className="panel" aria-label={t('Avance', 'Progress')}>
             <div className="row between wrap">
               <div>
@@ -156,6 +189,7 @@ export function Work({ id }: { id: number }) {
                     p.minutes && p.mode !== 'time'
                       ? t(`${hours(p.minutes)} en total`, `${hours(p.minutes)} total`)
                       : '',
+                    w.left && p.mode !== 'once' ? t(`faltan ${hours(w.left)}`, `${hours(w.left)} left`) : '',
                     w.run > 1 ? t(`vuelta ${w.run}`, `run ${w.run}`) : '',
                     p.upToDate && p.mode !== 'once' && w.status !== 'done' ? t('al día', 'caught up') : '',
                   ]
@@ -267,6 +301,9 @@ export function Work({ id }: { id: number }) {
         </div>
       </div>
       {dlg === 'log' && <LogDialog work={w} close={() => setDlg('')} />}
+      {dlg === 'list' && <AddToListDialog w={w} close={() => setDlg('')} />}
+      {dlg === 'suggest' && <SuggestDialog w={w} people={people} close={() => setDlg('')} />}
+      {dlg === 'share' && <ShareDialog kind="work" id={id} title={w.title} close={() => setDlg('')} />}
       {dlg === 'edit' && <EditWorkDialog w={w} close={() => setDlg('')} />}
       {dlg === 'link' && <LinkSourceDialog w={w} close={() => setDlg('')} />}
       {dlg === 'drop' && (

@@ -71,7 +71,7 @@ export function tonight(db: DB, me: number, ids: number[], f: { kind?: string; m
       if (!g.who.includes(u.name)) g.who.push(u.name)
       if (u.id === me) {
         g.workId = w.id
-        g.cover = `/api/covers/${w.id}`
+        g.cover = w.cover_url || w.cover_file ? `/api/covers/${w.id}` : null
       } else g.cover ??= /^https?:/i.test(w.cover_url ?? '') ? w.cover_url : null
       if (w.since < g.since) g.since = w.since
       for (const k of keys) {

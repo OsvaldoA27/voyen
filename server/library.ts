@@ -712,6 +712,7 @@ export function home(db: DB, userId: number) {
     upcoming,
     planned,
     pending: db.get('select count(*) n from captures where user_id=?', userId)!.n as number,
+    suggested: db.get('select count(*) n from suggestions where user_id=?', userId)!.n as number,
     recent: history(db, userId, { limit: 6 }).items,
     empty: !db.get('select 1 from entries where user_id=?', userId),
   }

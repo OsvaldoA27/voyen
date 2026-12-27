@@ -16,6 +16,8 @@ export type Profile = {
   color: number
   /** Qué hay que escribir para entrar desde un equipo de la casa. */
   lock: 'pin' | 'password' | null
+  /** Permite que otros anoten en su diario lo que vieron juntos. */
+  together: boolean
   /** Solo para quien administra. */
   username?: string
   canSignIn?: boolean
@@ -35,6 +37,7 @@ export const profiles = (db: DB, full = false): Profile[] =>
     role: u.role,
     color: u.color,
     lock: u.pin_hash ? 'pin' : u.role === 'admin' ? 'password' : null,
+    together: JSON.parse(u.settings).togetherLog !== false,
     ...(full && { username: u.username, canSignIn: !!u.password_hash }),
   }))
 

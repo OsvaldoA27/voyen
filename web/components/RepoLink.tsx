@@ -1,11 +1,10 @@
 import { GithubLogo, GitBranch } from '@phosphor-icons/react'
-import { skipToken, useQuery } from '@tanstack/react-query'
 import { t } from '../lib/i18n.ts'
+import { useSession } from '../lib/session.ts'
 import { External } from './External.tsx'
 
 /** Dirección del código de esta instalación. Ya viene en el estado que carga la app. */
-export const useSource = () =>
-  useQuery<{ source: string | null }>({ queryKey: ['state'], queryFn: skipToken }).data?.source ?? ''
+export const useSource = () => useSession().data?.source ?? ''
 
 export function RepoLink({ big }: { big?: boolean }) {
   const source = useSource()

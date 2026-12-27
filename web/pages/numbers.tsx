@@ -2,6 +2,9 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'wouter'
 import type { stats } from '../../server/stats.ts'
+import { Goals } from '../components/Goals.tsx'
+import { ShareDialog } from '../components/ShareDialog.tsx'
+import type { Me } from '../lib/types.ts'
 import { BarList } from '../components/BarList.tsx'
 import { Heatmap } from '../components/Heatmap.tsx'
 import { Failed, Loading } from '../components/states.tsx'
@@ -12,7 +15,8 @@ import { Select } from '../components/Select.tsx'
 import { kindMode, kindPlural, kindUnit } from '../lib/kinds.ts'
 
 type S = ReturnType<typeof stats>
-export default function Numbers() {
+export default function Numbers({ me }: { me: Me }) {
+  const [share, setShare] = useState(false)
   const [year, setYear] = useState(''),
     q = useQuery<S>({
       queryKey: ['stats', year],
@@ -32,16 +36,24 @@ export default function Numbers() {
     <div className="page">
       <header>
         <h1>{t('Números', 'Stats')}</h1>
-        {s.years.length > 0 && (
-          <Select
-            bare
-            label={t('Periodo', 'Period')}
-            value={year}
-            onPick={setYear}
-            options={[['', t('Todo el tiempo', 'All time')], ...s.years.map(String)]}
-          />
-        )}
+        <div className="row wrap">
+          {year && me.role !== 'child' && s.minutes > 0 && (
+            <button className="btn" onClick={() => setShare(true)}>
+              {t(`Compartir mi ${year}`, `Share my ${year}`)}
+            </button>
+          )}
+          {s.years.length > 0 && (
+            <Select
+              bare
+              label={t('Periodo', 'Period')}
+              value={year}
+              onPick={setYear}
+              options={[['', t('Todo el tiempo', 'All time')], ...s.years.map(String)]}
+            />
+          )}
+        </div>
       </header>
+      {share && <ShareDialog kind="year" id={+year} title={year} close={() => setShare(false)} />}
       {!s.minutes ? (
         <div className="empty">
           <h2>{t('Aún no hay qué contar', 'Nothing to count yet')}</h2>
@@ -122,6 +134,7 @@ export default function Numbers() {
                 }))}
               />
             </section>
+            <Goals goals={s.goals} year={s.year} />
             {s.platforms.length > 0 && (
               <section className="section">
                 <h2>{t('Dónde', 'Where')}</h2>
@@ -175,6 +188,31 @@ export default function Numbers() {
                       <tr key={r.rating}>
                         <td className="num">{nf(r.rating, 1)}</td>
                         <td className="r num">{nf(r.n)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </section>
+            )}
+            {s.recommended.length > 0 && (
+              <section className="section">
+                <h2>{t('Quién te recomienda bien', 'Whose recommendations work')}</h2>
+                <table>
+                  <thead>
+                    <tr>
+                      <th>{t('De', 'From')}</th>
+                      <th className="r">{t('Obras', 'Titles')}</th>
+                      <th className="r">{t('Tu promedio', 'Your average')}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {s.recommended.map(r => (
+                      <tr key={r.name}>
+                        <td>{r.name}</td>
+                        <td className="r num">{nf(r.n)}</td>
+                        <td className="r num">
+                          {r.rating == null ? t('sin calificar', 'not rated') : nf(r.rating, 1)}
+                        </td>
                       </tr>
                     ))}
                   </tbody>

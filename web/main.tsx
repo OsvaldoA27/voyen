@@ -2,20 +2,23 @@ import './styles.css'
 import './site.css'
 import { Suspense, lazy, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
-import { QueryClientProvider, useQuery } from '@tanstack/react-query'
+import { QueryClientProvider } from '@tanstack/react-query'
 import { useLocation } from 'wouter'
 import { Shell } from './components/Shell.tsx'
 import { Toasts } from './components/Toasts.tsx'
 import { Failed } from './components/states.tsx'
-import { api, qc } from './lib/api.ts'
+import { qc } from './lib/api.ts'
+import { useSession } from './lib/session.ts'
 import { SignIn } from './pages/sign-in.tsx'
 
 const Landing = lazy(() => import('./pages/landing.tsx'))
 const Legal = lazy(() => import('./pages/legal.tsx'))
+const Who = lazy(() => import('./pages/who.tsx'))
+const Shared = lazy(() => import('./pages/shared.tsx'))
 const LEGAL = ['/privacidad', '/terminos', '/creditos']
 
 function App() {
-  const s = useQuery<{ setup: boolean; signedIn: boolean }>({ queryKey: ['state'], queryFn: () => api('/state') })
+  const s = useSession()
   const [path, go] = useLocation()
   useEffect(() => {
     if (s.data?.signedIn && path === '/entrar') go('/', { replace: true })
@@ -26,15 +29,20 @@ function App() {
         <Failed error={s.error} retry={() => s.refetch()} />
       </main>
     )
-  const { setup, signedIn } = s.data ?? {}
+  const { setup, signedIn, home } = s.data ?? {},
+    code = /^\/c\/(?:.*-)?([a-f0-9]{24})$/.exec(path)?.[1]
   return (
     <>
       {s.data && (
         <Suspense fallback={null}>
           {LEGAL.includes(path) ? (
             <Legal path={path} signedIn={!!signedIn} setup={!!setup} />
+          ) : path.startsWith('/c/') ? (
+            <Shared code={code ?? 'x'} signedIn={!!signedIn} />
           ) : signedIn ? (
             <Shell />
+          ) : home ? (
+            <Who />
           ) : path === '/' ? (
             <Landing setup={!!setup} />
           ) : (

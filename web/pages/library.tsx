@@ -5,6 +5,7 @@ import type { Card } from '../../server/library.ts'
 import { Chips } from '../components/Chips.tsx'
 import { Tile } from '../components/cards.tsx'
 import { LibraryGroups } from '../components/LibraryGroups.tsx'
+import { ListsView } from '../components/ListsView.tsx'
 import { More } from '../components/More.tsx'
 import { Select } from '../components/Select.tsx'
 import { KindChips, SearchBox } from '../components/fields.tsx'
@@ -19,7 +20,7 @@ export function Library() {
   const [sp, setSp] = useSearchParams(),
     g = (k: string) => sp.get(k) ?? '',
     f = useFacets().data,
-    view = g('ver') === 'platform' || g('ver') === 'saga' ? (g('ver') as 'platform' | 'saga') : ''
+    view = (['platform', 'saga', 'listas'] as const).find(v => v === g('ver')) ?? ''
   const set = (k: string, v: string) =>
     setSp(
       p => {
@@ -68,12 +69,13 @@ export function Library() {
         value={view}
         options={[
           ['', t('Obras', 'Titles')],
+          ['listas', t('Listas', 'Lists')],
           ['platform', t('Por plataforma', 'By platform')],
           ['saga', t('Por saga', 'By saga')],
         ]}
         onPick={k => setSp(k ? { ver: k } : {}, { replace: true })}
       />
-      {view && <LibraryGroups by={view} />}
+      {view === 'listas' ? <ListsView /> : view && <LibraryGroups by={view} />}
       {!view && (
         <>
           <div className="filters">

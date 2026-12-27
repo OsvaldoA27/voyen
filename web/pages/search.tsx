@@ -57,6 +57,11 @@ export function Search() {
       if (open) go(`/obra/${id}`)
       else toast(t(`${h.title} está en tus pendientes`, `${h.title} is on your list`))
     })
+  // Un enlace compartido de Voyen no se busca: se abre para revisarlo.
+  const link = /https?:\/\/\S+\/c\/\S*[a-f0-9]{24}\b/.exec(q)?.[0]
+  useEffect(() => {
+    if (link) go(`/recibir?de=${encodeURIComponent(link)}`, { replace: true })
+  }, [link])
   const items = r.data?.items.filter(h => !h.workId || !r.data!.library.some(c => c.id === h.workId)) ?? []
   return (
     <div className="page">

@@ -1,13 +1,23 @@
 import { Suspense, lazy } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, Route, Switch, useLocation } from 'wouter'
-import { Books, ChartBar, ClockCounterClockwise, GearSix, House, MagnifyingGlass, Tray } from '@phosphor-icons/react'
+import {
+  Books,
+  ChartBar,
+  DiceFive,
+  ClockCounterClockwise,
+  GearSix,
+  House,
+  MagnifyingGlass,
+  Tray,
+} from '@phosphor-icons/react'
+import { Avatar } from './Avatar.tsx'
 import { Brand } from './Brand.tsx'
 import { Failed } from './states.tsx'
 import { api } from '../lib/api.ts'
-import { setLang, t } from '../lib/i18n.ts'
-import { setKinds } from '../lib/kinds.ts'
-import { setTheme } from '../lib/theme.ts'
+import { t } from '../lib/i18n.ts'
+import { useAccount, useSession } from '../lib/session.ts'
+import { switchProfile } from '../lib/profile.ts'
 import { type Me } from '../lib/types.ts'
 import { Diary } from '../pages/diary.tsx'
 import { Home } from '../pages/home.tsx'
@@ -17,20 +27,13 @@ import { Search } from '../pages/search.tsx'
 import { Work } from '../pages/work.tsx'
 
 const Numbers = lazy(() => import('../pages/numbers.tsx')),
-  Settings = lazy(() => import('../pages/settings.tsx'))
+  Settings = lazy(() => import('../pages/settings.tsx')),
+  Tonight = lazy(() => import('../pages/tonight.tsx')),
+  ListPage = lazy(() => import('../pages/list.tsx')),
+  Receive = lazy(() => import('../pages/receive.tsx'))
 
 export function Shell() {
-  const me = useQuery<Me>({
-    queryKey: ['me'],
-    queryFn: async () => {
-      const m = await api<Me>('/me')
-      setKinds(m.kinds)
-      setLang(m.settings.lang)
-      setTheme(m.settings.theme)
-      return m
-    },
-    staleTime: Infinity,
-  })
+  const me = useAccount()
   const home = useQuery<any>({ queryKey: ['home'], queryFn: () => api('/home'), enabled: !!me.data }),
     [path] = useLocation()
   if (me.error)
@@ -40,7 +43,8 @@ export function Shell() {
       </main>
     )
   if (!me.data) return null
-  const pend = home.data?.pending ?? 0
+  const pend = (home.data?.pending ?? 0) + (home.data?.suggested ?? 0),
+    family = me.data.profiles > 1
   const nav = [
     ['/', t('Inicio', 'Home'), House],
     ['/buscar', t('Buscar', 'Search'), MagnifyingGlass],
@@ -49,7 +53,15 @@ export function Shell() {
     ['/numeros', t('Números', 'Stats'), ChartBar],
   ] as const
   const link = ([h, l, I]: readonly [string, string, typeof House]) => (
-    <Link key={h} href={h} aria-current={(h === '/' ? path === '/' : path.startsWith(h)) ? 'page' : undefined}>
+    <Link
+      key={h}
+      href={h}
+      aria-current={
+        (h === '/' ? path === '/' : path.startsWith(h) || (h === '/biblioteca' && /^\/(lista|obra)\//.test(path)))
+          ? 'page'
+          : undefined
+      }
+    >
       <I size={20} aria-hidden />
       {l}
       {h === '/por-confirmar' && pend > 0 && <span className="count">{pend}</span>}
@@ -64,9 +76,11 @@ export function Shell() {
           </Link>
           <nav className="nav" aria-label={t('Principal', 'Main')}>
             {nav.map(link)}
+            {link(['/hoy', family ? t('Qué vemos hoy', 'Tonight') : t('Qué ver hoy', 'Tonight'), DiceFive])}
             {link(['/por-confirmar', t('Por confirmar', 'To confirm'), Tray])}
           </nav>
           <nav className="nav" style={{ marginTop: 'auto' }} aria-label={t('Cuenta', 'Account')}>
+            {family && <Whoami me={me.data} />}
             {link(['/ajustes', t('Ajustes', 'Settings'), GearSix])}
           </nav>
         </aside>
@@ -87,6 +101,7 @@ export function Shell() {
               <Link href="/ajustes" className="btn quiet icon" aria-label={t('Ajustes', 'Settings')}>
                 <GearSix size={22} />
               </Link>
+              {family && <Whoami me={me.data} small />}
             </div>
           </header>
           <main className="main" key={path}>
@@ -95,10 +110,17 @@ export function Shell() {
                 <Route path="/" component={Home} />
                 <Route path="/buscar" component={Search} />
                 <Route path="/biblioteca" component={Library} />
-                <Route path="/obra/:id">{p => <Work id={+p.id} />}</Route>
+                <Route path="/obra/:id">{p => <Work id={+p.id} me={me.data} />}</Route>
+                <Route path="/lista/:id">{p => <ListPage id={+p.id} me={me.data} />}</Route>
+                <Route path="/hoy">
+                  <Tonight me={me.data} />
+                </Route>
+                <Route path="/recibir">
+                  <Receive />
+                </Route>
                 <Route path="/diario" component={Diary} />
                 <Route path="/numeros">
-                  <Numbers />
+                  <Numbers me={me.data} />
                 </Route>
                 <Route path="/por-confirmar" component={Inbox} />
                 <Route path="/ajustes">
@@ -121,5 +143,28 @@ export function Shell() {
         </nav>
       </div>
     </>
+  )
+}
+/** De quién es lo que ves. En un equipo de la casa sirve para cambiar; en uno propio lleva a tu perfil. */
+function Whoami({ me, small }: { me: Me; small?: boolean }) {
+  const home = useSession().data?.home,
+    label = home
+      ? t(`${me.name}, cambiar de perfil`, `${me.name}, switch profile`)
+      : t(`Perfil de ${me.name}`, `Profile of ${me.name}`),
+    inside = (
+      <>
+        <Avatar name={me.name} color={me.color} />
+        {!small && <span className="clip">{me.name}</span>}
+      </>
+    ),
+    p = { className: small ? 'btn quiet icon' : 'whoami', 'aria-label': label, title: label }
+  return home ? (
+    <button {...p} onClick={() => switchProfile()}>
+      {inside}
+    </button>
+  ) : (
+    <Link {...p} href="/ajustes?ver=perfil">
+      {inside}
+    </Link>
   )
 }

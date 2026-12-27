@@ -1,5 +1,5 @@
+import { useMe } from '../lib/session.ts'
 import { type FormEvent } from 'react'
-import { useQuery } from '@tanstack/react-query'
 import { useLocation } from 'wouter'
 import { Modal } from './Modal.tsx'
 import { Field, FormActions } from './fields.tsx'
@@ -7,7 +7,6 @@ import { KindSelect } from './Select.tsx'
 import { api, refresh } from '../lib/api.ts'
 import { useAct } from '../lib/hooks.ts'
 import { t } from '../lib/i18n.ts'
-import { type Me } from '../lib/types.ts'
 
 export function ManualWorkDialog({
   title,
@@ -22,7 +21,7 @@ export function ManualWorkDialog({
 }) {
   const [busy, act] = useAct(),
     [, go] = useLocation(),
-    me = useQuery<Me>({ queryKey: ['me'], enabled: false }).data,
+    me = useMe(),
     num = (v: unknown) => (v ? Number(v) : null)
   return (
     <Modal title={t('Agregar a mano', 'Add by hand')} close={close}>

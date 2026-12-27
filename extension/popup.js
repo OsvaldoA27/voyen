@@ -19,6 +19,14 @@ async function start() {
   $('#connect').server.value = server || 'http://localhost:4747'
   if (!server || !token) return
   ;[tab] = await chrome.tabs.query({ active: true, currentWindow: true })
+  // Un enlace compartido de cualquier Voyen se abre en el tuyo, donde se revisa antes de agregar.
+  if (/\/c\/[^/]*[a-f0-9]{24}$/.test(tab.url?.split(/[?#]/)[0] ?? '')) {
+    $('#log').hidden = true
+    $('#receive').hidden = false
+    $('#receive').onclick = () =>
+      chrome.tabs.create({ url: `${server}/recibir?de=${encodeURIComponent(tab.url.split(/[?#]/)[0])}` })
+    return
+  }
   let r
   try {
     const target = { tabId: tab.id }

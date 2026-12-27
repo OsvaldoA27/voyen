@@ -19,19 +19,29 @@ import { formData } from '../lib/form.ts'
 import { AssistantChanges, AssistantSection } from '../components/AssistantSection.tsx'
 import { Chips } from '../components/Chips.tsx'
 import { ConnectionsSection } from '../components/ConnectionsSection.tsx'
+import { Household, MyProfile, SharingAtHome } from '../components/ProfilesSection.tsx'
+import { MediaUsers } from '../components/MediaUsers.tsx'
+import { SharesSection } from '../components/ShareDialog.tsx'
+import { useSession } from '../lib/session.ts'
+import { fresh } from '../lib/profile.ts'
 import { ImportSection } from '../components/ImportSection.tsx'
 
-type Tab = '' | 'conexiones' | 'asistente' | 'datos' | 'cuenta'
+type Tab = '' | 'perfil' | 'conexiones' | 'asistente' | 'datos' | 'cuenta'
 
 export default function Settings({ me }: { me: Me }) {
   const [sp, setSp] = useSearchParams(),
-    tabs = [
+    child = me.role === 'child',
+    state = useSession().data,
+    all = [
       ['', 'General'],
+      ['perfil', t('Perfil', 'Profile')],
       ['conexiones', t('Conexiones', 'Connections')],
       ['asistente', t('Asistente de IA', 'AI assistant')],
       ['datos', t('Tus datos', 'Your data')],
-      ['cuenta', t('Cuenta y servidor', 'Account and server')],
+      ['cuenta', me.role === 'admin' ? t('Cuenta y servidor', 'Account and server') : t('Cuenta', 'Account')],
     ] as const,
+    // Un perfil infantil solo ve lo que puede usar.
+    tabs = child ? all.slice(0, 2) : all,
     tab = (tabs.find(([k]) => k === sp.get('ver'))?.[0] ?? '') as Tab
   useEffect(() => {
     if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView()
@@ -49,8 +59,19 @@ export default function Settings({ me }: { me: Me }) {
         {tab === '' && (
           <>
             <General me={me} />
-            <Subs />
-            <Kinds me={me} />
+            {!child && (
+              <>
+                <Subs />
+                <Kinds me={me} />
+              </>
+            )}
+          </>
+        )}
+        {tab === 'perfil' && (
+          <>
+            <MyProfile me={me} />
+            {me.profiles > 1 && <SharingAtHome me={me} />}
+            {me.role === 'admin' && <Household me={me} home={!!state?.home} />}
           </>
         )}
         {tab === 'conexiones' && (
@@ -58,6 +79,7 @@ export default function Settings({ me }: { me: Me }) {
             <Tmdb me={me} />
             <NoticesSection me={me} />
             <ConnectionsSection />
+            {me.role === 'admin' && me.profiles > 1 && <MediaUsers meId={me.id} />}
           </>
         )}
         {tab === 'asistente' && (
@@ -69,6 +91,7 @@ export default function Settings({ me }: { me: Me }) {
         {tab === 'datos' && (
           <>
             <ImportSection />
+            <SharesSection />
             <Data />
           </>
         )}
@@ -465,9 +488,7 @@ function Account({ me }: { me: Me }) {
             onClick={() =>
               act(async () => {
                 await api('/logout', 'POST', {})
-                navigator.serviceWorker?.controller?.postMessage('clear')
-                qc.clear()
-                location.href = '/'
+                await fresh()
               })
             }
           >

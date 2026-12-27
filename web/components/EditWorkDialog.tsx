@@ -1,5 +1,5 @@
+import { useMe } from '../lib/session.ts'
 import { type FormEvent } from 'react'
-import { useQuery } from '@tanstack/react-query'
 import type { WorkDetail } from '../../server/library.ts'
 import { Modal } from './Modal.tsx'
 import { Field, FormActions, Suggest } from './fields.tsx'
@@ -7,12 +7,11 @@ import { KindSelect, Select } from './Select.tsx'
 import { api, refresh } from '../lib/api.ts'
 import { useAct, useFacets } from '../lib/hooks.ts'
 import { t } from '../lib/i18n.ts'
-import { type Me } from '../lib/types.ts'
 
 export function EditWorkDialog({ w, close }: { w: WorkDetail; close: () => void }) {
   const [busy, act] = useAct(),
     sagas = useFacets().data?.sagas,
-    me = useQuery<Me>({ queryKey: ['me'], enabled: false }).data,
+    me = useMe(),
     n = (v: unknown) => (v === '' ? null : Number(v))
   return (
     <Modal title={t('Editar ficha', 'Edit details')} close={close}>

@@ -192,7 +192,8 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
       setup: !hasUser(),
       signedIn: !!s?.user,
       /** Equipo de la casa: se elige perfil al abrir. */
-      home: !!s?.home, // La AGPL pide ofrecer el código a quien usa por red una versión modificada.
+      home: !!s?.home,
+      // La AGPL pide ofrecer el código a quien usa por red una versión modificada.
       source: config(db).sourceUrl || null,
     })
   })
@@ -290,7 +291,10 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
     if (!uid) throw new AppError(401, 'Inicia sesión')
     // Otra pestaña pudo cambiar de perfil: sin esto, lo que se anote aquí caería en el diario de otra persona.
     const seen = c.req.header('x-voyen-profile')
-    if (!bearer && seen && +seen !== uid) throw new AppError(409, 'Cambió el perfil en este equipo')
+    if (!bearer && seen && +seen !== uid) {
+      c.header('x-voyen-profile', String(uid))
+      throw new AppError(409, 'Cambió el perfil en este equipo')
+    }
     c.set('user', uid)
     c.set('role', db.get('select role from users where id=?', uid)!.role)
     c.set('via', bearer ? 'token' : 'session')

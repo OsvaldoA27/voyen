@@ -37,8 +37,8 @@ export function SignIn({ setup }: { setup: boolean }) {
         <p className="soft">
           {setup
             ? t(
-                'Crea tu cuenta. Es la única de este Voyen y todo se guarda aquí.',
-                'Create your account. It is the only one on this Voyen and everything stays here.',
+                'Crea tu cuenta. Todo se guarda aquí, y después puedes agregar a tu familia.',
+                'Create your account. Everything stays here, and you can add your family later.',
               )
             : t('Entra para ver en qué vas', 'Sign in to see where you left off')}
         </p>
