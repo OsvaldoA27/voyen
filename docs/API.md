@@ -24,7 +24,9 @@ Base: `/api`. JSON en ambos sentidos. Los errores responden `{ "error": "mensaje
 |---|---|
 | `GET /home` | En qué vas, próximos, pendientes y lo último |
 | `GET /search?q=&kind=` | Busca en tu biblioteca y en las fuentes |
-| `GET /library?kind=&status=&q=&tag=&platform=&sort=&offset=` | Biblioteca |
+| `GET /library?kind=&status=&q=&tag=&platform=&sort=&offset=` | Biblioteca. `unrated=1` deja lo terminado sin calificar |
+| `GET /unrated?skip=` | Cuántas faltan por calificar y la siguiente. `skip`: números separados por coma |
+| `GET /unlinked` | Fichas sin fuente, primero las que más registros tienen |
 | `GET /library/ids` | Solo los números de obra, con los mismos filtros. Hasta 1000 |
 | `POST /bulk` | `{ ids, actions }`: lo mismo en varias obras. Responde `before` |
 | `POST /bulk/undo` | Recibe `before` y deja todo como estaba |
@@ -84,9 +86,11 @@ Para un tramo ya visto manda `numberFrom`, `number` y `at: null`. Solo agrega lo
 
 `POST /captures/check` recibe lo mismo más `episodes: [{ season?, number }]` y no anota nada. Responde con `work` (tu obra y dónde vas, o nulo si no la tienes) y `missing`, los episodios de la lista que no has anotado.
 
+`POST /captures/pages` guarda la dirección de los episodios de una obra que ya tienes. Si no la tienes, no guarda nada.
+
 ## Solo con sesión *
 
-`/me/settings`, `/me/profile`, `/me/password`, `/shares`, `/receive`, `/works/:id/together`, `/works/:id/suggest`, `/tokens`, `/import/*`, `/export.json`, `/export.csv`, `/restore`, `/kinds`, `/subscriptions`, `/server`, `/me/calendar`, `/me/tmdb-test`, `/me/notify-test`, `/ai-changes`.
+`/me/settings`, `/me/profile`, `/me/password`, `/shares`, `/receive`, `/works/:id/together`, `/works/:id/suggest`, `/tokens`, `/import/*`, `/repair/series`, `/export.json`, `/export.csv`, `/restore`, `/kinds`, `/subscriptions`, `/server`, `/me/calendar`, `/me/tmdb-test`, `/me/notify-test`, `/ai-changes`.
 
 Solo quien administra: crear y cambiar `/profiles`, `/home-device`, `/media-users`, `/server` e `/import/jellyfin`. Un perfil infantil no importa, exporta, comparte ni crea accesos.
 

@@ -1,6 +1,6 @@
 # Cambios
 
-## 0.3.1 - 27 de diciembre de 2026
+## 0.4.0 - 27 de diciembre de 2026
 
 ### Nuevo
 
@@ -9,7 +9,13 @@
 - Al registrar un capítulo puedes incluir los anteriores que falten.
 - La extensión avisa cuando tu Voyen trae una versión más nueva.
 - **Kodi y GPodder.** Lo que ves en Kodi y los podcasts que terminas en AntennaPod y similares, leídos cada 15 minutos.
-- **Cada episodio se abre desde su lista,** en el servicio donde vienes viendo la serie o en el que elijas. Si ya lo abriste con la extensión, va directo a ese episodio.
+- **Cada episodio se abre desde su lista,** en el servicio donde vienes viendo la serie o en el que elijas. La extensión aprende la dirección de todos los episodios al abrir la página de una serie que ya tienes, y Voyen va directo.
+- **El historial de Netflix distingue series de películas.** Antes cada episodio sin la palabra "Temporada" entraba como película. Ahora los reconoce, te deja corregir y ofrece reparar lo que ya habías traído.
+- **Elegir a mano** las fichas con nombre ambiguo, una tras otra y con sus portadas.
+- **Stremio.** Lo que ves ahí, con su avance por episodio. Tu contraseña no se guarda.
+- **Importar de TV Time,** que cerró en julio de 2026: la exportación de la app y la de datos personales.
+- **¿Qué te pareció?** En Inicio calificas de corrido lo que terminaste. En la biblioteca hay un filtro para lo que falta.
+- **Géneros y décadas** en Números.
 - **Steam.** Las horas que ya llevas en cada juego, y después cada sesión con su fecha.
 - **Mandar lo visto a Jellyfin.** Marca allá lo que anotaste aquí. Nunca desmarca.
 - El registro automático funciona en reproductores que no dicen qué episodio es, si lo abriste desde la lista de la serie.

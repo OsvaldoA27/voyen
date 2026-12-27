@@ -2,14 +2,14 @@
 
 Fecha: 27 de diciembre de 2026.
 
-Versión 0.3.1. Lo marcado con (0.2.0) se comprobó en esa versión y no se repitió.
+Versión 0.4.0. Lo marcado con (0.2.0) se comprobó en esa versión y no se repitió.
 
 ## Verificado
 
 | Prueba | Resultado |
 |---|---|
-| Reglas, API y asistente (`npm test`) | 162 de 162 |
-| Navegador (`npm run test:e2e`) | 52 de 52. Incluye perfiles, PIN, listas, enlaces públicos, la extensión, música, hojas CSV, acciones en lote y vistas guardadas |
+| Reglas, API y asistente (`npm test`) | 173 de 173 |
+| Navegador (`npm run test:e2e`) | 54 de 54. Incluye perfiles, reparar un historial de Netflix, calificar de corrido, PIN, listas, enlaces públicos, la extensión, música, hojas CSV, acciones en lote y vistas guardadas |
 | Firefox, Safari (WebKit), iPhone 15 y Pixel 7 emulados | El recorrido completo pasa en los cuatro: cuenta, registro, lista, enlace y perfiles |
 | Fuentes reales (`npm run test:live`) | 10 de 10 sin clave. Las 2 de TMDB pasaron con clave en la 0.2.0 |
 | TMDB con clave real (0.2.0) | Reconoce las dos claves que entrega y rechaza una falsa. Trae títulos en español, episodios, sagas y dónde verla en México |
@@ -25,6 +25,9 @@ Versión 0.3.1. Lo marcado con (0.2.0) se comprobó en esa versión y no se repi
 | MusicBrainz y Cover Art Archive | Encuentran portadas. MusicBrainz a veces pide esperar y se reintenta después |
 | Kodi 18, oPodSync y Jellyfin 12.4 reales | Lo visto llega en orden y con su hora, repetir no duplica, lo borrado no vuelve y las claves malas se rechazan. Kodi fue una versión sin pantalla y no la más nueva. AntennaPod se simuló con los avisos que manda |
 | Steam con una cuenta real | Los 8 juegos con horas entran con los mismos minutos que da Steam, y los 3 sin jugar no. Rechaza la clave falsa, el perfil que no existe y el que oculta sus juegos. Las sesiones nuevas solo se probaron simuladas |
+| Stremio, sin cuenta real | El orden de los episodios y lo visto se leen bien contra sus servicios en tres series (67, 1242 y 28 videos). Rechaza una cuenta y una sesión falsas. **Falta probarlo con una cuenta de verdad** |
+| TV Time | 6 exportaciones reales anónimas, sin renglones perdidos. Repetir no duplica |
+| Historial de Netflix real | De 378 películas, 213 eran episodios de 15 series. Se repararon en una copia, sin perder registros |
 | Audiobookshelf 3.0.1 y Komga reales | Sesiones, terminados, tomos y portadas. Leer dos veces no duplica. Rechaza claves malas |
 | Accesibilidad con axe, WCAG A y AA | Sin faltas, en claro y oscuro |
 | Desbordes horizontales | Ninguno a 360, 375, 768, 1440 y 2340 px |
@@ -65,6 +68,7 @@ La página principal pesa 140 KB de JavaScript comprimido.
 - Un archivo sin metadatos en Jellyfin se perdía.
 - Una fecha enviada por la API sin hora se guardaba en el día anterior en América.
 - El asistente no recibía la duración de los pendientes y la inventaba.
+- El historial de Netflix guardaba como película cada episodio sin la palabra "Temporada". Solo se vio con un historial real.
 
 ## Seguridad
 

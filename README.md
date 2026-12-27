@@ -12,13 +12,13 @@ Voyen se instala en tu equipo, guarda todo en un solo archivo y no envía tu his
 - **Un toque para avanzar.** Cada obra sabe qué sigue, y deshacer siempre está a la mano.
 - **Temporadas, repeticiones y sagas.** Volver a ver algo abre una vuelta nueva sin borrar la anterior. Las secuelas se enlazan solas.
 - **Abrir donde la ves.** Te lleva a la página donde ibas, a la obra en tu servicio o a su buscador.
-- **Se anota casi solo** con la extensión del navegador, Plex, Jellyfin, Kodi, Steam, Audiobookshelf, Komga y tu app de podcasts.
+- **Se anota casi solo** con la extensión del navegador, Plex, Jellyfin, Kodi, Stremio, Steam, Audiobookshelf, Komga y tu app de podcasts.
 - **Tu música,** desde ListenBrainz, Last.fm o cualquier app que envíe a ListenBrainz: artistas, discos, canciones y tiempo.
 - **Para toda la casa.** Un perfil por persona, con PIN, y "¿Qué vemos hoy?" para elegir lo que todos quieren ver.
 - **Listas y enlaces.** Comparte una obra, una lista o tu año. Quien usa Voyen lo agrega al suyo.
-- **Importa** de Netflix, YouTube, Spotify, Trakt, Letterboxd, Goodreads, MyAnimeList, ListenBrainz y Jellyfin, o cualquier hoja CSV, con vista previa.
+- **Importa** de Netflix, YouTube, Spotify, Trakt, TV Time, Letterboxd, Goodreads, MyAnimeList, ListenBrainz y Jellyfin, o cualquier hoja CSV, con vista previa.
 - **Ordena mucho a la vez:** cambia varias obras en un paso, con deshacer, y guarda tus filtros como vistas.
-- **Números:** tiempo por día, tipo, plataforma y compañía, comparación con el año anterior, y costo por hora de cada suscripción.
+- **Números:** tiempo por día, tipo, género, época, plataforma y compañía, comparación con el año anterior, y costo por hora de cada suscripción.
 - **Estrenos** en tu calendario o por ntfy, Discord y Gotify.
 - **Asistente de IA** opcional por MCP, con permisos y cambios reversibles.
 - Español e inglés, claro y oscuro, instalable en el teléfono.

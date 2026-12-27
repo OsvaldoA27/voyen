@@ -9,7 +9,7 @@ import { AppError } from './errors.ts'
 export const identity = { contact: '' }
 const ua = () => {
   const c = identity.contact.replace(/[^\x20-\x7e]|[()]/g, '')
-  return `Voyen/0.2 (self-hosted media log${c ? `; ${c}` : ''})`
+  return `Voyen/0.4 (self-hosted media log${c ? `; ${c}` : ''})`
 }
 // Las tareas de fondo esperan lo que pida la fuente; una búsqueda en pantalla falla pronto y lo dice.
 export const patient = new AsyncLocalStorage<boolean>()

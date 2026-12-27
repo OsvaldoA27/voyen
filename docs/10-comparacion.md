@@ -26,6 +26,10 @@ Fecha: 27 de diciembre de 2026. Fuentes: código y propuestas más votadas de [Y
 | Komga | Yamtrack 20 | **Se trajo.** Probado contra un servidor real |
 | Kodi | Yamtrack 26 | **Se trajo.** Probado contra Kodi 18 |
 | Mandar lo visto a Jellyfin | Yamtrack 17 | **Se trajo.** Probado contra Jellyfin 12.4 |
+| Stremio | Yamtrack 37, Ryot 10 | **Se trajo.** Probado contra sus servicios, no con una cuenta real |
+| Importar de TV Time | Cerró en julio de 2026 | **Se trajo.** Probado con 6 exportaciones reales anónimas |
+| Lo terminado sin calificar | Floppy lo tiene | **Se trajo** y se califica de corrido |
+| Géneros y décadas | Simkl y Letterboxd los tienen | **Se trajo** |
 | Steam | Sin votos contados | **Se trajo.** Probado con una cuenta real |
 | GPodder | Floppy lo tiene | **Se trajo.** Probado contra oPodSync |
 | Acciones sobre varias obras a la vez | Yamtrack 12 | **Se trajo,** con deshacer |
@@ -60,7 +64,6 @@ Fecha: 27 de diciembre de 2026. Fuentes: código y propuestas más votadas de [Y
 | Función | Votos | Por qué todavía no |
 |---|---|---|
 | Mandar a Sonarr y Radarr | Yamtrack 24 | Roza la descarga de contenido, que Voyen deja fuera |
-| Complemento de Stremio | Yamtrack 37, Ryot 10 | Stremio no avisa cuándo terminas; habría que suponerlo. La extensión cubre su versión web solo si el sitio muestra título y episodio |
 
 ## Floppy, el más cercano
 

@@ -103,8 +103,8 @@ const privacy = (): Block[] => [
   [
     t('La extensión', 'The extension'),
     t(
-      'Lee el título, el avance, la lista de episodios y la dirección de la página solo cuando la abres o en los sitios que autorizas, y los envía solo a tu Voyen. Puedes retirar el permiso en cualquier momento.',
-      'It reads the title, progress, episode list and address of the page only when you open it or on sites you allow, and sends them only to your Voyen. You can withdraw permission at any time.',
+      'Lee el título, el avance, la lista de episodios con sus direcciones y la dirección de la página solo cuando la abres o en los sitios que autorizas, y los envía solo a tu Voyen. Puedes retirar el permiso en cualquier momento.',
+      'It reads the title, progress, episode list with its addresses and the page address only when you open it or on sites you allow, and sends them only to your Voyen. You can withdraw permission at any time.',
     ),
   ],
   [

@@ -78,6 +78,14 @@ No son los primeros ni los últimos, sino lo más útil de retomar, sin repetir 
 - [x] Acciones sobre varias obras y vistas guardadas
 - [x] Un día como hoy, títulos ocultos y comparación entre años
 
+## Versión 0.4.0
+
+- [x] Página de una serie en la extensión, y enlace exacto de cada episodio
+- [x] Kodi, GPodder, Steam y Stremio. Mandar lo visto a Jellyfin
+- [x] TV Time, y series bien reconocidas en el historial de Netflix
+- [x] Elegir a mano las fichas ambiguas
+- [x] Calificar de corrido, géneros y décadas
+
 Lo que sigue y lo descartado, con motivos, está en [Comparación](10-comparacion.md).
 
 ## Fuera de la versión 1, a propósito
