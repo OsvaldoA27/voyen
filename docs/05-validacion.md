@@ -11,7 +11,7 @@ Versión 0.2.0.
 | Reglas, API y asistente (`npm test`) | 110 de 110 |
 | Navegador (`npm run test:e2e`) | 39 de 39. Incluye perfiles, PIN, qué vemos hoy, listas, enlaces públicos, recibir y la extensión |
 | Firefox, Safari (WebKit), iPhone 15 y Pixel 7 emulados | El recorrido completo pasa en los cuatro: cuenta, registro, lista, enlace y perfiles |
-| Fuentes reales (`npm run test:live`) | 9 de 10 en la última corrida. Los juegos fallaron por el límite de peticiones de Wikipedia tras varias corridas seguidas |
+| Fuentes reales (`npm run test:live`) | 10 de 10. Wikipedia limita las peticiones si se repite varias veces seguidas |
 | Jellyfin 12.4 real con su complemento Webhook 22 | A medias no anota y al terminar sí. Reparte entre dos usuarios e importa el historial anterior |
 | ntfy real | Recibe el aviso con acentos y saltos de línea |
 | Asistente real (Claude Code por MCP) | Consulta, anota el siguiente episodio y lo deshace |
