@@ -14,6 +14,12 @@ export type Kit = {
   /** Guarda la sesión en su cookie. */
   session: (c: Context, s: { token: string; maxAge?: number }) => void
 }
+/** Con qué dirección llegó la petición. Detrás de un proxy con HTTPS no es la que ve Node. */
+export function urlOf(c: Context) {
+  const u = new URL(c.req.url)
+  if (c.req.header('x-forwarded-proto') === 'https') u.protocol = 'https:'
+  return u
+}
 export const COOKIE = 'voyen_session'
 
 export const str = (max: number) => z.string().trim().max(max)

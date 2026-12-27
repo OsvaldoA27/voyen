@@ -1,0 +1,203 @@
+/* Página pública y gente que se sigue */
+.person .cover-story {
+  display: grid;
+  grid-template-columns: minmax(280px, 400px) minmax(0, 1fr);
+  gap: clamp(32px, 6vw, 96px);
+  align-items: center;
+  min-height: min(68dvh, 640px);
+}
+.person .cover-story.plain {
+  grid-template-columns: minmax(0, 480px);
+}
+.person .avatar.big {
+  width: 72px;
+  font-size: 32px;
+  border-radius: 8px 8px 0 0;
+}
+.person h1 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.person .btn.big {
+  justify-self: start;
+}
+.links {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+.links .btn {
+  width: 100%;
+  justify-content: space-between;
+}
+/* La primera favorita manda; las demás la acompañan. Cada cantidad tiene su acomodo, sin huecos. */
+.faves {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  max-width: 780px;
+}
+.faves.n5 li:first-child,
+.faves.n3 li:first-child {
+  grid-area: span 2 / span 2;
+}
+.faves.n3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  max-width: 560px;
+}
+.faves.n2 {
+  grid-template-columns: 1fr 1fr;
+  max-width: 640px;
+}
+.faves.n1 {
+  grid-template-columns: 1fr;
+  max-width: 360px;
+}
+.reviews {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
+  gap: 40px 48px;
+}
+.reviews li {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.reviews h3 {
+  font: 500 20px/24px var(--display);
+}
+.review {
+  margin-top: 8px;
+  max-width: 64ch;
+  overflow-wrap: anywhere;
+}
+.review .link {
+  margin-top: 4px;
+  min-height: 24px;
+}
+.days {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 24px 40px;
+}
+.days h3::first-letter {
+  text-transform: uppercase;
+}
+button.list-card {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+.people-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.person-chip {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  max-width: 280px;
+  padding: 8px 16px 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  transition: background-color 0.15s var(--ease);
+}
+.person-chip:hover {
+  background: var(--raised);
+}
+.person-chip b {
+  display: block;
+  font-weight: 500;
+}
+.person-chip > span:last-child {
+  min-width: 0;
+}
+.news {
+  display: grid;
+  gap: 24px;
+  max-width: 880px;
+}
+.news li {
+  display: flex;
+  align-items: start;
+  gap: 16px;
+}
+.agree {
+  font: 500 clamp(24px, 3vw, 36px) / 1.15 var(--display);
+  max-width: 22ch;
+  text-wrap: balance;
+}
+.tile {
+  /* Contiene el texto para lector de pantalla: sin esto ensancha la página desde una fila que se desliza. */
+  position: relative;
+}
+.tile .take {
+  display: flex;
+  margin-top: 8px;
+}
+.versus {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+}
+.prefixed {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.prefixed .input {
+  flex: 1;
+}
+.plainset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.plainset .legend {
+  padding: 0;
+  margin-bottom: 4px;
+}
+.sublist {
+  padding-left: 32px;
+}
+.linkrow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto;
+  gap: 8px;
+}
+@media (max-width: 760px) {
+  .person .cover-story {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    min-height: 0;
+  }
+  .person .btn.big {
+    width: 100%;
+  }
+  .reviews li {
+    grid-template-columns: 72px minmax(0, 1fr);
+    gap: 16px;
+  }
+  .news li {
+    flex-wrap: wrap;
+  }
+  .news .grow {
+    flex-basis: 60%;
+  }
+  .news li > :last-child {
+    margin-left: 80px;
+  }
+  .linkrow {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .linkrow input[type='url'] {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}

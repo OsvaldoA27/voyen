@@ -27,6 +27,31 @@ export type Share = {
   createdAt: string
   expiresAt: string | null
 }
+/** El resumen de un año. También va en el perfil público. */
+export const YearFigures = z.object({
+  minutes: z.number(),
+  finished: z.number(),
+  activeDays: z.number(),
+  streak: z.number(),
+  kinds: z.array(z.object({ kind: z.string().max(40), minutes: z.number(), works: z.number() })).max(40),
+  days: z.array(z.object({ day: z.string().max(10), minutes: z.number() })).max(366),
+})
+export function yearFigures(db: DB, userId: number, year: number): z.output<typeof YearFigures> {
+  const y = stats(db, userId, year)
+  return {
+    minutes: y.minutes,
+    finished: db.get(
+      "select count(distinct v.work_id) n from events v join entries e on e.work_id=v.work_id where v.user_id=? and e.status='done' and v.day between ? and ?",
+      userId,
+      `${year}-01-01`,
+      `${year}-12-31`,
+    )!.n,
+    activeDays: y.activeDays,
+    streak: y.streak.best,
+    kinds: y.byKind.map(k => ({ kind: k.kind, minutes: k.minutes, works: k.works })),
+    days: y.days.map(d => ({ day: d.day, minutes: d.minutes })),
+  }
+}
 /** Lo que sale a internet. Se arma campo por campo: lo que no está aquí no se comparte. */
 export const Shared = z.object({
   app: z.literal('voyen'),
@@ -47,16 +72,7 @@ export const Shared = z.object({
       }),
     )
     .max(1000),
-  year: z
-    .object({
-      minutes: z.number(),
-      finished: z.number(),
-      activeDays: z.number(),
-      streak: z.number(),
-      kinds: z.array(z.object({ kind: z.string().max(40), minutes: z.number(), works: z.number() })).max(40),
-      days: z.array(z.object({ day: z.string().max(10), minutes: z.number() })).max(366),
-    })
-    .nullable(),
+  year: YearFigures.nullable(),
 })
 export type Shared = z.output<typeof Shared>
 
@@ -125,11 +141,16 @@ function worksOf(db: DB, s: Row): number[] {
   if (s.kind === 'work')
     return db.all('select work_id w from entries where work_id=? and user_id=?', s.ref, s.user_id).map(r => r.w)
   if (s.kind === 'list')
-    return db.all('select work_id w from list_items where list_id=? order by position', s.ref).map(r => r.w)
+    return db
+      .all(
+        'select i.work_id w from list_items i join entries e on e.work_id=i.work_id where i.list_id=? and e.hidden=0 order by i.position',
+        s.ref,
+      )
+      .map(r => r.w)
   // Del año: lo mejor calificado de lo que viste, y luego a lo que más tiempo le diste.
   return db
     .all(
-      `select v.work_id w from events v join entries e on e.work_id=v.work_id and e.user_id=v.user_id where v.user_id=? and v.day between ? and ?
+      `select v.work_id w from events v join entries e on e.work_id=v.work_id and e.user_id=v.user_id where v.user_id=? and e.hidden=0 and v.day between ? and ?
       group by v.work_id order by e.rating is null,e.rating desc,sum(v.minutes) desc limit 12`,
       s.user_id,
       `${s.ref}-01-01`,
@@ -143,7 +164,7 @@ const publicUrl = (url: string | null | undefined) => {
   const u = new URL(url)
   return u.protocol === 'https:' && !u.search && !u.username && /\.[a-z]{2,}$/i.test(u.hostname) ? url : null
 }
-const publicItem = (db: DB, id: number) => {
+export const publicItem = (db: DB, id: number) => {
   const i = itemOf(db, id)
   return { ...i, coverUrl: publicUrl(i.coverUrl), ids: i.ids.filter(x => x.provider !== 'rss') }
 }
@@ -152,8 +173,7 @@ export function shared(db: DB, code: string): Shared {
     o = JSON.parse(s.options) as { name: boolean; ratings: boolean; message: string },
     ids = worksOf(db, s)
   if (s.kind === 'work' && !ids.length) throw notFound('Este enlace ya no existe')
-  const list = s.kind === 'list' ? db.get('select * from lists where id=?', s.ref) : undefined,
-    y = s.kind === 'year' ? stats(db, s.user_id, s.ref) : undefined
+  const list = s.kind === 'list' ? db.get('select * from lists where id=?', s.ref) : undefined
   return {
     app: 'voyen',
     share: 1,
@@ -174,21 +194,7 @@ export function shared(db: DB, code: string): Shared {
         note: list ? db.get('select note from list_items where list_id=? and work_id=?', s.ref, id)!.note : '',
       }
     }),
-    year: y
-      ? {
-          minutes: y.minutes,
-          finished: db.get(
-            "select count(distinct v.work_id) n from events v join entries e on e.work_id=v.work_id where v.user_id=? and e.status='done' and v.day between ? and ?",
-            s.user_id,
-            `${s.ref}-01-01`,
-            `${s.ref}-12-31`,
-          )!.n,
-          activeDays: y.activeDays,
-          streak: y.streak.best,
-          kinds: y.byKind.map(k => ({ kind: k.kind, minutes: k.minutes, works: k.works })),
-          days: y.days.map(d => ({ day: d.day, minutes: d.minutes })),
-        }
-      : null,
+    year: s.kind === 'year' ? yearFigures(db, s.user_id, s.ref) : null,
   }
 }
 export async function sharedCover(db: DB, dataDir: string, code: string, workId: number) {
@@ -198,12 +204,15 @@ export async function sharedCover(db: DB, dataDir: string, code: string, workId:
 
 // ---------- Tarjeta para WhatsApp, Discord y demás ----------
 
-const cards = new Map<string, Buffer>()
 /** Solo portadas y la marca: un texto dibujado dependería de las letras instaladas en el servidor. */
-export async function shareCard(db: DB, dataDir: string, code: string) {
-  const s = find(db, code),
-    ids = worksOf(db, s).slice(0, 5),
-    key = `${code}:${ids}`
+export const shareCard = (db: DB, dataDir: string, code: string) => drawCard(db, dataDir, worksOf(db, find(db, code)))
+// Una por base de datos: en la nube hay varias en el mismo proceso, y el número de obra se repite.
+const drawn = new WeakMap<DB, Map<string, Buffer>>()
+export async function drawCard(db: DB, dataDir: string, works: number[]) {
+  const ids = works.slice(0, 5),
+    key = String(ids),
+    cards = drawn.get(db) ?? new Map<string, Buffer>()
+  drawn.set(db, cards)
   const hit = cards.get(key)
   if (hit) return hit
   const files = (await Promise.all(ids.map(id => artFile(db, join(dataDir, 'covers'), id, 'cover')))).filter(

@@ -38,3 +38,9 @@ export function trend(now: number, before: number | null) {
     ? t(`${nf(p)}% más que antes`, `${nf(p)}% more than before`)
     : t(`${nf(-p)}% menos que antes`, `${nf(-p)}% less than before`)
 }
+/** Junta por día lo que ya viene ordenado. */
+export function byDay<T extends { day: string }>(list: T[]) {
+  const m = new Map<string, T[]>()
+  for (const x of list) m.set(x.day, [...(m.get(x.day) ?? []), x])
+  return [...m]
+}

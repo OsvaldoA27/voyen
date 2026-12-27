@@ -13,7 +13,14 @@ export function serverRoutes(app: App, { db }: Kit) {
       db,
       await body(
         c,
-        z.object({ contact: str(120), sourceUrl: httpUrl.or(z.literal('')), trustProxy: z.boolean() }).partial(),
+        z
+          .object({
+            contact: str(120),
+            sourceUrl: httpUrl.or(z.literal('')),
+            publicUrl: httpUrl.or(z.literal('')),
+            trustProxy: z.boolean(),
+          })
+          .partial(),
       ),
     )
     return c.json({ ok: true })

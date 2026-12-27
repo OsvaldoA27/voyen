@@ -23,6 +23,7 @@ import { LinksSection } from '../components/settings/LinksSection.tsx'
 import { MusicSection } from '../components/settings/MusicSection.tsx'
 import { ConnectionsSection } from '../components/settings/ConnectionsSection.tsx'
 import { Household, MyProfile, SharingAtHome } from '../components/settings/ProfilesSection.tsx'
+import { PublicPageSection } from '../components/settings/PublicPageSection.tsx'
 import { MediaUsers } from '../components/settings/MediaUsers.tsx'
 import { SharesSection } from '../components/social/ShareDialog.tsx'
 import { useSession } from '../lib/session.ts'
@@ -73,6 +74,7 @@ export default function Settings({ me }: { me: Me }) {
         {tab === 'perfil' && (
           <>
             <MyProfile me={me} />
+            {!child && <PublicPageSection />}
             {me.profiles > 1 && <SharingAtHome me={me} />}
             {me.role === 'admin' && <Household me={me} home={!!state?.home} />}
           </>

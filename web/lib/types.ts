@@ -21,10 +21,13 @@ export type Me = {
   }
   hasTmdb: boolean
   music: boolean
+  /** A cuánta gente sigo. */
+  follows: number
+  publicUrl: string
   private: {
     notifyUrl: string
     calendarKey: string | null
-    server: { contact: string; sourceUrl: string; trustProxy: boolean; locked: string[] } | null
+    server: { contact: string; sourceUrl: string; trustProxy: boolean; publicUrl: string; locked: string[] } | null
   } | null
   kinds: { slug: string; mode: string; label?: string; plural?: string; unit?: string; custom?: boolean }[]
   credits: { text: string; url: string }[]

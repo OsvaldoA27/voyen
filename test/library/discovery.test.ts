@@ -245,6 +245,7 @@ test('servidor: se configura en la interfaz, el entorno manda y un acceso extern
   assert.deepEqual(await server(), {
     contact: 'yo.test',
     sourceUrl: 'https://git.test/v',
+    publicUrl: '',
     trustProxy: true,
     locked: [],
   })

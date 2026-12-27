@@ -14,6 +14,8 @@ const Landing = lazy(() => import('./pages/landing.tsx'))
 const Legal = lazy(() => import('./pages/legal.tsx'))
 const Who = lazy(() => import('./pages/who.tsx'))
 const Shared = lazy(() => import('./pages/shared.tsx'))
+const PublicPage = lazy(() => import('./pages/public.tsx'))
+const NoPage = lazy(() => import('./pages/public.tsx').then(m => ({ default: m.NoPage })))
 const LEGAL = ['/privacidad', '/terminos', '/creditos']
 
 function App() {
@@ -28,16 +30,20 @@ function App() {
         <Failed error={s.error} retry={() => s.refetch()} />
       </main>
     )
-  const { setup, signedIn, home } = s.data ?? {},
+  const { setup, signedIn, home, publicOnly } = s.data ?? {},
     code = /^\/c\/(?:.*-)?([a-f0-9]{24})$/.exec(path)?.[1]
   return (
     <>
       {s.data && (
         <Suspense fallback={null}>
-          {LEGAL.includes(path) ? (
-            <Legal path={path} signedIn={!!signedIn} setup={!!setup} />
-          ) : path.startsWith('/c/') ? (
+          {path.startsWith('/c/') ? (
             <Shared code={code ?? 'x'} signedIn={!!signedIn} />
+          ) : path.startsWith('/u/') ? (
+            <PublicPage handle={path.slice(3).replace(/\/$/, '')} signedIn={!!signedIn} />
+          ) : publicOnly ? (
+            <NoPage />
+          ) : LEGAL.includes(path) ? (
+            <Legal path={path} signedIn={!!signedIn} setup={!!setup} />
           ) : signedIn ? (
             <Shell />
           ) : home ? (

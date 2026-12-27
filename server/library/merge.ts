@@ -12,13 +12,17 @@ export function mergeWorks(db: DB, userId: number, from: number, into: number) {
       b = entryRow(db, userId, into)
     db.run('update events set work_id=?, run=min(run,?) where user_id=? and work_id=?', into, b.run, userId, from)
     db.run(
-      'update entries set rating=coalesce(rating,?), notes=trim(notes||char(10)||?,char(10)), favorite=max(favorite,?), resume_url=coalesce(resume_url,?), saga=coalesce(saga,?), recommended_by=coalesce(recommended_by,?), tags=? where user_id=? and work_id=?',
+      'update entries set rating=coalesce(rating,?), notes=trim(notes||char(10)||?,char(10)), favorite=max(favorite,?), resume_url=coalesce(resume_url,?), saga=coalesce(saga,?), recommended_by=coalesce(recommended_by,?), hidden=max(hidden,?), review_spoiler=max(review_spoiler,?), reviewed_at=coalesce(reviewed_at,?), review=trim(review||char(10)||?,char(10)), tags=? where user_id=? and work_id=?',
       a.rating,
       a.notes,
       a.favorite,
       a.resume_url,
       a.saga,
       a.recommended_by,
+      a.hidden,
+      a.review_spoiler,
+      a.reviewed_at,
+      a.review,
       JSON.stringify([...new Set([...JSON.parse(b.tags), ...JSON.parse(a.tags)])]),
       userId,
       into,

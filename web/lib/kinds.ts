@@ -5,7 +5,8 @@ let customKinds: K[] = []
 export const setKinds = (k: K[]) => {
   customKinds = k
 }
-export const kindMode = (s: string) => customKinds.find(k => k.slug === s)?.mode ?? 'once'
+// Sin sesión no llegan los tipos: solo el de las series cambia cómo se escribe el avance.
+export const kindMode = (s: string) => customKinds.find(k => k.slug === s)?.mode ?? (s === 'tv' ? 'episodes' : 'once')
 const KIND: Record<string, () => [one: string, many: string, unit: string, short: string, verb: string]> = {
   movie: () => [t('Película', 'Movie'), t('Películas', 'Movies'), '', '', t('Ya la vi', 'Watched it')],
   tv: () => [t('Serie', 'TV show'), t('Series', 'TV shows'), t('episodio', 'episode'), 'E', t('Ya vi', 'Watched')],

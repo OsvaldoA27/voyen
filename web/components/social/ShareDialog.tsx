@@ -11,14 +11,13 @@ import { dateOf } from '../../lib/format.ts'
 import { formData } from '../../lib/form.ts'
 import { useAct } from '../../lib/hooks.ts'
 import { t } from '../../lib/i18n.ts'
+import { isPrivate, usePublicBase } from '../../lib/session.ts'
 
-/** Una dirección que solo existe en tu casa no le abre a nadie de fuera. */
-const PRIVATE = /^(localhost|.*\.local|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|\[)|^[^.]+$/
 export const useShares = () => useQuery<Share[]>({ queryKey: ['shares'], queryFn: () => api('/shares') })
 
 export function ShareLink({ s, gone }: { s: Share; gone: () => unknown }) {
   const [busy, act] = useAct(),
-    url = location.origin + s.path
+    url = usePublicBase() + s.path
   return (
     <div className="stack" style={{ gap: 8 }}>
       <Code>{url}</Code>
@@ -65,6 +64,7 @@ export function ShareDialog({
 }) {
   const q = useShares(),
     [busy, act] = useAct(),
+    base = usePublicBase(),
     mine = q.data?.filter(s => s.kind === kind && s.ref === id) ?? []
   return (
     <Modal title={t(`Compartir ${title}`, `Share ${title}`)} close={close}>
@@ -74,7 +74,7 @@ export function ShareDialog({
           'Anyone with the link can see it without an account. It never includes your private notes, who you were with, the device or the time.',
         )}
       </p>
-      {PRIVATE.test(location.hostname) && (
+      {isPrivate(base) && (
         <p className="notice small">
           {t(
             'Este Voyen solo se abre desde tu red. Quien esté fuera no podrá ver el enlace; ahí también se puede descargar como archivo.',

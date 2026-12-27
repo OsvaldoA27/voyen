@@ -14,6 +14,7 @@ import {
   Signpost,
   Tray,
   UserCircle,
+  Users,
   UsersThree,
 } from '@phosphor-icons/react'
 import { Avatar } from '../ui/Avatar.tsx'
@@ -39,6 +40,8 @@ const Numbers = lazy(() => import('../../pages/numbers.tsx')),
   Tonight = lazy(() => import('../../pages/tonight.tsx')),
   ListPage = lazy(() => import('../../pages/list.tsx')),
   Music = lazy(() => import('../../pages/music.tsx')),
+  People = lazy(() => import('../../pages/people.tsx')),
+  Person = lazy(() => import('../../pages/person.tsx')),
   Receive = lazy(() => import('../../pages/receive.tsx'))
 
 export function Shell() {
@@ -88,6 +91,7 @@ export function Shell() {
             {nav.map(link)}
             {me.data.music && link(['/musica', t('Música', 'Music'), MusicNotes])}
             {link(['/hoy', family ? t('Qué vemos hoy', 'Tonight') : t('Qué ver hoy', 'Tonight'), DiceFive])}
+            {me.data.follows > 0 && link(['/gente', t('Gente', 'People'), Users])}
             {link(['/por-confirmar', t('Por confirmar', 'To confirm'), Tray])}
           </nav>
           <nav className="nav" style={{ marginTop: 'auto' }} aria-label={t('Cuenta', 'Account')}>
@@ -130,6 +134,8 @@ export function Shell() {
                 <Route path="/recibir">
                   <Receive />
                 </Route>
+                <Route path="/gente" component={People} />
+                <Route path="/gente/:id">{p => <Person id={+p.id} />}</Route>
                 <Route path="/musica">
                   <Music />
                 </Route>
@@ -189,6 +195,12 @@ function Account({ me, small }: { me: Me; small?: boolean }) {
         <UserCircle size={20} aria-hidden />
         {t('Mi perfil', 'My profile')}
       </Link>
+      {me.role !== 'child' && (
+        <Link className="btn quiet" href="/gente">
+          <Users size={20} aria-hidden />
+          {t('Gente que sigues', 'People you follow')}
+        </Link>
+      )}
       <button
         className="btn quiet"
         onClick={() => {

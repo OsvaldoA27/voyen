@@ -9,6 +9,9 @@ export type WorkEdit = Partial<{
   rating: number | null
   favorite: boolean
   notes: string
+  review: string
+  reviewSpoiler: boolean
+  hidden: boolean
   tags: string[]
   resumeUrl: string | null
   dropReason: string | null
@@ -38,6 +41,9 @@ export function updateWork(db: DB, userId: number, workId: number, b: WorkEdit) 
         resumeUrl: 'resume_url',
         dropReason: 'drop_reason',
         saga: 'saga',
+        review: 'review',
+        reviewSpoiler: 'review_spoiler',
+        hidden: 'hidden',
       } as const,
       W = {
         title: 'title',
@@ -55,6 +61,14 @@ export function updateWork(db: DB, userId: number, workId: number, b: WorkEdit) 
       if (k in E) set('entries', E[k as keyof typeof E], val)
       else set('works', W[k as keyof typeof W], val)
     }
+    if (b.review !== undefined)
+      db.run(
+        "update entries set reviewed_at=case when ?='' then null else coalesce(reviewed_at,?) end where user_id=? and work_id=?",
+        b.review,
+        now(),
+        userId,
+        workId,
+      )
     if (b.kind) {
       const g = kindOf(db, b.kind).group
       db.run('update or replace aliases set grp=? where work_id=?', g, workId)

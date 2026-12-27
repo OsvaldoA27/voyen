@@ -5,19 +5,20 @@ import { BarList } from '../components/stats/BarList.tsx'
 import { Brand } from '../components/layout/Brand.tsx'
 import { Cover } from '../components/work/Cover.tsx'
 import { Heatmap } from '../components/stats/Heatmap.tsx'
-import { Modal } from '../components/ui/Modal.tsx'
+import { YearFigures } from '../components/social/YearFigures.tsx'
+import { MyVoyen } from '../components/social/MyVoyen.tsx'
 import { Rating } from '../components/ui/Rating.tsx'
-import { Field, FormActions } from '../components/ui/fields.tsx'
 import { api } from '../lib/api.ts'
-import { formData } from '../lib/form.ts'
-import { hours, nf } from '../lib/format.ts'
+import { hours } from '../lib/format.ts'
 import { t } from '../lib/i18n.ts'
+import { useFront } from '../lib/session.ts'
 import { kindName, kindPlural } from '../lib/kinds.ts'
 
 /** Lo que ve quien recibe un enlace. No necesita cuenta. */
 export default function SharedPage({ code, signedIn }: { code: string; signedIn: boolean }) {
   const q = useQuery<Shared>({ queryKey: ['public', code], queryFn: () => api(`/public/${code}`) }),
     d = q.data,
+    front = useFront(),
     [ask, setAsk] = useState(false),
     receive = `/recibir?de=${encodeURIComponent(location.origin + location.pathname)}`,
     heading = d?.kind === 'year' ? (d.by ? t(`El ${d.title} de ${d.by}`, `${d.by} in ${d.title}`) : d.title) : d?.title
@@ -32,7 +33,7 @@ export default function SharedPage({ code, signedIn }: { code: string; signedIn:
           <p className="soft">
             {t('Quien lo compartió lo quitó o venció.', 'Whoever shared it removed it, or it expired.')}
           </p>
-          <a className="btn" href="/">
+          <a className="btn" href={front}>
             {t('Ir a Voyen', 'Go to Voyen')}
           </a>
         </div>
@@ -62,7 +63,7 @@ export default function SharedPage({ code, signedIn }: { code: string; signedIn:
   return (
     <div className="shared">
       <header>
-        <a href="/">
+        <a href={front}>
           <Brand />
         </a>
       </header>
@@ -84,21 +85,7 @@ export default function SharedPage({ code, signedIn }: { code: string; signedIn:
         </div>
         {d.year && (
           <>
-            <dl className="figures">
-              {(
-                [
-                  [t('Tiempo', 'Time'), hours(d.year.minutes)],
-                  [t('Obras terminadas', 'Titles finished'), nf(d.year.finished)],
-                  [t('Días activos', 'Active days'), nf(d.year.activeDays)],
-                  [t('Mejor racha', 'Best streak'), t(`${d.year.streak} días`, `${d.year.streak} days`)],
-                ] as const
-              ).map(([k, v]) => (
-                <div key={k}>
-                  <dt>{k}</dt>
-                  <dd>{v}</dd>
-                </div>
-              ))}
-            </dl>
+            <YearFigures y={d.year} />
             <Heatmap s={{ year: +d.title, days: d.year.days }} />
             <section className="section">
               <h2>{t('En qué se fue el tiempo', 'Where the time went')}</h2>
@@ -141,42 +128,11 @@ export default function SharedPage({ code, signedIn }: { code: string; signedIn:
           'Hecho con Voyen, un registro personal de todo lo que ves, lees y juegas. ',
           'Made with Voyen, a personal log of everything you watch, read and play. ',
         )}
-        <a className="link" href="/">
+        <a className="link" href={front}>
           {t('Conócelo', 'See what it is')}
         </a>
       </footer>
-      {ask && (
-        <Modal title={t('¿Dónde está tu Voyen?', 'Where is your Voyen?')} close={() => setAsk(false)}>
-          <p className="soft">
-            {t(
-              'Escribe la dirección con la que lo abres. Se recuerda en este navegador y no se envía a nadie.',
-              'Enter the address you use to open it. It is remembered in this browser and not sent to anyone.',
-            )}
-          </p>
-          <form
-            onSubmit={e => {
-              const u = formData(e).url.trim().replace(/\/+$/, ''),
-                full = /^https?:\/\//.test(u) ? u : `http://${u}`
-              if (!URL.canParse(full)) return
-              localStorage.myVoyen = full
-              location.href = full + receive
-            }}
-          >
-            <Field label={t('Dirección', 'Address')}>
-              <input
-                className="input"
-                name="url"
-                required
-                autoFocus
-                autoCapitalize="none"
-                defaultValue={localStorage.myVoyen ?? ''}
-                placeholder="http://192.168.1.20:4747"
-              />
-            </Field>
-            <FormActions close={() => setAsk(false)} submit={t('Continuar', 'Continue')} busy={false} />
-          </form>
-        </Modal>
-      )}
+      {ask && <MyVoyen go={receive} close={() => setAsk(false)} />}
     </div>
   )
 }

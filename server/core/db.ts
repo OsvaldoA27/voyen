@@ -179,6 +179,23 @@ create table pages (
   name text not null, url text not null, primary key (work_id, season, number, name)
 ) without rowid;
 `,
+  // Perfil público, reseñas y a quién se sigue. La reseña es otra cosa que las notas: esas nunca salen (D53).
+  `
+alter table entries add column review text not null default '';
+alter table entries add column review_spoiler integer not null default 0;
+alter table entries add column reviewed_at text;
+alter table entries add column hidden integer not null default 0;
+alter table lists add column public integer not null default 0;
+create table public_profiles (
+  user_id integer primary key references users on delete cascade, handle text not null unique collate nocase,
+  live integer not null default 0, options text not null default '{}'
+);
+create table follows (
+  id integer primary key autoincrement, user_id integer not null references users on delete cascade, url text not null,
+  name text not null, color integer not null default 0, data text not null, created_at text not null,
+  checked_at text not null, error text, unique (user_id, url)
+);
+`,
 ]
 
 export type DB = ReturnType<typeof openDb>

@@ -96,6 +96,9 @@ export function accountRoutes(app: App, { db }: Kit) {
           : null,
       /** Sin nada escuchado, la app no enseña la sección. */
       music: hasMusic(db, U(c)),
+      /** Cuánta gente sigo: sin nadie, la app no enseña la sección. */
+      follows: db.get('select count(*) n from follows where user_id=?', U(c))!.n as number,
+      publicUrl: config(db).publicUrl,
       hasTmdb: !!ctxFor(db, U(c)).tmdbKey,
       kinds: lib.allKinds(db),
       credits: Object.values(PROVIDERS).map(p => p.credit),

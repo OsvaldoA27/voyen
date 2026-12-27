@@ -149,7 +149,7 @@ export function profileRoutes(app: App, { db, dataDir }: Kit) {
       if (role === 'child') {
         set('password_hash', '')
         db.run('delete from tokens where user_id=?', uid)
-        db.run('delete from shares where user_id=?', uid)
+        for (const t of ['shares', 'public_profiles', 'follows']) db.run(`delete from ${t} where user_id=?`, uid)
         db.run("update users set settings=json_remove(settings,'$.calendarKey','$.notifyUrl') where id=?", uid)
       }
       if ((pass && uid !== U(c)) || (b.role && b.role !== u.role && uid !== U(c)))
