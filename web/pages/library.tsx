@@ -118,14 +118,15 @@ export function Library() {
             <div className="fields">
               <Select
                 label={t('Estado', 'Status')}
-                value={g('favorite') ? 'favorite' : g('status')}
+                value={g('favorite') ? 'favorite' : g('unrated') ? 'unrated' : g('status')}
                 onPick={v =>
                   setSp(
                     p => {
                       const n = new URLSearchParams(p)
                       n.delete('status')
                       n.delete('favorite')
-                      if (v) v === 'favorite' ? n.set('favorite', '1') : n.set('status', v)
+                      n.delete('unrated')
+                      if (v) v === 'favorite' || v === 'unrated' ? n.set(v, '1') : n.set('status', v)
                       return n
                     },
                     { replace: true },
@@ -135,6 +136,7 @@ export function Library() {
                   ['', t('Cualquiera', 'Any')],
                   ...STATUS.map(s => [s, `${statusName(s)} (${f?.statuses.find(x => x.s === s)?.n ?? 0})`] as const),
                   ['favorite', t('Favoritas', 'Favorites')],
+                  ['unrated', t('Terminadas sin calificar', 'Finished, not rated')],
                 ]}
               />
               <Select

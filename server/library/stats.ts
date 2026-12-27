@@ -1,6 +1,7 @@
 import { type DB, now } from '../core/db.ts'
 import { tzOf } from '../core/config.ts'
 import { localDay } from '../core/text.ts'
+import { taste } from './taste.ts'
 
 export function stats(db: DB, userId: number, year?: number) {
   const span = year ? ' and v.day between ? and ?' : '',
@@ -133,6 +134,7 @@ export function stats(db: DB, userId: number, year?: number) {
     weekday,
     platforms,
     companions,
+    taste: year ? taste(db, userId, `${year}-01-01`, `${year}-12-31`) : taste(db, userId),
     top,
     dropped,
     ratings,

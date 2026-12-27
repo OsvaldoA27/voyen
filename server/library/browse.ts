@@ -9,10 +9,14 @@ export type Filter = {
   tag?: string
   platform?: string
   favorite?: boolean
+  unrated?: boolean
   sort?: string
   limit?: number
   offset?: number
 }
+
+/** Un canal no se termina ni se califica. */
+const UNRATED = "e.status='done' and e.rating is null and w.kind<>'channel'"
 
 function filtered(userId: number, f: Filter) {
   const w: string[] = [],
@@ -26,6 +30,7 @@ function filtered(userId: number, f: Filter) {
     p.push(f.status)
   }
   if (f.favorite) w.push('e.favorite=1')
+  if (f.unrated) w.push(UNRATED)
   if (f.tag) {
     w.push('exists(select 1 from json_each(e.tags) where value=?)')
     p.push(f.tag)
@@ -62,6 +67,18 @@ export function library(db: DB, userId: number, f: Filter) {
   )!.n as number
   const rows = db.all(`${SELECT}${where} order by ${order}, w.id limit ? offset ?`, ...p, f.limit ?? 60, f.offset ?? 0)
   return { total, items: rows.map(r => card(db, r)) }
+}
+
+/** La siguiente terminada sin calificar, de lo más reciente a lo más viejo, sin las que se saltaron. */
+export function nextUnrated(db: DB, userId: number, skip: number[]) {
+  const rows = db.all(
+      `select w.id from entries e join works w on w.id=e.work_id where e.user_id=? and ${UNRATED}
+      order by (select max(v.at) from events v where v.user_id=e.user_id and v.work_id=e.work_id) desc, e.updated_at desc, w.id`,
+      userId,
+    ),
+    left = rows.filter(r => !skip.includes(r.id)),
+    row = left[0] && db.get(`${SELECT} and w.id=?`, userId, left[0].id)
+  return { total: left.length, next: row ? card(db, row) : null }
 }
 
 /** Solo los números, para seleccionar todo lo que cumple el filtro sin cargarlo. */

@@ -36,8 +36,8 @@ export function libraryRoutes(app: App, { db }: Kit) {
     })
   })
   const filter = (c: Context<Env>): lib.Filter => {
-    const { kind, status, q, tag, platform, favorite, sort } = c.req.query()
-    return { kind, status, q, tag, platform, favorite: favorite === '1', sort }
+    const { kind, status, q, tag, platform, favorite, unrated, sort } = c.req.query()
+    return { kind, status, q, tag, platform, favorite: favorite === '1', unrated: unrated === '1', sort }
   }
   app.get('/api/library', c => {
     const q = c.req.query(),
@@ -46,6 +46,9 @@ export function libraryRoutes(app: App, { db }: Kit) {
       lib.library(db, U(c), { ...filter(c), limit: n(q.limit, 60, 200) || 60, offset: n(q.offset, 0, 1e6) }),
     )
   })
+  app.get('/api/unrated', c =>
+    c.json(lib.nextUnrated(db, U(c), (c.req.query('skip') ?? '').split(',').slice(0, 500).map(Number))),
+  )
   app.get('/api/library/ids', c => c.json(lib.libraryIds(db, U(c), filter(c), MAX_BULK)))
   app.get('/api/groups', c => c.json(groups(db, U(c), c.req.query('by') === 'saga' ? 'saga' : 'platform')))
   app.get('/api/facets', c => c.json(facets(db, U(c))))

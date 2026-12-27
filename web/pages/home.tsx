@@ -4,6 +4,7 @@ import { Gift, Tray } from '@phosphor-icons/react'
 import type { home } from '../../server/library/home.ts'
 import { Featured } from '../components/home/Featured.tsx'
 import { FirstSteps, useFirstSteps } from '../components/home/FirstSteps.tsx'
+import { RateNext } from '../components/home/RateNext.tsx'
 import { Shelf } from '../components/ui/Shelf.tsx'
 import { Tour } from '../components/ui/Tour.tsx'
 import { Continue, Tile } from '../components/work/cards.tsx'
@@ -150,6 +151,7 @@ export function Home() {
           </ul>
         </section>
       )}
+      <RateNext />
       {!!h.memories.length && (
         <Shelf title={t('Un día como hoy', 'On this day')}>
           {h.memories.map(x => (
