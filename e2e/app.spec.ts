@@ -47,13 +47,17 @@ test('landing: demostración, tema, idioma y textos legales', async () => {
   expect(
     await tour.getByRole('img').evaluate((i: HTMLImageElement) => i.decode().then(() => i.naturalWidth)),
   ).toBeGreaterThan(0)
-  await page.getByLabel('Tema').selectOption('dark')
+  await page.getByRole('combobox', { name: 'Tema' }).selectOption('dark')
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
   await axe('landing oscura')
   await page.getByLabel('Idioma').selectOption('en')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Always know where you left off')
   await page.getByLabel('Language').selectOption('es')
-  await page.getByLabel('Tema').selectOption('auto')
+  // El botón del encabezado cambia lo mismo, de un toque.
+  await page.getByRole('button', { name: 'Cambiar a tema claro' }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+  await expect(page.getByRole('combobox', { name: 'Tema' })).toHaveValue('light')
+  await page.getByRole('combobox', { name: 'Tema' }).selectOption('auto')
   for (const [link, title] of [
     ['Privacidad', 'Privacidad'],
     ['Términos de uso', 'Términos de uso'],

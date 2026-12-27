@@ -2,6 +2,7 @@ import { Link } from 'wouter'
 import { t } from '../lib/i18n.ts'
 import { Brand } from './Brand.tsx'
 import { RepoLink } from './RepoLink.tsx'
+import { ThemeToggle } from './ThemeToggle.tsx'
 
 export const SiteHeader = ({ signedIn, setup }: { signedIn: boolean; setup: boolean }) => (
   <header className="site-header">
@@ -16,6 +17,8 @@ export const SiteHeader = ({ signedIn, setup }: { signedIn: boolean; setup: bool
       </nav>
     )}
     <div className="row">
+      {/* Con sesión manda el tema de la cuenta, que se cambia en Ajustes. */}
+      {!signedIn && <ThemeToggle />}
       <RepoLink />
       <Link className="btn" href="/entrar">
         {signedIn ? t('Inicio', 'Home') : setup ? t('Crear cuenta', 'Create account') : t('Entrar', 'Sign in')}

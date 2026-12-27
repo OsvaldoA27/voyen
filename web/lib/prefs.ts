@@ -15,3 +15,5 @@ export function usePrefs() {
   const [lang, theme] = useSyncExternalStore(f => (subs.add(f), () => void subs.delete(f)), read).split('|')
   return { lang, theme }
 }
+export const isDark = (theme: string) =>
+  theme === 'auto' ? matchMedia('(prefers-color-scheme: dark)').matches : theme === 'dark'

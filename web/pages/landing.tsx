@@ -13,10 +13,8 @@ import { Tour } from '../components/landing/Tour.tsx'
 import { TryIt } from '../components/landing/TryIt.tsx'
 import { today } from '../lib/format.ts'
 import { t } from '../lib/i18n.ts'
-import { usePrefs } from '../lib/prefs.ts'
+import { isDark, usePrefs } from '../lib/prefs.ts'
 
-const isDark = (theme: string) =>
-  theme === 'auto' ? matchMedia('(prefers-color-scheme: dark)').matches : theme === 'dark'
 // Un año de ejemplo, siempre igual: más actividad en fines de semana y dos temporadas intensas.
 const SAMPLE = Array.from({ length: 365 }, (_, i) => {
   const day = new Date(Date.parse(today()) - i * 864e5)
