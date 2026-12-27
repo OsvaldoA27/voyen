@@ -11,9 +11,12 @@ import { type DB, now } from './db.ts'
 import * as auth from './auth.ts'
 import * as lib from './library.ts'
 import * as cap from './capture.ts'
+import { MAX_BULK } from './bulk.ts'
+import { bulkRoutes } from './routes/bulk.ts'
 import { linkRoutes, musicRoutes, scrobbleRoutes } from './routes/music.ts'
 import { sendFile } from './routes/files.ts'
 import { hasMusic, addListens, previewListens } from './music.ts'
+import { FIELDS } from './sheet.ts'
 import * as imp from './importers.ts'
 import * as jobs from './jobs.ts'
 import { stats } from './stats.ts'
@@ -118,6 +121,8 @@ const Settings = z
     togetherLog: z.boolean(),
     /** Guías y avisos de bienvenida que este perfil ya vio. */
     guides: z.array(str(40)).max(100),
+    /** Filtros de la biblioteca guardados con nombre. */
+    views: z.array(z.object({ name: str(40).min(1), query: str(500).min(1) })).max(20),
     /** Meta del año por tipo: cuántas obras quiero terminar. */
     goals: z
       .record(str(40), z.number().int().min(1).max(9999))
@@ -327,6 +332,7 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
   profileRoutes(app, kit)
   socialRoutes(app, kit)
   musicRoutes(app, kit)
+  bulkRoutes(app, kit)
   linkRoutes(app, kit)
 
   app.post('/api/logout', owner, c => {
@@ -491,23 +497,18 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
     lib.ensureEntry(db, U(c), wid, b.status)
     return c.json({ id: wid }, 201)
   })
+  const filter = (c: Context<Env>): lib.Filter => {
+    const { kind, status, q, tag, platform, favorite, sort } = c.req.query()
+    return { kind, status, q, tag, platform, favorite: favorite === '1', sort }
+  }
   app.get('/api/library', c => {
     const q = c.req.query(),
       n = (v: string | undefined, d: number, max: number) => Math.min(max, Math.max(0, Math.trunc(Number(v ?? d)) || 0))
     return c.json(
-      lib.library(db, U(c), {
-        kind: q.kind,
-        status: q.status,
-        q: q.q,
-        tag: q.tag,
-        platform: q.platform,
-        favorite: q.favorite === '1',
-        sort: q.sort,
-        limit: n(q.limit, 60, 200) || 60,
-        offset: n(q.offset, 0, 1e6),
-      }),
+      lib.library(db, U(c), { ...filter(c), limit: n(q.limit, 60, 200) || 60, offset: n(q.offset, 0, 1e6) }),
     )
   })
+  app.get('/api/library/ids', c => c.json(lib.libraryIds(db, U(c), filter(c), MAX_BULK)))
   app.get('/api/groups', c => c.json(groups(db, U(c), c.req.query('by') === 'saga' ? 'saga' : 'platform')))
   app.get('/api/facets', c =>
     c.json({
@@ -762,6 +763,8 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
     format: z.enum(imp.FORMATS),
     text: z.string().min(1),
     dateOrder: z.enum(['dmy', 'mdy']).optional(),
+    map: z.partialRecord(z.enum(FIELDS), z.string().max(200)).optional(),
+    kind: z.enum(BUILTIN.map(k => k.slug)).optional(),
   })
   app.post('/api/import/preview', adult, async c => {
     const b = await body(c, Import),
@@ -772,6 +775,7 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
       skipped: r.skipped,
       dateOrder: r.dateOrder ?? null,
       ambiguous: !!r.ambiguous,
+      sheet: r.sheet ?? null,
     })
   })
   app.post('/api/import/run', adult, async c => {

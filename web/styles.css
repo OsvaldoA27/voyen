@@ -965,6 +965,40 @@ textarea.input {
 .tile .ribbon {
   height: 6px;
 }
+.tile.selectable {
+  position: relative;
+  cursor: pointer;
+  user-select: none;
+}
+.tile.selectable input {
+  position: absolute;
+  z-index: 1;
+  top: 8px;
+  left: 8px;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.tile.selectable:has(:checked) .cover {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+}
+.tile.selectable:has(:checked) .cover img {
+  filter: brightness(0.6);
+}
+.bulk {
+  position: sticky;
+  z-index: 11;
+  bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+}
 .filters {
   display: grid;
   gap: 12px;
@@ -1475,6 +1509,17 @@ input[type='search']::-webkit-search-cancel-button {
     background: var(--card);
     border-top: 1px solid var(--line);
     padding: 4px 4px max(4px, env(safe-area-inset-bottom));
+  }
+  .bulk .btn {
+    padding-inline: 10px;
+  }
+  .bulk {
+    position: fixed;
+    inset: auto 0 0;
+    flex-wrap: wrap;
+    border-width: 1px 0 0;
+    border-radius: 0;
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
   }
   .tabs a {
     display: grid;

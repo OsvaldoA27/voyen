@@ -11,6 +11,7 @@ const targets: { name: string; port: number; spec?: string; use?: object }[] = [
   { name: 'family', port: 4795 },
   { name: 'share', port: 4794 },
   { name: 'music', port: 4789 },
+  { name: 'library', port: 4786 },
   // Los mismos pasos básicos en los otros motores y en teléfonos.
   { name: 'firefox', port: 4793, spec: 'browsers', use: devices['Desktop Firefox'] },
   { name: 'safari', port: 4792, spec: 'browsers', use: devices['Desktop Safari'] },

@@ -630,21 +630,18 @@ export type Card = ReturnType<typeof card>
 export const SELECT =
   'select e.*, w.*, e.created_at as added_at from entries e join works w on w.id=e.work_id where e.user_id=?'
 
-export function library(
-  db: DB,
-  userId: number,
-  f: {
-    kind?: string
-    status?: string
-    q?: string
-    tag?: string
-    platform?: string
-    favorite?: boolean
-    sort?: string
-    limit?: number
-    offset?: number
-  },
-) {
+export type Filter = {
+  kind?: string
+  status?: string
+  q?: string
+  tag?: string
+  platform?: string
+  favorite?: boolean
+  sort?: string
+  limit?: number
+  offset?: number
+}
+function filtered(userId: number, f: Filter) {
   const w: string[] = [],
     p: (string | number)[] = [userId]
   if (f.kind) {
@@ -681,13 +678,27 @@ export function library(
         release: `coalesce((select min(u.air_date) from units u where u.work_id=w.id and u.season>0 and u.air_date>=date('now')),'9999'), w.title collate nocase`,
       } as Record<string, string>
     )[f.sort ?? ''] ?? 'e.updated_at desc'
-  const where = w.length ? ' and ' + w.join(' and ') : ''
+  return { where: w.length ? ' and ' + w.join(' and ') : '', order, p }
+}
+export function library(db: DB, userId: number, f: Filter) {
+  const { where, order, p } = filtered(userId, f)
   const total = db.get(
     `select count(*) n from entries e join works w on w.id=e.work_id where e.user_id=?${where}`,
     ...p,
   )!.n as number
   const rows = db.all(`${SELECT}${where} order by ${order}, w.id limit ? offset ?`, ...p, f.limit ?? 60, f.offset ?? 0)
   return { total, items: rows.map(r => card(db, r)) }
+}
+/** Solo los números, para seleccionar todo lo que cumple el filtro sin cargarlo. */
+export function libraryIds(db: DB, userId: number, f: Filter, max: number) {
+  const { where, order, p } = filtered(userId, f)
+  return db
+    .all(
+      `select w.id from entries e join works w on w.id=e.work_id where e.user_id=?${where} order by ${order}, w.id limit ?`,
+      ...p,
+      max,
+    )
+    .map(r => r.id as number)
 }
 
 export function home(db: DB, userId: number) {

@@ -35,6 +35,8 @@ Registro corto: qué se decidió, por qué y qué la haría cambiar. Las del arr
 | D29 | Todo cambio llega a `master` por solicitud, con verificación obligatoria y sin excepción para quien administra | El repositorio es público. Cero aprobaciones porque hoy hay una sola persona | Se suma otra persona: se exige una aprobación |
 | D30 | El audiolibro es un tipo aparte del libro y avanza por minuto | Una página y un minuto no se convierten entre sí sin inventar | No se prevé |
 | D31 | Un tomo leído en Komga no mueve el avance de un manga que ya sigues | Voyen cuenta manga por capítulos, y el tomo 3 no es el capítulo 3. Si no lo seguías, se lleva como cómic, por número | Una fuente libre da qué capítulos trae cada tomo |
+| D32 | Una acción en lote se aplica completa o no se aplica | La mitad hecha no se nota y no se puede revisar a mano | No se prevé |
+| D33 | La hoja CSV se adivina y se enseña antes de importar | Cada servicio nombra distinto sus columnas. Un lector por servicio no termina nunca | Un formato necesita reglas que no caben en una tabla de nombres |
 
 ## Cómo agregar algo
 
@@ -46,6 +48,7 @@ Registro corto: qué se decidió, por qué y qué la haría cambiar. Las del arr
 | Un cambio en la base | Una migración al final de la lista en `server/db.ts`. Nunca se edita una anterior |
 | Un sitio que la extensión no reconoce | Una regla en `extension/detect.js` y un caso en `test/detect.test.ts` |
 | Una herramienta del asistente | `server/mcp.ts`, con su permiso y su forma de deshacer |
+| Una columna que la hoja CSV no reconoce | Su nombre en `NAMES`, `KINDS` o `STATUS` de `server/sheet.ts` |
 | Un servicio que se lee solo | Un archivo en `server/links/`, su entrada en `SERVICES` y cómo se presenta en `LinksSection.tsx` |
 | Una guía | Sus pasos en `web/lib/guides.ts`, `data-guide` en lo que señala y `<Tour id="..." />` en la pantalla |
 | Una pantalla | `web/pages/`, cargada aparte, más la ruta en `Shell.tsx` y en la prueba de accesibilidad |

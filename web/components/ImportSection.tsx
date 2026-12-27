@@ -2,6 +2,8 @@ import { kindPlural } from '../lib/kinds.ts'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Books, Check } from '@phosphor-icons/react'
+import { SheetColumns } from './SheetColumns.tsx'
+import type { ColumnMap, SheetInfo } from '../../server/sheet.ts'
 import { Field, PasswordField } from './fields.tsx'
 import { api, qc, refresh } from '../lib/api.ts'
 import { dateOf, hours, nf } from '../lib/format.ts'
@@ -69,6 +71,14 @@ const HELP: Record<string, () => [string, string, string]> = {
       'On listenbrainz.org: Settings, Export data. Upload the .zip as is.',
     ),
   ],
+  csv: () => [
+    t('Otra hoja (CSV)', 'Any sheet (CSV)'),
+    '.csv,.tsv,.txt',
+    t(
+      'IMDb, StoryGraph, Simkl o tu propia hoja de Excel o Google guardada como CSV. Voyen reconoce las columnas y puedes corregirlas antes de importar.',
+      'IMDb, StoryGraph, Simkl or your own Excel or Google sheet saved as CSV. Voyen recognizes the columns and you can fix them before importing.',
+    ),
+  ],
   goodreads: () => [
     'Goodreads',
     '.csv',
@@ -105,6 +115,7 @@ type Prev = {
   to: string | null
   dateOrder: 'dmy' | 'mdy' | null
   ambiguous: boolean
+  sheet: SheetInfo | null
   sample: { kind: string; title: string; season?: number; number?: number; label?: string; day: string | null }[]
 }
 export function ImportSection() {
@@ -125,9 +136,12 @@ export function ImportSection() {
       refetchInterval: q => (q.state.data?.job?.running ? 2000 : false),
     }),
     j = job.data?.job
-  const look = async (tx: string, dateOrder?: string) => {
-    setPrev(null)
-    setPrev(await api('/import/preview', 'POST', { format, text: tx, dateOrder }))
+  type Options = { dateOrder?: string; map?: ColumnMap; kind?: string }
+  const [opts, setOpts] = useState<Options>({})
+  const look = async (tx: string, o: Options = {}) => {
+    const p = await api<Prev>('/import/preview', 'POST', { format, text: tx, ...o })
+    setOpts(o)
+    setPrev(p)
   }
   const reset = () => {
     setText('')
@@ -193,6 +207,7 @@ export function ImportSection() {
                 act(async () => {
                   const x = await readFiles(f, INSIDE[format] ?? /./)
                   if (!x) throw new Error(t('Ese .zip no trae el historial', 'That .zip does not contain the history'))
+                  setPrev(null)
                   setText(x)
                   await look(x)
                 })
@@ -244,6 +259,9 @@ export function ImportSection() {
               .filter(Boolean)
               .join('. ')}
           </p>
+          {prev.sheet && (
+            <SheetColumns s={prev.sheet} busy={busy} change={o => act(() => look(text, { ...opts, ...o }))} />
+          )}
           {prev.dateOrder && (
             <div className="stack" style={{ gap: 6 }}>
               <p className={prev.ambiguous ? '' : 'muted small'}>
@@ -260,7 +278,7 @@ export function ImportSection() {
                     key={o}
                     className="chip"
                     aria-pressed={prev.dateOrder === o}
-                    onClick={() => act(() => look(text, o))}
+                    onClick={() => act(() => look(text, { ...opts, dateOrder: o }))}
                   >
                     {o === 'dmy' ? t('Día/mes/año', 'Day/month/year') : t('Mes/día/año', 'Month/day/year')}
                   </button>
@@ -294,7 +312,12 @@ export function ImportSection() {
               disabled={busy}
               onClick={() =>
                 act(async () => {
-                  const r = await api('/import/run', 'POST', { format, text, dateOrder: prev.dateOrder ?? undefined })
+                  const r = await api('/import/run', 'POST', {
+                    format,
+                    text,
+                    ...opts,
+                    dateOrder: prev.dateOrder ?? undefined,
+                  })
                   reset()
                   refresh()
                   if (r.listens) qc.invalidateQueries({ queryKey: ['me'] })

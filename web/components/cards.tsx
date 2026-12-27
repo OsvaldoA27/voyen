@@ -58,9 +58,10 @@ export function Continue({ c }: { c: Card }) {
     </li>
   )
 }
-export function Tile({ c }: { c: Card }) {
-  return (
-    <Link href={`/obra/${c.id}`} className="tile">
+/** Con `pick`, tocarla la selecciona en lugar de abrirla. */
+export function Tile({ c, pick }: { c: Card; pick?: { on: boolean; toggle: () => void } }) {
+  const face = (
+    <>
       <Cover src={c.cover} kind={c.kind} />
       <Ribbon c={c} />
       <div>
@@ -71,6 +72,16 @@ export function Tile({ c }: { c: Card }) {
             : [kindName(c.kind), c.year].filter(Boolean).join(', ')}
         </span>
       </div>
+    </>
+  )
+  return pick ? (
+    <label className="tile selectable">
+      <input type="checkbox" checked={pick.on} onChange={pick.toggle} />
+      {face}
+    </label>
+  ) : (
+    <Link href={`/obra/${c.id}`} className="tile">
+      {face}
     </Link>
   )
 }

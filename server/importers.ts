@@ -13,6 +13,7 @@ import {
 } from './library.ts'
 import { type CaptureInput, dedupeKeyOf, findExact } from './capture.ts'
 import { fromListen } from './links/listenbrainz.ts'
+import { type ColumnMap, type DateOrder, type SheetInfo, readSheet } from './sheet.ts'
 import type { Listen } from './music.ts'
 import { AppError } from './errors.ts'
 import { localDay, norm } from './text.ts'
@@ -38,6 +39,7 @@ export const FORMATS = [
   'jellyfin',
   'spotify',
   'listenbrainz',
+  'csv',
 ] as const
 export type Format = (typeof FORMATS)[number]
 
@@ -46,6 +48,9 @@ export function parseCsv(text: string): Record<string, string>[] {
   let f = '',
     q = false
   text = text.replace(/^\uFEFF/, '')
+  // Excel en español separa con punto y coma; al copiar de una hoja llegan tabuladores.
+  const head1 = text.slice(0, (text.indexOf('\n') + 1 || text.length + 1) - 1).replace(/"[^"]*"/g, ''),
+    sep = [',', ';', '\t'].reduce((a, b) => (head1.split(b).length > head1.split(a).length ? b : a))
   for (let i = 0; i < text.length; i++) {
     const c = text[i]
     if (q) {
@@ -56,7 +61,7 @@ export function parseCsv(text: string): Record<string, string>[] {
         } else q = false
       } else f += c
     } else if (c === '"') q = true
-    else if (c === ',') {
+    else if (c === sep) {
       rows.at(-1)!.push(f)
       f = ''
     } else if (c === '\n') {
@@ -93,9 +98,17 @@ export function netflixTitle(t: string) {
 export function parseImport(
   format: Format,
   text: string,
-  opts: { dateOrder?: 'dmy' | 'mdy' } = {},
-): { rows: ImportRow[]; listens?: Listen[]; dateOrder?: 'dmy' | 'mdy'; ambiguous?: boolean; skipped: number } {
+  opts: { dateOrder?: DateOrder; map?: ColumnMap; kind?: string } = {},
+): {
+  rows: ImportRow[]
+  listens?: Listen[]
+  dateOrder?: DateOrder
+  ambiguous?: boolean
+  skipped: number
+  sheet?: SheetInfo
+} {
   let skipped = 0
+  if (format === 'csv') return readSheet(parseCsv(text), opts)
   if (format === 'netflix') {
     const src = parseCsv(text)
     need(src, ['Title', 'Date'], 'Netflix')
