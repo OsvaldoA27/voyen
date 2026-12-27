@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { skipToken, useQuery } from '@tanstack/react-query'
 import { Link } from 'wouter'
 import { t } from '../lib/i18n.ts'
 import { changePrefs, usePrefs } from '../lib/prefs.ts'
@@ -8,7 +8,7 @@ import { LangSelect, ThemeSelect } from './Select.tsx'
 
 export function SiteFooter({ signedIn, setup }: { signedIn: boolean; setup: boolean }) {
   const { lang, theme } = usePrefs(),
-    source = useQuery<{ source: string | null }>({ queryKey: ['state'], enabled: false }).data?.source
+    source = useQuery<{ source: string | null }>({ queryKey: ['state'], queryFn: skipToken }).data?.source
   return (
     <footer className="site-footer">
       <div className="cols">
@@ -27,6 +27,8 @@ export function SiteFooter({ signedIn, setup }: { signedIn: boolean; setup: bool
           <h2>{t('Producto', 'Product')}</h2>
           <a href="/#pruebalo">{t('Pruébalo', 'Try it')}</a>
           <a href="/#como">{t('Cómo se anota', 'How it logs')}</a>
+          <a href="/#asistente">{t('Asistente de IA', 'AI assistant')}</a>
+          <a href="/#instalar">{t('Instalar', 'Install')}</a>
           <a href="/#preguntas">{t('Preguntas', 'Questions')}</a>
           <Link href="/entrar">
             {signedIn

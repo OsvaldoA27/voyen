@@ -37,6 +37,12 @@ test('landing: demostración, tema, idioma y textos legales', async () => {
   await expect(demo.locator('.where')).toHaveText('Voy en el episodio 7')
   await demo.getByRole('button', { name: 'Libros' }).click()
   await expect(demo.locator('.where')).toHaveText('Voy en la página 132')
+  const tour = page.locator('.tour')
+  await tour.getByRole('button', { name: /^Números/ }).click()
+  await expect(tour.getByRole('img')).toHaveAttribute('src', /numeros-(dark|light)\.webp$/)
+  expect(
+    await tour.getByRole('img').evaluate((i: HTMLImageElement) => i.decode().then(() => i.naturalWidth)),
+  ).toBeGreaterThan(0)
   await page.getByLabel('Tema').selectOption('dark')
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
   await axe('landing oscura')

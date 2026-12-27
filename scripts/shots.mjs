@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { chromium } from '@playwright/test'
+import sharp from 'sharp'
 
 const PORT = 4796,
   base = `http://127.0.0.1:${PORT}`,
@@ -40,15 +41,17 @@ try {
     ['dracula', 'book', 'Drácula', 'Bram Stoker', 1897, 390, 132, 'active', 'Kindle'],
     ['vampires', 'tv', 'Les Vampires', 'Louis Feuillade', 1915, 10, 6, 'active', 'Filmoteca'],
   ]
+  const RATINGS = [4, 4.5, 3.5, 4, 5, 4.5]
   const art = []
   for (const [i, [cover, kind, title, creator, year, total, at, status, platform]] of WORKS.entries()) {
     const { id } = await call('/works', { manual: { kind, title, creator, year, total }, status }, auth)
     art.push([id, cover])
-    const steps = kind === 'movie' ? at : Math.min(at, 24)
+    const steps = kind === 'movie' ? at : Math.min(at, 48)
     for (let s = 1; s <= steps; s++) {
       const day = new Date(Date.now() - ((steps - s) * (4 + (i % 4)) + (WORKS.length - i) / 6) * 864e5)
       const number = kind === 'movie' ? undefined : Math.round((at * s) / steps)
-      await call(`/works/${id}/events`, { number, platform, at: day.toISOString() }, auth)
+      const rating = kind === 'tv' ? RATINGS[s - 1] : undefined
+      await call(`/works/${id}/events`, { number, platform, rating, at: day.toISOString() }, auth)
     }
   }
   mkdirSync(join(dir, 'covers'), { recursive: true })
@@ -57,6 +60,28 @@ try {
     copyFileSync(`public/landing/art/${cover}.jpg`, join(dir, 'covers', `${id}.jpg`))
     db.prepare('update works set cover_file=? where id=?').run(`${id}.jpg`, id)
   }
+  // Los diez episodios reales, para que se vea la lista de una temporada.
+  const EPISODES = [
+    ['La cabeza cortada', 33],
+    ['La sortija que mata', 15],
+    ['El criptograma rojo', 40],
+    ['El espectro', 30],
+    ['La fuga del muerto', 35],
+    ['Los ojos que fascinan', 53],
+    ['Satanás', 42],
+    ['El amo del rayo', 50],
+    ['El hombre de los venenos', 48],
+    ['Las bodas sangrientas', 55],
+  ]
+  const series = art.find(([, cover]) => cover === 'vampires')[0]
+  for (const [i, [title, runtime]] of EPISODES.entries())
+    db.prepare('insert or replace into units(work_id,season,number,title,runtime,air_date) values(?,1,?,?,?,?)').run(
+      series,
+      i + 1,
+      title,
+      runtime,
+      i < 2 ? '1915-11-13' : `1916-0${Math.min(6, i - 1)}-08`,
+    )
   db.close()
 
   browser = await chromium.launch()
@@ -83,15 +108,26 @@ try {
       await page.fill('[name=password]', user.password)
       await page.click('button.main-action')
       await page.waitForSelector('.lead')
-      for (const [name, width, height] of [
-        ['inicio', 1280, 800],
-        ['movil', 390, 760],
+      // Con `part` se recorta esa parte de la página, para que se lea dentro de una celda.
+      for (const [name, path, width, height, part, ready] of [
+        ['inicio', '/', 1280, 800, '', '.shelf img'],
+        ['movil', '/', 390, 760, '', '.shelf img'],
+        ['obra', `/obra/${series}`, 1280, 800, '', 'h1'],
+        ['biblioteca', '/biblioteca', 1280, 800, '', 'main img'],
+        ['numeros', '/numeros', 1280, 800, '', '.heat'],
+        ['temporada', `/obra/${series}`, 1000, 1500, '.season', '.season'],
       ]) {
         await page.setViewportSize({ width, height })
-        await page.goto(base)
-        await page.waitForSelector('.shelf img')
+        await page.goto(base + path)
+        await page.waitForSelector(ready)
         await page.waitForLoadState('networkidle')
-        await page.screenshot({ path: `public/landing/${name}-${colorScheme}.jpg`, type: 'jpeg', quality: 80 })
+        const box = part && (await page.locator(part).first().boundingBox())
+        const png = await page.screenshot(
+          box
+            ? { clip: { x: box.x - 20, y: box.y, width: Math.min(box.width + 40, width - box.x + 20), height: 480 } }
+            : {},
+        )
+        await sharp(png).webp({ quality: 80 }).toFile(`public/landing/${name}-${colorScheme}.webp`)
       }
     }),
   )
