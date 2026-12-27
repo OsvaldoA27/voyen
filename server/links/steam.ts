@@ -3,6 +3,7 @@ import { type DB, now } from '../core/db.ts'
 import { AppError } from '../core/errors.ts'
 import { fetchJson, safeGet } from '../core/net.ts'
 import { type CaptureInput, capture, findExact } from '../library/capture.ts'
+import { captureBefore } from './before.ts'
 import type { Service } from './index.ts'
 
 type Config = { user: string; key: string }
@@ -14,8 +15,6 @@ type Cursor = { read: number; games: Record<string, Known> }
  * si en la práctica parte una sesión en dos, se sube.
  */
 const QUIET = 40 * 60e3
-/** Sin tocarlo en este tiempo ya no es algo que estés jugando. */
-const IDLE = 60 * 864e5
 
 async function ask(path: string, key: string, params: Record<string, string>) {
   try {
@@ -54,15 +53,11 @@ async function gamesOf(steamid: string, key: string) {
 function putBefore(db: DB, user: number, c: CaptureInput, last: number) {
   const ids = findExact(db, user, c),
     had = ids.length === 1 ? ids[0] : null,
-    status = had && db.get('select status s from entries where user_id=? and work_id=?', user, had)!.s,
     logged = had
       ? db.get('select coalesce(sum(minutes),0) m from events where user_id=? and work_id=?', user, had)!.m
       : 0
   if (c.minutes! <= logged) return
-  const r = capture(db, user, { ...c, at: null, minutes: c.minutes! - logged })
-  // Anotar algo viejo no significa que lo estés jugando ahora.
-  if (r.status === 'logged' && (status || last < Date.now() - IDLE))
-    db.run('update entries set status=? where user_id=? and work_id=?', status || 'paused', user, r.workId!)
+  captureBefore(db, user, { ...c, minutes: c.minutes! - logged }, last)
 }
 
 export const steam: Service<Config> = {

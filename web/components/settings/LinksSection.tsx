@@ -98,6 +98,18 @@ const SERVICES: Record<string, { name: string; admin?: boolean; help: () => stri
       { name: 'key', label: t('Clave de API', 'API key'), secret: true },
     ],
   },
+  stremio: {
+    name: 'Stremio',
+    help: () =>
+      t(
+        'Las películas y episodios que Stremio marca como vistos, aunque los veas en la tele. Tu contraseña se usa una vez para abrir sesión y no se guarda. Lo que ya habías visto entra sin fecha, salvo lo último de cada obra.',
+        'The movies and episodes Stremio marks as watched, even when you watch on TV. Your password is used once to sign in and is not stored. What you had already watched comes in without a date, except the latest of each title.',
+      ),
+    fields: () => [
+      { name: 'email', label: t('Correo de Stremio', 'Stremio email') },
+      { name: 'password', label: t('Contraseña', 'Password'), secret: true },
+    ],
+  },
   lastfm: {
     name: 'Last.fm',
     help: () =>

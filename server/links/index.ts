@@ -12,6 +12,7 @@ import { kodi } from './kodi.ts'
 import { lastfm } from './lastfm.ts'
 import { listenbrainz } from './listenbrainz.ts'
 import { steam } from './steam.ts'
+import { stremio } from './stremio.ts'
 
 /**
  * Una cuenta o un servidor que Voyen lee cada cierto tiempo. Cada servicio es un archivo en `links/`:
@@ -25,6 +26,10 @@ export type Service<C = any> = {
   local?: boolean
   /** Da poco más que el título: lo demás se busca en las fuentes de siempre. Los de la red local, siempre. */
   enrich?: boolean
+  /** Cambia lo que se escribió por lo que se guarda: una contraseña por una sesión. */
+  open?: (c: C) => Promise<C>
+  /** Cierra en el servicio lo que abrió `open`. */
+  close?: (c: C) => Promise<void>
   /** Comprueba los datos y devuelve cómo llamarla en la lista. */
   check: (c: C) => Promise<string>
   /** La portada de una obra por su número en ese servidor. Se usa si ninguna fuente la tiene. */
@@ -41,6 +46,7 @@ export const SERVICES: Record<string, Service> = {
   gpodder,
   jellyfin,
   steam,
+  stremio,
 }
 
 export type LinkInfo = {
@@ -64,17 +70,23 @@ export async function addLink(db: DB, dir: string, userId: number, kind: string,
   if (s.local && !isAdmin) throw new AppError(403, 'Solo quien administra puede hacer esto')
   const r = s.config.safeParse(raw)
   if (!r.success) throw new AppError(422, `${r.error.issues[0].path.join('.')}: ${r.error.issues[0].message}`)
-  const name = await s.check(r.data)
+  const config = s.open ? await s.open(r.data) : r.data,
+    // Si algo falla después de abrir sesión en el servicio, no se deja abierta.
+    undo = (e: unknown) => {
+      s.close?.(config).catch(() => {})
+      throw e
+    },
+    name = await s.check(config).catch(undo)
   if (db.get('select 1 from links where user_id=? and kind=? and name=?', userId, kind, name))
-    throw new AppError(409, 'Esa conexión ya existe')
+    undo(new AppError(409, 'Esa conexión ya existe'))
   if (db.get('select count(*) n from links where user_id=?', userId)!.n >= 20)
-    throw new AppError(409, 'Ya hay 20 conexiones')
+    undo(new AppError(409, 'Ya hay 20 conexiones'))
   const { lastInsertRowid } = db.run(
     'insert into links(user_id,kind,name,config,created_at) values(?,?,?,?,?)',
     userId,
     kind,
     name,
-    JSON.stringify(r.data),
+    JSON.stringify(config),
     now(),
   )
   void syncLink(db, dir, Number(lastInsertRowid))
@@ -85,8 +97,12 @@ export function trimLinks(db: DB, userId: number, role: string) {
   for (const l of db.all('select id,kind from links where user_id=?', userId))
     if (role === 'child' || (role !== 'admin' && SERVICES[l.kind].local)) removeLink(db, userId, l.id)
 }
-export const removeLink = (db: DB, userId: number, id: number) =>
+export function removeLink(db: DB, userId: number, id: number) {
+  const l = db.get('select kind,config from links where id=? and user_id=?', id, userId)
   db.run('delete from links where id=? and user_id=?', id, userId)
+  // Aunque el servicio no conteste, aquí ya se quitó.
+  if (l) SERVICES[l.kind].close?.(JSON.parse(l.config)).catch(() => {})
+}
 
 export async function syncLink(db: DB, dir: string, id: number) {
   const l = db.get('select * from links where id=?', id)

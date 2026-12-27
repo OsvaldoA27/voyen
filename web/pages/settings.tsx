@@ -85,9 +85,9 @@ export default function Settings({ me }: { me: Me }) {
             <MusicSection />
             {!child && (
               <section>
-                <h2>{t('Juegos', 'Games')}</h2>
+                <h2>{t('Juegos, películas y series', 'Games, movies and shows')}</h2>
                 <LinksSection
-                  kinds={['steam']}
+                  kinds={['steam', 'stremio']}
                   title={t('Desde una cuenta', 'From an account')}
                   about={t('Voyen la lee cada 15 minutos.', 'Voyen reads it every 15 minutes.')}
                 />
