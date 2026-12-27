@@ -2,6 +2,7 @@ import type { CaptureInput } from '../../library/capture.ts'
 import type { ColumnMap, DateOrder, SheetInfo } from '../sheet.ts'
 import type { Listen } from '../../library/music.ts'
 import { AppError } from '../../core/errors.ts'
+import type { Group } from '../series.ts'
 import type { Status } from '../../library/kinds.ts'
 
 export type ImportRow = CaptureInput & {
@@ -21,8 +22,10 @@ export type Parsed = {
   ambiguous?: boolean
   skipped: number
   sheet?: SheetInfo
+  /** Nombres que se tomaron, o se podrían tomar, como series. */
+  series?: Group[]
 }
-export type Options = { dateOrder?: DateOrder; map?: ColumnMap; kind?: string }
+export type Options = { dateOrder?: DateOrder; map?: ColumnMap; kind?: string; series?: string[] }
 
 export function parseCsv(text: string): Record<string, string>[] {
   const rows: string[][] = [[]]

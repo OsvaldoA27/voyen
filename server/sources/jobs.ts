@@ -199,6 +199,17 @@ export const unlinked = (db: DB, userId: number, since = '') =>
     since,
   )
 
+/** Las mismas, para elegir a mano: primero las que más registros tienen. */
+export const unlinkedList = (db: DB, userId: number) =>
+  unlinked(db, userId)
+    .map(w => ({
+      id: w.id as number,
+      title: w.title as string,
+      kind: w.kind as string,
+      events: db.get('select count(*) n from events where work_id=? and user_id=?', w.id, userId)!.n as number,
+    }))
+    .sort((a, b) => b.events - a.events)
+
 /** Busca cada ficha sin fuente y solo la enlaza si hay una única coincidencia exacta. */
 export const linkAll = (db: DB, userId: number, since?: string) =>
   patient.run(true, async () => {

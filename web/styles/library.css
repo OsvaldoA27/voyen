@@ -65,3 +65,16 @@
   gap: 12px;
   max-width: 1080px;
 }
+.picks {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.picks legend {
+  padding: 0;
+  margin-bottom: 8px;
+}
+.picks .tick {
+  min-height: 44px;
+}

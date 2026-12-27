@@ -4,6 +4,7 @@ import { entryRow } from './works.ts'
 import { card, type Card, SELECT } from './card.ts'
 import { history } from './history.ts'
 import { tzOf } from '../core/config.ts'
+import { misread } from '../transfer/repair.ts'
 
 /** Lo que hacías este mismo día en otros años, una vez por obra. Los canales no: son ruido. */
 const memories = (db: DB, userId: number, today: string) =>
@@ -44,6 +45,7 @@ export function home(db: DB, userId: number) {
     suggested: db.get('select count(*) n from suggestions where user_id=?', userId)!.n as number,
     recent: history(db, userId, { limit: 6 }).items,
     memories: memories(db, userId, today),
+    misread: misread(db, userId).series.reduce((n, g) => n + (g.on ? g.count : 0), 0),
     empty: !db.get('select 1 from entries where user_id=?', userId),
     start: start(db, userId),
   }

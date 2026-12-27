@@ -2,6 +2,10 @@ import { kindPlural } from '../../lib/kinds.ts'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 
+import { LinkQueueDialog } from './LinkQueueDialog.tsx'
+import { RepairSeries } from './RepairSeries.tsx'
+import { SeriesPicker } from './SeriesPicker.tsx'
+import type { Group } from '../../../server/transfer/series.ts'
 import { SheetColumns } from './SheetColumns.tsx'
 import type { ColumnMap, SheetInfo } from '../../../server/transfer/sheet.ts'
 import { Field, PasswordField } from '../ui/fields.tsx'
@@ -127,6 +131,7 @@ type Prev = {
   dateOrder: 'dmy' | 'mdy' | null
   ambiguous: boolean
   sheet: SheetInfo | null
+  series: Group[]
   sample: { kind: string; title: string; season?: number; number?: number; label?: string; day: string | null }[]
 }
 export function ImportSection() {
@@ -135,6 +140,7 @@ export function ImportSection() {
     [text, setText] = useState(''),
     [prev, setPrev] = useState<Prev | null>(null),
     [busy, act] = useAct(),
+    [pick, setPick] = useState(false),
     [, accept, help] = HELP[format](),
     // Leer otro servidor de la red es cosa de quien administra.
     formats = Object.keys(HELP).filter(k => k !== 'jellyfin' || me?.role === 'admin')
@@ -147,7 +153,7 @@ export function ImportSection() {
       refetchInterval: q => (q.state.data?.job?.running ? 2000 : false),
     }),
     j = job.data?.job
-  type Options = { dateOrder?: string; map?: ColumnMap; kind?: string }
+  type Options = { dateOrder?: string; map?: ColumnMap; kind?: string; series?: string[] }
   const [opts, setOpts] = useState<Options>({})
   const look = async (tx: string, o: Options = {}) => {
     const p = await api<Prev>('/import/preview', 'POST', { format, text: tx, ...o })
@@ -273,6 +279,13 @@ export function ImportSection() {
           {prev.sheet && (
             <SheetColumns s={prev.sheet} busy={busy} change={o => act(() => look(text, { ...opts, ...o }))} />
           )}
+          {!!prev.series.length && (
+            <SeriesPicker
+              groups={prev.series}
+              busy={busy}
+              change={series => act(() => look(text, { ...opts, series }))}
+            />
+          )}
           {prev.dateOrder && (
             <div className="stack" style={{ gap: 6 }}>
               <p className={prev.ambiguous ? '' : 'muted small'}>
@@ -342,6 +355,15 @@ export function ImportSection() {
           </div>
         </div>
       )}
+      <RepairSeries />
+      {pick && (
+        <LinkQueueDialog
+          close={() => {
+            setPick(false)
+            job.refetch()
+          }}
+        />
+      )}
       {(j?.running || !!job.data?.unlinked) && (
         <div className="panel">
           <h3>
@@ -356,15 +378,15 @@ export function ImportSection() {
               'Voyen can look them up and link only exact matches. The rest stay as they are.',
             )}
           </p>
-          {j?.running ? (
-            <p role="status" className="num">
-              {t(
-                `${nf(j.done)} de ${nf(j.total)}, ${nf(j.matched)} enlazadas`,
-                `${nf(j.done)} of ${nf(j.total)}, ${nf(j.matched)} linked`,
-              )}
-            </p>
-          ) : (
-            <div className="row">
+          <div className="row">
+            {j?.running ? (
+              <p role="status" className="num">
+                {t(
+                  `${nf(j.done)} de ${nf(j.total)}, ${nf(j.matched)} enlazadas`,
+                  `${nf(j.done)} of ${nf(j.total)}, ${nf(j.matched)} linked`,
+                )}
+              </p>
+            ) : (
               <button
                 className="btn"
                 onClick={() =>
@@ -376,13 +398,16 @@ export function ImportSection() {
               >
                 {t('Completar fichas', 'Complete titles')}
               </button>
-              {j && (
-                <span className="muted small">
-                  {t(`${nf(j.matched)} enlazadas la última vez`, `${nf(j.matched)} linked last time`)}
-                </span>
-              )}
-            </div>
-          )}
+            )}
+            <button className="btn" onClick={() => setPick(true)}>
+              {t('Elegir a mano', 'Choose by hand')}
+            </button>
+            {j && !j.running && (
+              <span className="muted small">
+                {t(`${nf(j.matched)} enlazadas la última vez`, `${nf(j.matched)} linked last time`)}
+              </span>
+            )}
+          </div>
         </div>
       )}
     </section>

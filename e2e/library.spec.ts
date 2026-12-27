@@ -143,3 +143,76 @@ test('episodios: abren en el servicio elegido, y el enlace exacto si ya se conoc
   await page.getByRole('group', { name: 'Abrir los episodios en' }).getByRole('button', { name: 'Prime Video' }).click()
   await expect(go('Buscar en Prime Video para ver el episodio 1')).toHaveAttribute('href', /primevideo\.com\/search/)
 })
+test('historial de Netflix: se corrige qué es serie, se repara lo viejo y se elige la ficha a mano', async () => {
+  const day = (i: number) => `2026-03-0${i + 1}`,
+    lines = (name: string, n: number) =>
+      ['Amistad', 'Pickle', 'El latido', 'Muchacho'].slice(0, n).map((x, i) => `"${name}: ${x}",${day(i)}`),
+    text = ['Title,Date', ...lines('Baki-Dou: El samurái', 4), ...lines('Trinity', 3)].join('\n')
+  // Como los guardaba la 0.3: todo películas.
+  await page.request.post('/api/import/run', { data: { format: 'netflix', text, series: [] } })
+  await page.goto('/')
+  await check('inicio con aviso y sin calificar', page)
+  await page.getByRole('link', { name: /7 películas de Netflix parecen episodios/ }).click()
+  const panel = page.locator('#revisar')
+  await panel.getByRole('checkbox', { name: /Trinity/ }).uncheck()
+  await check('reparar series', page)
+  await panel.getByRole('button', { name: 'Convertir 4' }).click()
+  await expect(page.getByText('4 episodios en una serie')).toBeVisible()
+  await expect(panel.getByRole('checkbox')).toHaveCount(1)
+  const show = (await (await page.request.get('/api/library?kind=tv&q=baki')).json()).items[0]
+  expect(show.title).toBe('Baki-Dou: El samurái')
+
+  // Traer el archivo otra vez propone las series y no duplica nada.
+  await page
+    .getByLabel('Archivo', { exact: true })
+    .setInputFiles({ name: 'n.csv', mimeType: 'text/csv', buffer: Buffer.from(text) })
+  await expect(page.getByRole('checkbox', { name: /Baki-Dou/ })).toBeChecked()
+  await expect(page.getByText('7 ya estaban')).toBeVisible()
+  await page.getByRole('button', { name: 'Cancelar' }).click()
+
+  // Sin internet en las pruebas: la fuente se simula.
+  await page.route('**/api/search?*', r =>
+    r.fulfill({
+      json: {
+        library: [],
+        failed: [],
+        items: [{ provider: 'tmdb', externalId: 'tv/1', kind: 'tv', title: 'Baki-Dou', year: 2026, workId: null }],
+      },
+    }),
+  )
+  let linked = ''
+  await page.route('**/api/works/*/link', r => {
+    linked = r.request().url()
+    return r.fulfill({ json: { id: show.id } })
+  })
+  await page.getByRole('button', { name: 'Elegir a mano' }).click()
+  const d = page.getByRole('dialog', { name: '¿Cuál de estas es?' })
+  await expect(d.getByRole('heading', { name: 'Baki-Dou: El samurái' })).toBeVisible()
+  await expect(d.getByRole('button', { name: 'Usar Baki-Dou 2026' })).toBeVisible()
+  await check('elegir ficha', page)
+  await d.getByRole('button', { name: 'Usar Baki-Dou 2026' }).click()
+  await expect(d.getByRole('heading', { name: 'Baki-Dou: El samurái' })).toHaveCount(0)
+  expect(linked).toContain(`/works/${show.id}/link`)
+  await d.getByRole('button', { name: 'Cerrar' }).last().click()
+  await page.unrouteAll()
+})
+test('calificar de corrido: guardar avanza, deshacer regresa y saltar no insiste', async () => {
+  await page.goto('/')
+  const box = page.locator('.section', { has: page.getByRole('heading', { name: '¿Qué te pareció?' }) }),
+    title = () => box.getByRole('heading', { level: 3 }).textContent()
+  const first = (await title())!
+  await box.getByRole('slider').focus()
+  for (let i = 0; i < 8; i++) await page.keyboard.press('ArrowRight')
+  await box.getByRole('button', { name: 'Guardar' }).click()
+  await expect(page.getByText(`Calificaste ${first}`)).toBeVisible()
+  await expect(box.getByRole('heading', { level: 3 })).not.toHaveText(first)
+  await page.getByRole('button', { name: 'Deshacer' }).click()
+  await expect(box.getByRole('heading', { level: 3 })).toHaveText(first)
+  await box.getByRole('button', { name: 'Saltar' }).click()
+  await expect(box.getByRole('heading', { level: 3 })).not.toHaveText(first)
+  await page.reload()
+  await expect(box.getByRole('heading', { level: 3 })).not.toHaveText(first)
+  await page.goto('/numeros')
+  await expect(page.getByRole('heading', { name: 'Cuánto tiempo' }).or(page.locator('h1'))).not.toHaveCount(0)
+  await check('números', page)
+})

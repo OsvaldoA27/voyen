@@ -8,9 +8,12 @@ import * as imp from '../transfer/importers.ts'
 import * as jobs from '../sources/jobs.ts'
 import { jellyfinHistory } from '../links/media.ts'
 import { exportAll, exportCsv, restoreAll } from '../transfer/portability.ts'
+import { misread, repairSeries } from '../transfer/repair.ts'
 import { BUILTIN } from '../library/kinds.ts'
 import { AppError } from '../core/errors.ts'
 import { type Kit, U, admin, adult, body, owner, str, type App } from './http.ts'
+
+const Titles = z.array(str(500).min(1)).max(2000)
 
 export function transferRoutes(app: App, { db, dataDir }: Kit) {
   const Import = z.object({
@@ -19,6 +22,7 @@ export function transferRoutes(app: App, { db, dataDir }: Kit) {
     dateOrder: z.enum(['dmy', 'mdy']).optional(),
     map: z.partialRecord(z.enum(FIELDS), z.string().max(200)).optional(),
     kind: z.enum(BUILTIN.map(k => k.slug)).optional(),
+    series: Titles.optional(),
   })
   app.post('/api/import/preview', adult, async c => {
     const b = await body(c, Import),
@@ -30,6 +34,7 @@ export function transferRoutes(app: App, { db, dataDir }: Kit) {
       dateOrder: r.dateOrder ?? null,
       ambiguous: !!r.ambiguous,
       sheet: r.sheet ?? null,
+      series: r.series ?? [],
     })
   })
   app.post('/api/import/run', adult, async c => {
@@ -53,7 +58,16 @@ export function transferRoutes(app: App, { db, dataDir }: Kit) {
     )
     return c.json({ text: JSON.stringify(await jellyfinHistory(b.server, b.key, b.user)) })
   })
+  app.get('/api/repair/series', c => c.json(misread(db, U(c))))
+  app.post('/api/repair/series', adult, async c => {
+    const b = await body(c, z.object({ series: Titles.min(1) }))
+    jobs.backup(db, join(dataDir, 'backups', 'antes-de-reparar'), 3, true)
+    const r = repairSeries(db, U(c), b.series)
+    void jobs.linkAll(db, U(c))
+    return c.json(r)
+  })
   app.get('/api/link-job', c => c.json({ job: jobs.jobOf(U(c)), unlinked: jobs.unlinked(db, U(c)).length }))
+  app.get('/api/unlinked', c => c.json(jobs.unlinkedList(db, U(c))))
   app.post('/api/link-job', owner, c => {
     void jobs.linkAll(db, U(c))
     return c.json({ ok: true }, 202)
