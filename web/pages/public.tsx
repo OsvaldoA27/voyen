@@ -17,7 +17,7 @@ import { countOf } from '../components/library/ListsView.tsx'
 import { api } from '../lib/api.ts'
 import { byDay, dateOf, hours } from '../lib/format.ts'
 import { t } from '../lib/i18n.ts'
-import { useFront } from '../lib/session.ts'
+import { useFront, useHosted } from '../lib/session.ts'
 import { kindName, kindPlural } from '../lib/kinds.ts'
 import { posLabel } from '../lib/progress.ts'
 
@@ -45,6 +45,7 @@ export default function PublicPage({ handle, signedIn }: { handle: string; signe
     }),
     d = q.data,
     front = useFront(),
+    hosted = useHosted(),
     [ask, setAsk] = useState(false),
     [list, setList] = useState<PublicProfile['lists'][number] | null>(null)
   useEffect(() => {
@@ -77,13 +78,20 @@ export default function PublicPage({ handle, signedIn }: { handle: string; signe
         <a href={front}>
           <Brand />
         </a>
-        <a
-          className="btn quiet icon"
-          href={`/api/public/u/${d.handle}/feed.xml`}
-          aria-label={t('Canal RSS', 'RSS feed')}
-        >
-          <Rss size={20} />
-        </a>
+        <div className="row">
+          <a
+            className="btn quiet icon"
+            href={`/api/public/u/${d.handle}/feed.xml`}
+            aria-label={t('Canal RSS', 'RSS feed')}
+          >
+            <Rss size={20} />
+          </a>
+          {hosted && !signedIn && (
+            <a className="btn" href="/entrar">
+              {t('Entrar', 'Sign in')}
+            </a>
+          )}
+        </div>
       </header>
       <main>
         <div className={`cover-story ${favorites.length ? '' : 'plain'}`}>

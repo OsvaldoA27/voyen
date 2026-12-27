@@ -14,7 +14,7 @@ import { dateOf, hours, nf } from '../../lib/format.ts'
 import { useAct } from '../../lib/hooks.ts'
 import { t } from '../../lib/i18n.ts'
 import { posLabel } from '../../lib/progress.ts'
-import { useMe } from '../../lib/session.ts'
+import { useMe, useHosted } from '../../lib/session.ts'
 import { readFiles } from '../../lib/unzip.ts'
 import { toast } from '../../lib/toast.ts'
 
@@ -143,7 +143,8 @@ export function ImportSection() {
     [pick, setPick] = useState(false),
     [, accept, help] = HELP[format](),
     // Leer otro servidor de la red es cosa de quien administra.
-    formats = Object.keys(HELP).filter(k => k !== 'jellyfin' || me?.role === 'admin')
+    hosted = useHosted(),
+    formats = Object.keys(HELP).filter(k => k !== 'jellyfin' || (me?.role === 'admin' && !hosted))
   const job = useQuery<{
       job: { running: boolean; done: number; total: number; matched: number } | null
       unlinked: number

@@ -1,7 +1,7 @@
 import sharp from 'sharp'
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { type DB, now } from '../core/db.ts'
+import { type DB, now, perDb } from '../core/db.ts'
 import { ensureEntry, saveWork, workBy, type Details } from '../library/works.ts'
 import { resolveLabels, settle } from '../library/events.ts'
 import { type Ctx } from './providers/common.ts'
@@ -71,10 +71,11 @@ export const completeLater = (db: DB, workId: number) => {
   db.run('update works set refreshed_at=? where id=?', INCOMPLETE, workId)
   void complete(db)
 }
-let completing: Promise<void> | null = null
+const completing = perDb((): { now: Promise<void> | null } => ({ now: null }))
 /** Completa lo que se guardó a medias, de una en una. Lo que falle por la red se queda para la siguiente vuelta. */
-export const complete = (db: DB) =>
-  (completing ??= patient
+export function complete(db: DB) {
+  const c = completing(db)
+  return (c.now ??= patient
     .run(true, async () => {
       const tried = new Set<number>()
       for (;;) {
@@ -93,7 +94,8 @@ export const complete = (db: DB) =>
       }
     })
     .catch(() => {})
-    .finally(() => (completing = null)))
+    .finally(() => (c.now = null)))
+}
 
 /** Una obra tal como viaja entre personas: lo justo para reconocerla y volver a pedir el resto a su fuente. */
 export const Item = z.object({
@@ -189,8 +191,8 @@ export const refreshStale = (db: DB, limit = 20) =>
 // ---------- Completar fichas importadas ----------
 
 export type Job = { running: boolean; done: number; total: number; matched: number }
-const jobs = new Map<number, Job>()
-export const jobOf = (userId: number) => jobs.get(userId) ?? null
+const jobs = perDb(() => new Map<number, Job>())
+export const jobOf = (db: DB, userId: number) => jobs(db).get(userId) ?? null
 const LINKABLE = "('movie','tv','anime','manga','novel','book','audiobook','game')"
 export const unlinked = (db: DB, userId: number, since = '') =>
   db.all(
@@ -213,11 +215,11 @@ export const unlinkedList = (db: DB, userId: number) =>
 /** Busca cada ficha sin fuente y solo la enlaza si hay una única coincidencia exacta. */
 export const linkAll = (db: DB, userId: number, since?: string) =>
   patient.run(true, async () => {
-    if (jobs.get(userId)?.running) return
+    if (jobs(db).get(userId)?.running) return
     const list = unlinked(db, userId, since),
       job: Job = { running: true, done: 0, total: list.length, matched: 0 },
       c = ctxFor(db, userId)
-    jobs.set(userId, job)
+    jobs(db).set(userId, job)
     try {
       for (const w of list) {
         try {
@@ -275,7 +277,7 @@ export async function keepCover(db: DB, dir: string, workId: number, body: Uint8
   db.run('update works set cover_file=? where id=?', `${workId}.webp`, workId)
 }
 
-const inflight = new Map<string, Promise<string | null>>()
+const inflight = perDb(() => new Map<string, Promise<string | null>>())
 /** Copia local de la portada o de la imagen ancha de una obra. Se descarga la primera vez que se pide. */
 export function artFile(db: DB, dir: string, workId: number, art: Art): Promise<string | null> {
   const w = db.get(`select ${art}_url url,${art}_file file from works where id=?`, workId),
@@ -284,7 +286,7 @@ export function artFile(db: DB, dir: string, workId: number, art: Art): Promise<
   if (old && (old.endsWith('.webp') || old.includes('-o.'))) return Promise.resolve(old)
   if (!old && !w?.url) return Promise.resolve(null)
   const key = `${art}:${workId}`,
-    cur = inflight.get(key)
+    cur = inflight(db).get(key)
   if (cur) return cur
   const get = async () => {
     const { body, type } = old
@@ -301,8 +303,8 @@ export function artFile(db: DB, dir: string, workId: number, art: Art): Promise<
   }
   const p = get()
     .catch(() => null)
-    .finally(() => inflight.delete(key))
-  inflight.set(key, p)
+    .finally(() => inflight(db).delete(key))
+  inflight(db).set(key, p)
   return p
 }
 

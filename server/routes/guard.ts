@@ -1,6 +1,7 @@
 import { getCookie } from 'hono/cookie'
 import { bodyLimit } from 'hono/body-limit'
 import * as auth from '../core/auth.ts'
+import { hosted } from '../core/net.ts'
 import { AppError } from '../core/errors.ts'
 import { COOKIE, type Kit, type App } from './http.ts'
 
@@ -16,10 +17,12 @@ export function guard(app: App) {
       "default-src 'self'; img-src 'self' https: data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
     )
   })
+  // Se lee entero en memoria: donde hay cuentas ajenas, una sola no debe poder agotarla.
+  const mb = hosted() ? 50 : 200
   const big = bodyLimit({
-    maxSize: 200 * 2 ** 20,
+    maxSize: mb * 2 ** 20,
     onError: () => {
-      throw new AppError(422, 'El archivo pasa de 200 MB')
+      throw new AppError(422, `El archivo pasa de ${mb} MB`)
     },
   })
   const small = bodyLimit({

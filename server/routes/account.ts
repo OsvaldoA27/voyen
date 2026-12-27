@@ -56,7 +56,7 @@ export const Settings = z
   })
   .partial()
 
-export function accountRoutes(app: App, { db }: Kit) {
+export function accountRoutes(app: App, { db, cloud }: Kit) {
   app.post('/api/logout', owner, c => {
     auth.closeSession(db, getCookie(c, COOKIE)!)
     deleteCookie(c, COOKIE, { path: '/' })
@@ -91,7 +91,7 @@ export function accountRoutes(app: App, { db }: Kit) {
           ? {
               notifyUrl: (notifyUrl as string) || '',
               calendarKey: (calendarKey as string) || null,
-              server: u.role === 'admin' ? config(db) : null,
+              server: u.role === 'admin' && !cloud ? config(db) : null,
             }
           : null,
       /** Sin nada escuchado, la app no enseña la sección. */

@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { type DB, now } from '../core/db.ts'
+import { type DB, now, perDb } from '../core/db.ts'
 import { shrink } from '../sources/jobs.ts'
 import { tzOf } from '../core/config.ts'
 import { fetchJson, patient, safeGet } from '../core/net.ts'
@@ -131,16 +131,16 @@ export function previewListens(db: DB, userId: number, rows: Listen[]) {
 
 type Playing = { title: string; artist: string; album: string | null; until: number }
 // Solo en memoria: al reiniciar, lo que sonaba ya no importa.
-const playing = new Map<number, Playing>()
-export const setPlaying = (userId: number, l: Omit<Listen, 'at'>) =>
-  playing.set(userId, {
+const playing = perDb(() => new Map<number, Playing>())
+export const setPlaying = (db: DB, userId: number, l: Omit<Listen, 'at'>) =>
+  playing(db).set(userId, {
     title: tidy(l.title),
     artist: tidy(l.artist),
     album: l.album ? tidy(l.album) : null,
     until: Date.now() + Math.min(l.seconds || 600, 3600) * 1000,
   })
-export const playingNow = (userId: number) => {
-  const p = playing.get(userId)
+export const playingNow = (db: DB, userId: number) => {
+  const p = playing(db).get(userId)
   if (!p || p.until < Date.now()) return null
   const { until, ...x } = p
   return x
@@ -231,7 +231,7 @@ export function music(db: DB, userId: number, { period = '', artist }: Span = {}
       plays: number
       minutes: number
     }[],
-    playing: playingNow(userId),
+    playing: playingNow(db, userId),
   }
 }
 export const hasMusic = (db: DB, userId: number) => !!db.get('select 1 from listens where user_id=? limit 1', userId)
@@ -287,10 +287,11 @@ const prune = (db: DB, userId: number) => {
 
 // ---------- Portadas de discos ----------
 
-let looking: Promise<void> | null = null
+const looking = perDb((): { now: Promise<void> | null } => ({ now: null }))
 /** Busca en MusicBrainz la portada de lo que se está viendo y no la trae. De a una por segundo, como pide su servicio. */
-export const findCovers = (db: DB, ids: number[]) =>
-  (looking ??= patient
+export function findCovers(db: DB, ids: number[]) {
+  const l = looking(db)
+  return (l.now ??= patient
     .run(true, async () => {
       for (const id of ids) {
         const a = db.get('select title,artist from albums where id=? and cover_url is null and tried_at is null', id)
@@ -310,14 +311,15 @@ export const findCovers = (db: DB, ids: number[]) =>
         db.run('update albums set cover_url=?, tried_at=? where id=?', url, now(), id)
       }
     })
-    .finally(() => (looking = null)))
+    .finally(() => (l.now = null)))
+}
 
-const inflight = new Map<number, Promise<string | null>>()
+const inflight = perDb(() => new Map<number, Promise<string | null>>())
 export function albumArt(db: DB, dir: string, userId: number, id: number): Promise<string | null> {
   const a = db.get('select cover_url url,cover_file file from albums where id=? and user_id=?', id, userId)
   if (a?.file && existsSync(join(dir, a.file))) return Promise.resolve(join(dir, a.file))
   if (!a?.url) return Promise.resolve(null)
-  const cur = inflight.get(id)
+  const cur = inflight(db).get(id)
   if (cur) return cur
   const p = patient
     .run(true, async () => {
@@ -334,7 +336,7 @@ export function albumArt(db: DB, dir: string, userId: number, id: number): Promi
       db.run('update albums set cover_url=null, tried_at=? where id=?', now(), id)
       return null
     })
-    .finally(() => inflight.delete(id))
-  inflight.set(id, p)
+    .finally(() => inflight(db).delete(id))
+  inflight(db).set(id, p)
   return p
 }

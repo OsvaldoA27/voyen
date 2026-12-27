@@ -16,6 +16,7 @@ const Who = lazy(() => import('./pages/who.tsx'))
 const Shared = lazy(() => import('./pages/shared.tsx'))
 const PublicPage = lazy(() => import('./pages/public.tsx'))
 const NoPage = lazy(() => import('./pages/public.tsx').then(m => ({ default: m.NoPage })))
+const CloudGate = lazy(() => import('./pages/cloud-gate.tsx'))
 const LEGAL = ['/privacidad', '/terminos', '/creditos']
 
 function App() {
@@ -30,7 +31,7 @@ function App() {
         <Failed error={s.error} retry={() => s.refetch()} />
       </main>
     )
-  const { setup, signedIn, home, publicOnly } = s.data ?? {},
+  const { setup, signedIn, home, publicOnly, hosted, front } = s.data ?? {},
     code = /^\/c\/(?:.*-)?([a-f0-9]{24})$/.exec(path)?.[1]
   return (
     <>
@@ -48,8 +49,10 @@ function App() {
             <Shell />
           ) : home ? (
             <Who />
-          ) : path === '/' ? (
-            <Landing setup={!!setup} />
+          ) : front && path !== '/' ? (
+            <CloudGate create={path === '/crear'} />
+          ) : path === '/' && (front || !hosted) ? (
+            <Landing setup={!!setup} hosted={!!front} />
           ) : (
             <SignIn setup={!!setup} />
           )}

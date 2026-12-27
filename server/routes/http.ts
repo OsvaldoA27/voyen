@@ -13,6 +13,8 @@ export type Kit = {
   ip: (c: Context) => string
   /** Guarda la sesión en su cookie. */
   session: (c: Context, s: { token: string; maxAge?: number }) => void
+  /** Solo en modo nube: la cuenta es una entre varias del mismo servidor. */
+  cloud?: { full: () => boolean; close: () => void }
 }
 /** Con qué dirección llegó la petición. Detrás de un proxy con HTTPS no es la que ve Node. */
 export function urlOf(c: Context) {

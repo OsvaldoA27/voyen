@@ -7,8 +7,10 @@ import { norm } from '../core/text.ts'
 import { type Kit, admin, adult, body, httpUrl, num, str, type App } from './http.ts'
 
 /** Lo de la instalación entera. */
-export function serverRoutes(app: App, { db }: Kit) {
+export function serverRoutes(app: App, { db, cloud }: Kit) {
   app.patch('/api/server', admin, async c => {
+    // En la nube lo decide quien la opera: valen para todas las cuentas.
+    if (cloud) throw new AppError(403, 'Esto lo decide quien opera el servidor')
     saveConfig(
       db,
       await body(

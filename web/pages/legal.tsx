@@ -6,18 +6,24 @@ import { SiteHeader } from '../components/layout/SiteHeader.tsx'
 import { api } from '../lib/api.ts'
 import { dateOf } from '../lib/format.ts'
 import { t } from '../lib/i18n.ts'
+import { useHosted } from '../lib/session.ts'
 import { usePrefs } from '../lib/prefs.ts'
 
 const UPDATED = '2026-12-27'
 type Block = [title: string, ...paragraphs: ReactNode[]]
 
-const privacy = (): Block[] => [
+const privacy = (hosted: boolean): Block[] => [
   [
     t('Quién es responsable', 'Who is responsible'),
-    t(
-      'Voyen es un programa que cada persona instala en su propio equipo. Quien opera esta instalación decide sobre los datos que hay en ella. El proyecto Voyen no los recibe ni puede verlos.',
-      'Voyen is software that each person installs on their own machine. Whoever runs this installation is in charge of the data in it. The Voyen project does not receive it and cannot see it.',
-    ),
+    hosted
+      ? t(
+          'Voyen es un programa libre. Esta copia la opera alguien que ofrece cuentas a otras personas y es responsable de los datos que guarda. Pídele sus datos de contacto antes de registrar algo que no confiarías a un tercero. El proyecto Voyen no recibe tus datos ni puede verlos.',
+          'Voyen is free software. This copy is run by someone who offers accounts to others and is responsible for the data it stores. Ask them for their contact details before logging anything you would not trust to a third party. The Voyen project does not receive your data and cannot see it.',
+        )
+      : t(
+          'Voyen es un programa que cada persona instala en su propio equipo. Quien opera esta instalación decide sobre los datos que hay en ella. El proyecto Voyen no los recibe ni puede verlos.',
+          'Voyen is software that each person installs on their own machine. Whoever runs this installation is in charge of the data in it. The Voyen project does not receive it and cannot see it.',
+        ),
   ],
   [
     t('Qué se guarda', 'What is stored'),
@@ -25,10 +31,15 @@ const privacy = (): Block[] => [
       'Tu usuario, tu contraseña cifrada de forma irreversible, tus ajustes y lo que registras: obras, fechas, avance, calificaciones, notas, plataforma, dispositivo y compañía. También copias de las portadas.',
       'Your username, an irreversible hash of your password, your settings and what you log: titles, dates, progress, ratings, notes, platform, device and company. Also copies of the covers.',
     ),
-    t(
-      'Todo queda en la carpeta de datos de esta instalación, junto con siete respaldos diarios.',
-      'Everything stays in the data folder of this installation, with seven daily backups.',
-    ),
+    hosted
+      ? t(
+          'Tu cuenta tiene su propio archivo, separado de las demás, con copias de los últimos tres días. No está cifrado: quien opera el servidor puede abrirlo.',
+          'Your account has its own file, separate from the others, with copies of the last three days. It is not encrypted: whoever runs the server can open it.',
+        )
+      : t(
+          'Todo queda en la carpeta de datos de esta instalación, junto con siete respaldos diarios.',
+          'Everything stays in the data folder of this installation, with seven daily backups.',
+        ),
   ],
   [
     t('Perfiles en una misma instalación', 'Profiles in one installation'),
@@ -44,12 +55,23 @@ const privacy = (): Block[] => [
   [
     t('Lo que compartes por enlace', 'What you share by link'),
     t(
-      'Nada es público hasta que creas un enlace. Quien lo tenga ve el título, la portada, la nota que escribas para ese enlace y, si lo permites, tu nombre y calificaciones. Los enlaces de tu año muestran totales. Nunca incluyen notas privadas, con quién lo viste, dispositivo ni horas.',
-      'Nothing is public until you create a link. Anyone who has it sees the title, the cover, the message you write for that link and, if you allow it, your name and ratings. Links to your year show totals. They never include private notes, company, device or times.',
+      'Nada es público hasta que creas un enlace o enciendes tu página. Quien lo tenga ve el título, la portada, la nota que escribas para ese enlace y, si lo permites, tu nombre y calificaciones. Los enlaces de tu año muestran totales. Nunca incluyen notas privadas, con quién lo viste, dispositivo ni horas.',
+      'Nothing is public until you create a link or turn your page on. Anyone who has it sees the title, the cover, the message you write for that link and, if you allow it, your name and ratings. Links to your year show totals. They never include private notes, company, device or times.',
     ),
     t(
       'Se pide a los buscadores que no los muestren, y los puedes apagar en Ajustes. Lo que alguien ya copió o descargó no se puede recuperar.',
       'Search engines are asked not to list them, and you can turn them off in Settings. What someone already copied or downloaded cannot be recalled.',
+    ),
+  ],
+  [
+    t('Tu página pública y la gente que sigues', 'Your public page and the people you follow'),
+    t(
+      'Tu página nace apagada. Al encenderla, cualquiera con la dirección ve los apartados que elegiste, sin necesidad de cuenta. Otros Voyen pueden guardar una copia para seguirte, y la borran en su siguiente lectura si la apagas. Las notas privadas, las horas, el dispositivo, la compañía y lo que ocultes nunca salen.',
+      'Your page starts off. When you turn it on, anyone with the address sees the sections you chose, with no account needed. Other Voyens can keep a copy to follow you, and delete it on their next read if you turn it off. Private notes, times, device, company and anything you hide never appear.',
+    ),
+    t(
+      'Para seguir a alguien, Voyen lee su página cada hora. Ese servidor ve la dirección IP del tuyo, pero no quién eres.',
+      'To follow someone, Voyen reads their page every hour. That server sees the IP address of yours, but not who you are.',
     ),
   ],
   [
@@ -109,10 +131,15 @@ const privacy = (): Block[] => [
   ],
   [
     t('Tus opciones', 'Your options'),
-    t(
-      'En Ajustes puedes descargar todo, corregirlo y revocar accesos. Para borrarlo por completo, elimina la carpeta de datos y sus respaldos.',
-      'In Settings you can download everything, correct it and revoke access. To erase it completely, delete the data folder and its backups.',
-    ),
+    hosted
+      ? t(
+          'En Ajustes puedes descargar todo, corregirlo, revocar accesos y cerrar la cuenta. Al cerrarla se borran en ese momento tus datos y sus copias en este servidor. Solo se conserva apartado el nombre, para que nadie más lo use.',
+          'In Settings you can download everything, correct it, revoke access and close the account. Closing it immediately deletes your data and its copies on this server. Only the name is kept reserved, so nobody else can use it.',
+        )
+      : t(
+          'En Ajustes puedes descargar todo, corregirlo y revocar accesos. Para borrarlo por completo, elimina la carpeta de datos y sus respaldos.',
+          'In Settings you can download everything, correct it and revoke access. To erase it completely, delete the data folder and its backups.',
+        ),
   ],
 ]
 const terms = (): Block[] => [
@@ -239,6 +266,7 @@ const credits = (sources: { text: string; url: string }[]): Block[] => [
 
 export default function Legal({ path, signedIn, setup }: { path: string; signedIn: boolean; setup: boolean }) {
   usePrefs()
+  const hosted = useHosted()
   const sources = useQuery<{ text: string; url: string }[]>({
     queryKey: ['credits'],
     queryFn: () => api('/credits'),
@@ -247,7 +275,7 @@ export default function Legal({ path, signedIn, setup }: { path: string; signedI
   })
   const [title, blocks] =
     path === '/privacidad'
-      ? [t('Privacidad', 'Privacy'), privacy()]
+      ? [t('Privacidad', 'Privacy'), privacy(hosted)]
       : path === '/terminos'
         ? [t('Términos de uso', 'Terms of use'), terms()]
         : [t('Créditos y licencias', 'Credits and licenses'), credits(sources.data ?? [])]

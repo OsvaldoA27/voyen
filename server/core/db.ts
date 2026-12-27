@@ -250,3 +250,16 @@ export function openDb(file: string, upTo = MIGRATIONS.length) {
   return db
 }
 export const now = () => new Date().toISOString()
+
+/**
+ * Estado en memoria de una base. En modo nube hay varias en el mismo proceso y sus números se repiten:
+ * el perfil 1 de una no es el perfil 1 de otra.
+ */
+export function perDb<T>(make: () => T) {
+  const all = new WeakMap<DB, T>()
+  return (db: DB) => {
+    let v = all.get(db)
+    if (v === undefined) all.set(db, (v = make()))
+    return v
+  }
+}

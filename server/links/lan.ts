@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { AppError } from '../core/errors.ts'
+import { hosted } from '../core/net.ts'
 
 /** La dirección de un servidor de la casa, sin la diagonal final. */
 export const Server = z
@@ -13,6 +14,8 @@ export const Server = z
  */
 export function lan(name: string, base: string, headers: Record<string, string>) {
   const call = async (path: string, body?: object) => {
+    // En la nube, la red local es la del servidor: nadie debe poder mirarla.
+    if (hosted()) throw new AppError(422, `${name} está en una red privada y la nube no la alcanza`)
     let r: Response
     try {
       r = await fetch(base.replace(/\/+$/, '') + path, {

@@ -41,8 +41,8 @@ self.addEventListener('fetch', e => {
             r || fetch(e.request).then(x => put(u.pathname.startsWith('/assets/') ? APP : DATA, e.request, x, asked)),
         ),
     )
-  // Un enlace compartido trae su propio título y no debe quedar guardado como si fuera la app.
-  if (u.pathname.startsWith('/c/')) return
+  // Un enlace o una página pública trae su propio título y no debe quedar guardado como si fuera la app.
+  if (/^\/[cu]\//.test(u.pathname)) return
   if (e.request.mode === 'navigate')
     return e.respondWith(
       fetch(e.request)

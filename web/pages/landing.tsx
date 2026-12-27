@@ -45,7 +45,7 @@ const SERVICES = [
   'Nintendo',
 ]
 
-export default function Landing({ setup }: { setup: boolean }) {
+export default function Landing({ setup, hosted }: { setup: boolean; hosted: boolean }) {
   const { theme } = usePrefs()
   const mode = isDark(theme) ? 'dark' : 'light'
   const source = useSource(),
@@ -53,8 +53,8 @@ export default function Landing({ setup }: { setup: boolean }) {
   // Instalación nueva: falta la cuenta. Si ya existe, quien llega aquí viene a conocerlo.
   const start = (
     <>
-      {setup ? (
-        <Link className="btn main-action big" href="/entrar">
+      {setup || hosted ? (
+        <Link className="btn main-action big" href={hosted ? '/crear' : '/entrar'}>
           {t('Crear cuenta', 'Create account')}
         </Link>
       ) : (
@@ -67,10 +67,15 @@ export default function Landing({ setup }: { setup: boolean }) {
   const faq = [
     [
       t('¿Dónde se guardan mis datos?', 'Where is my data stored?'),
-      t(
-        'En el equipo donde instales Voyen, en un solo archivo. Se respalda cada día y puedes descargarlo completo en JSON o CSV.',
-        'On the machine where you install Voyen, in a single file. It is backed up daily and you can download everything as JSON or CSV.',
-      ),
+      hosted
+        ? t(
+            'En este servidor, en un archivo solo tuyo, separado del de las demás cuentas. Puedes descargarlo completo, borrarlo o llevarlo a un equipo propio cuando quieras.',
+            'On this server, in a file of your own, separate from every other account. You can download it all, delete it or move it to your own machine at any time.',
+          )
+        : t(
+            'En el equipo donde instales Voyen, en un solo archivo. Se respalda cada día y puedes descargarlo completo en JSON o CSV.',
+            'On the machine where you install Voyen, in a single file. It is backed up daily and you can download everything as JSON or CSV.',
+          ),
     ],
     [
       t('¿Funciona en el teléfono?', 'Does it work on a phone?'),
@@ -293,8 +298,8 @@ export default function Landing({ setup }: { setup: boolean }) {
                 <h3>{t('Comparte con un enlace', 'Share with a link')}</h3>
                 <p>
                   {t(
-                    'Una obra, una lista o tu año. Se ve sin cuenta, y quien usa Voyen lo agrega al suyo. Lo apagas cuando quieras.',
-                    'A title, a list or your year. Anyone can view it without an account, and Voyen users can add it to theirs. Turn it off at any time.',
+                    'Una obra, una lista, tu año o una página tuya con lo que elijas enseñar. Se ve sin cuenta, y quien usa Voyen puede seguirte y comparar gustos. La apagas cuando quieras.',
+                    'A title, a list, your year or a page of your own with what you choose to show. Anyone can view it without an account, and Voyen users can follow you and compare tastes. Turn it off at any time.',
                   )}
                 </p>
               </figcaption>

@@ -26,7 +26,8 @@ import { Household, MyProfile, SharingAtHome } from '../components/settings/Prof
 import { PublicPageSection } from '../components/settings/PublicPageSection.tsx'
 import { MediaUsers } from '../components/settings/MediaUsers.tsx'
 import { SharesSection } from '../components/social/ShareDialog.tsx'
-import { useSession } from '../lib/session.ts'
+import { CloseAccount } from '../components/settings/CloseAccount.tsx'
+import { useHosted, useSession } from '../lib/session.ts'
 import { signOut } from '../lib/profile.ts'
 import { ImportSection } from '../components/settings/ImportSection.tsx'
 
@@ -36,13 +37,17 @@ export default function Settings({ me }: { me: Me }) {
   const [sp, setSp] = useSearchParams(),
     child = me.role === 'child',
     state = useSession().data,
+    hosted = !!state?.hosted,
     all = [
       ['', 'General'],
       ['perfil', t('Perfil', 'Profile')],
       ['conexiones', t('Conexiones', 'Connections')],
       ['asistente', t('Asistente de IA', 'AI assistant')],
       ['datos', t('Tus datos', 'Your data')],
-      ['cuenta', me.role === 'admin' ? t('Cuenta y servidor', 'Account and server') : t('Cuenta', 'Account')],
+      [
+        'cuenta',
+        me.role === 'admin' && !hosted ? t('Cuenta y servidor', 'Account and server') : t('Cuenta', 'Account'),
+      ],
     ] as const,
     // Un perfil infantil solo ve lo que puede usar.
     tabs = child ? all.slice(0, 2) : all,
@@ -95,7 +100,7 @@ export default function Settings({ me }: { me: Me }) {
                 />
               </section>
             )}
-            {me.role === 'admin' && (
+            {me.role === 'admin' && !hosted && (
               <section>
                 <h2>{t('Tus servidores', 'Your servers')}</h2>
                 <LinksSection
@@ -128,6 +133,7 @@ export default function Settings({ me }: { me: Me }) {
           <>
             <Account me={me} />
             <ServerSection me={me} />
+            {hosted && me.role === 'admin' && <CloseAccount />}
             <Sources me={me} />
           </>
         )}
@@ -424,15 +430,21 @@ function Kinds({ me }: { me: Me }) {
   )
 }
 function Data() {
+  const hosted = useHosted()
   const [file, setFile] = useState<unknown>(null)
   return (
     <section>
       <h2>{t('Tus datos', 'Your data')}</h2>
       <p className="soft">
-        {t(
-          'Voyen guarda una copia diaria y conserva las últimas siete en la carpeta de datos.',
-          'Voyen keeps a daily copy and the last seven in the data folder.',
-        )}
+        {hosted
+          ? t(
+              'El servidor conserva copias de los últimos tres días. Descarga la tuya de vez en cuando.',
+              'The server keeps copies of the last three days. Download your own from time to time.',
+            )
+          : t(
+              'Voyen guarda una copia diaria y conserva las últimas siete en la carpeta de datos.',
+              'Voyen keeps a daily copy and the last seven in the data folder.',
+            )}
       </p>
       <div className="row wrap">
         <a className="btn" href="/api/export.json" download>

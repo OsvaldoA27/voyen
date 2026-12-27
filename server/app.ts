@@ -18,9 +18,10 @@ import { libraryRoutes } from './routes/library.ts'
 import { workRoutes } from './routes/works.ts'
 import { captureRoutes } from './routes/captures.ts'
 import { transferRoutes } from './routes/transfer.ts'
+import { closeRoute, quota } from './routes/cloud.ts'
 import { guard, requireUser } from './routes/guard.ts'
 
-function base() {
+export function base() {
   const app = new Hono<Env>()
   app.use(compress())
   app.onError((e, c) => {
@@ -31,7 +32,7 @@ function base() {
   guard(app)
   return app
 }
-const nothing = (app: Hono<Env>) =>
+export const nothing = (app: Hono<Env>) =>
   app.all('/api/*', () => {
     throw new AppError(404, 'No existe')
   })
@@ -53,7 +54,10 @@ export function createPublicApp(db: DB, { dataDir }: { dataDir: string }) {
 }
 
 /** Arma la API: qué grupos de rutas hay y en qué orden. Cada grupo vive en `routes/`. */
-export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => string; secureCookie?: boolean }) {
+export function createApp(
+  db: DB,
+  opts: { dataDir: string; ip?: (c: Context) => string; secureCookie?: boolean; cloud?: Kit['cloud'] },
+) {
   const app = base()
   const session = (c: Context, s: { token: string; maxAge?: number }) =>
     setCookie(c, COOKIE, s.token, {
@@ -65,8 +69,9 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
         opts.secureCookie ??
         (c.req.header('x-forwarded-proto') === 'https' || new URL(c.req.url).protocol === 'https:'),
     })
-  const kit: Kit = { db, dataDir: opts.dataDir, ip: c => opts.ip?.(c) ?? 'local', session }
+  const kit: Kit = { db, dataDir: opts.dataDir, ip: c => opts.ip?.(c) ?? 'local', session, cloud: opts.cloud }
 
+  if (opts.cloud) quota(app, opts.cloud)
   // Sin sesión. El orden cuenta: lo que se registre después de `requireUser` la exige.
   sessionRoutes(app, kit)
   hookRoutes(app, kit)
@@ -75,6 +80,7 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
   publicRoutes(app, kit)
 
   requireUser(app, kit)
+  if (opts.cloud) closeRoute(app, kit)
   profileRoutes(app, kit)
   socialRoutes(app, kit)
   musicRoutes(app, kit)

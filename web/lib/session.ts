@@ -7,7 +7,15 @@ import { setTheme } from './theme.ts'
 import type { Me } from './types.ts'
 
 // Una sola definición por consulta: quien solo quiere leerlas usa la misma, y así refrescar siempre sabe cómo pedirlas.
-type State = { setup: boolean; signedIn: boolean; home: boolean; source: string | null; publicOnly?: boolean }
+type State = {
+  setup: boolean
+  signedIn: boolean
+  home: boolean
+  source: string | null
+  publicOnly?: boolean
+  hosted?: boolean
+  front?: boolean
+}
 const stateQuery = queryOptions({
   queryKey: ['state'],
   queryFn: async (): Promise<State> => {
@@ -34,6 +42,8 @@ const meQuery = queryOptions({
 })
 export const useSession = () => useQuery(stateQuery)
 export const useAccount = () => useQuery(meQuery)
+/** Esta cuenta vive en el servidor de alguien más, no en un equipo propio. */
+export const useHosted = () => !!useSession().data?.hosted
 /** A dónde lleva la marca desde una página compartida. En el puerto público no hay portada: lleva al proyecto. */
 export const useFront = () => {
   const s = useSession().data

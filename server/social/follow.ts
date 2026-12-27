@@ -1,6 +1,6 @@
 import { type DB, type Row, now } from '../core/db.ts'
 import { AppError, notFound } from '../core/errors.ts'
-import { patient, safeGet } from '../core/net.ts'
+import { hosted, inside, patient, safeGet } from '../core/net.ts'
 import { lan } from '../links/lan.ts'
 import { findItem, shrink } from '../sources/jobs.ts'
 import { readFile } from 'node:fs/promises'
@@ -50,6 +50,11 @@ function split(url: string) {
  * los demás no, porque serviría para explorar la red del servidor.
  */
 async function pull(db: DB, me: number, base: string, path: string, image: boolean): Promise<Buffer> {
+  const near = await inside.read?.(base + path)
+  if (near) {
+    if (!near.ok) throw new AppError(502, `${new URL(base).host} respondió ${near.status}`)
+    return Buffer.from(await near.arrayBuffer())
+  }
   try {
     const r = await safeGet(base + path, {
       maxBytes: image ? 8e6 : 12e6,
@@ -58,6 +63,7 @@ async function pull(db: DB, me: number, base: string, path: string, image: boole
     return r.body
   } catch (e) {
     if (!(e instanceof AppError && e.message === PRIVATE)) throw e
+    if (hosted()) throw new AppError(422, 'Ese Voyen está en una red privada y desde aquí no se alcanza')
     if (!isAdmin(db, me))
       throw new AppError(422, 'Ese Voyen está en una red privada. Solo quien administra puede seguirlo')
     return Buffer.from(await lan('Ese Voyen', base, {}).bytes(path))

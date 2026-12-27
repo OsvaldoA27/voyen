@@ -120,7 +120,7 @@ test('completar fichas enlaza solo lo inequívoco', async t => {
     b = await manual('Algo que nadie conoce')
   assert.equal((await c.call('GET', '/api/link-job')).json.unlinked, 2)
   assert.equal((await c.call('POST', '/api/link-job', {})).status, 202)
-  while (jobOf(1)?.running) await new Promise(r => setTimeout(r, 5))
+  while (jobOf(c.db, 1)?.running) await new Promise(r => setTimeout(r, 5))
   assert.deepEqual((await c.call('GET', '/api/link-job')).json.job, { running: false, done: 2, total: 2, matched: 1 })
   assert.deepEqual([(await work(a)).units.length, (await work(b)).units.length], [2, 0])
 })

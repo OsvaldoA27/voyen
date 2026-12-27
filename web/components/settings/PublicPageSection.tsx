@@ -10,7 +10,7 @@ import { Field } from '../ui/fields.tsx'
 import { api, qc } from '../../lib/api.ts'
 import { useAct } from '../../lib/hooks.ts'
 import { t } from '../../lib/i18n.ts'
-import { isPrivate, usePublicBase } from '../../lib/session.ts'
+import { isPrivate, useHosted, useMe, usePublicBase } from '../../lib/session.ts'
 import { toast } from '../../lib/toast.ts'
 
 const sections = (): [Section, string, string][] => [
@@ -37,6 +37,8 @@ export function PublicPageSection() {
   const q = useQuery<MyProfile>({ queryKey: ['public-me'], queryFn: () => api('/me/public'), staleTime: Infinity }),
     lists = useQuery<List[]>({ queryKey: ['lists'], queryFn: () => api('/lists') }),
     base = usePublicBase(),
+    hosted = useHosted(),
+    me = useMe(),
     [busy, act] = useAct(),
     [d, setD] = useState<MyProfile>()
   useEffect(() => setD(q.data), [q.data])
@@ -44,7 +46,8 @@ export function PublicPageSection() {
   const set = (b: Partial<MyProfile>) => setD({ ...d, ...b }),
     link = (i: number, b: object) => set({ links: d.links.map((l, j) => (j === i ? { ...l, ...b } : l)) }),
     saved = q.data!,
-    url = `${base}/u/${saved.handle}`
+    // En la nube, la dirección de la cuenta lleva a la página de quien la creó: es más corta para compartir.
+    url = hosted && me?.id === 1 ? base : `${base}/u/${saved.handle}`
   return (
     <section id="pagina">
       <h2>{t('Tu página pública', 'Your public page')}</h2>

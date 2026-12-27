@@ -9,8 +9,12 @@ import { AppError } from './errors.ts'
 export const identity = { contact: '' }
 const ua = () => {
   const c = identity.contact.replace(/[^\x20-\x7e]|[()]/g, '')
-  return `Voyen/0.4 (self-hosted media log${c ? `; ${c}` : ''})`
+  return `Voyen/0.5 (self-hosted media log${c ? `; ${c}` : ''})`
 }
+/** Modo nube: varias cuentas ajenas entre sí en un mismo proceso. */
+export const hosted = () => !!process.env.CLOUD_HOST
+/** En la nube, otra cuenta del mismo servidor se lee sin salir a la red. Nulo si la dirección no es de aquí. */
+export const inside: { read: ((url: string) => Promise<Response> | null) | null } = { read: null }
 // Las tareas de fondo esperan lo que pida la fuente; una búsqueda en pantalla falla pronto y lo dice.
 export const patient = new AsyncLocalStorage<boolean>()
 
