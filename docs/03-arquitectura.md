@@ -32,7 +32,8 @@ Las reglas no conocen HTTP y las rutas no contienen reglas. Agregar una fuente e
 ## Web (`web/`)
 
 - `lib/`: lógica sin interfaz (API, formato, idioma, avance, tema).
-- `components/`: piezas reutilizables. `components/landing/` solo sirve a la presentación.
+- `components/`: piezas reutilizables, por tema. `ui/` son las básicas (botones, campos, diálogos) y no saben de Voyen; `layout/` es el marco de la página; `work/`, `library/`, `home/`, `music/`, `stats/`, `social/` y `settings/` siguen a cada parte de la app; `landing/` solo sirve a la presentación.
+- `styles/`: un archivo por parte, unidos en `index.css`. El orden importa.
 - `pages/`: una por pantalla. Las que no son de uso diario se cargan aparte.
 - `lib/session.ts`: la única definición de quién usa la app.
 

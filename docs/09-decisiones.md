@@ -56,7 +56,7 @@ Registro corto: qué se decidió, por qué y qué la haría cambiar. Las del arr
 | Un tema de la API | Un archivo en `server/routes/` con sus reglas aparte, sin HTTP |
 | Un cambio en la base | Una migración al final de la lista en `server/core/db.ts`. Nunca se edita una anterior |
 | Una plataforma al permiso conjunto | Su dirección en `extension/sites.js` |
-| Un sitio que la extensión no reconoce | Una regla en `extension/detect.js` y un caso en `test/detect.test.ts` |
+| Un sitio que la extensión no reconoce | Una regla en `extension/detect.js` y un caso en `test/extension/detect.test.ts` |
 | Una herramienta del asistente | `server/assistant/mcp.ts`, con su permiso y su forma de deshacer |
 | Una columna que la hoja CSV no reconoce | Su nombre en `NAMES`, `KINDS` o `STATUS` de `server/transfer/sheet.ts` |
 | Un servicio que se lee solo | Un archivo en `server/links/`, su entrada en `SERVICES` y cómo se presenta en `LinksSection.tsx` |

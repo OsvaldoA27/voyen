@@ -1,0 +1,88 @@
+/* Pasos de instalación */
+.steps {
+  list-style: decimal;
+  display: grid;
+  gap: 20px;
+  margin: 0;
+  padding-left: 20px;
+}
+.steps li {
+  padding-left: 8px;
+}
+.steps li > * + * {
+  margin-top: 8px;
+}
+
+/* Guía: un diálogo del tamaño de la pantalla. La sombra del recuadro oscurece todo menos lo que señala. */
+.guide {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  overflow: hidden;
+}
+.guide::backdrop {
+  background: none;
+}
+.spot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 14px;
+  outline: 2px solid var(--accent);
+  box-shadow: 0 0 0 200vmax rgb(0 0 0 / 0.64);
+}
+.guide-card {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: min(380px, calc(100vw - 32px));
+  display: grid;
+  gap: 20px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--card);
+}
+.guide-card p {
+  margin-top: 8px;
+}
+.guide-card .row .row {
+  gap: 4px;
+}
+
+/* Lista de tareas para empezar */
+.checklist {
+  display: grid;
+  gap: 12px;
+  max-width: 640px;
+}
+.checklist ul {
+  display: grid;
+  gap: 16px;
+}
+.checklist li {
+  display: flex;
+  gap: 12px;
+}
+.checklist li > svg {
+  flex: none;
+  color: var(--ink-3);
+}
+.checklist li > svg.ok {
+  color: var(--accent-ink);
+}
+.checklist li a {
+  font-weight: 500;
+}
+.checklist li a:hover {
+  text-decoration: underline;
+}

@@ -73,7 +73,7 @@ Se revisaron acceso, permisos, entradas y descargas externas. Se corrigió:
 - El respaldo del día se borraba antes de tener listo el nuevo.
 - Los archivos de datos se creaban legibles para otros usuarios del equipo.
 
-Antes de la 0.2.0, una segunda revisión independiente (un agente de IA que no escribió el código) atacó perfiles y enlaces. Encontró nueve fallos, todos corregidos y casi todos con prueba en `test/hardening.test.ts`:
+Antes de la 0.2.0, una segunda revisión independiente (un agente de IA que no escribió el código) atacó perfiles y enlaces. Encontró nueve fallos, todos corregidos y casi todos con prueba en `test/api/hardening.test.ts`:
 
 - Quien aparecía en un registro conjunto podía borrar el de la otra persona.
 - Un enlace viejo podía enseñar otra obra, porque la base reutiliza el número de lo borrado.
@@ -85,7 +85,7 @@ Antes de la 0.2.0, una segunda revisión independiente (un agente de IA que no e
 - El calendario seguía activo al convertir un perfil en infantil.
 - Las listas muy grandes y algunos enlaces mal escritos daban error.
 
-Antes de la 0.3.0 se repitió la revisión sobre lo nuevo. No encontró forma de ver o cambiar datos de otro perfil. Encontró doce fallos, todos corregidos y casi todos con prueba en `test/hardening-0.3.test.ts`:
+Antes de la 0.3.0 se repitió la revisión sobre lo nuevo. No encontró forma de ver o cambiar datos de otro perfil. Encontró doce fallos, todos corregidos y casi todos con prueba en `test/api/hardening-0.3.test.ts`:
 
 - Una edición más larga que la registrada detenía para siempre la lectura de Audiobookshelf, y rechazaba una hoja entera.
 - Una conexión nueva podía heredar el avance de la que se acababa de quitar.
