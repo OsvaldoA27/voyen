@@ -1,0 +1,19 @@
+name: Idea / Feature request
+description: Algo que te haría falta. / Something you are missing.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problema
+    attributes:
+      label: Qué quieres lograr / What you want to achieve
+      description: El problema, antes que la solución. / The problem before the solution.
+    validations: { required: true }
+  - type: textarea
+    id: hoy
+    attributes:
+      label: Cómo lo resuelves hoy / How you do it today
+  - type: textarea
+    id: ejemplo
+    attributes:
+      label: Archivo de ejemplo o API / Sample file or API
+      description: Para un importador o una conexión nueva. Sin datos personales. / For a new importer or connection. No personal data.

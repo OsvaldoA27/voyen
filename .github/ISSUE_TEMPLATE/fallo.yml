@@ -1,0 +1,26 @@
+name: Algo falla / Bug report
+description: Voyen hace algo que no debería. / Voyen does something it should not.
+labels: [bug]
+body:
+  - type: textarea
+    id: que
+    attributes:
+      label: Qué pasó y qué esperabas / What happened and what you expected
+    validations: { required: true }
+  - type: textarea
+    id: pasos
+    attributes:
+      label: Pasos para repetirlo / Steps to reproduce
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes:
+      label: Versión e instalación / Version and setup
+      placeholder: 0.3.0, Docker, Chrome 143
+    validations: { required: true }
+  - type: textarea
+    id: registro
+    attributes:
+      label: Mensajes del servidor / Server log
+      description: Quita claves, direcciones y nombres. / Remove keys, addresses and names.
+      render: text
