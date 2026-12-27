@@ -1,4 +1,4 @@
-import type { Card, HistoryItem } from '../../server/library.ts'
+import type { Card, HistoryItem } from '../../server/library/library.ts'
 import { cap, hours, nf } from './format.ts'
 import { t } from './i18n.ts'
 import { kindMode, kindUnit, kindWords } from './kinds.ts'

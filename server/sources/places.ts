@@ -1,4 +1,4 @@
-import { norm } from './text.ts'
+import { norm } from '../core/text.ts'
 
 /** Un lugar donde ver, leer o jugar la obra. Sin `url` la fuente solo dijo el nombre. */
 export type Place = { name: string; url?: string }

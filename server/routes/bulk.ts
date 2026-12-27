@@ -1,7 +1,7 @@
 import { z } from 'zod'
-import { type Bulk, MAX_BULK, bulk, restoreBulk } from '../bulk.ts'
-import { type App, type Kit, U, body, str } from '../http.ts'
-import { STATUSES } from '../kinds.ts'
+import { type Bulk, MAX_BULK, bulk, restoreBulk } from '../library/bulk.ts'
+import { type App, type Kit, U, body, str } from './http.ts'
+import { STATUSES } from '../library/kinds.ts'
 
 const Id = z.number().int().positive(),
   Tag = str(40).min(1)

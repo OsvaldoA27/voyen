@@ -2,12 +2,12 @@ import sharp from 'sharp'
 import { randomBytes } from 'node:crypto'
 import { join } from 'node:path'
 import { z } from 'zod'
-import { type DB, type Row, now } from './db.ts'
-import { AppError, notFound } from './errors.ts'
-import { Item, artFile, itemOf } from './jobs.ts'
-import { entryRow } from './library.ts'
-import { stats } from './stats.ts'
-import { norm } from './text.ts'
+import { type DB, type Row, now } from '../core/db.ts'
+import { AppError, notFound } from '../core/errors.ts'
+import { Item, artFile, itemOf } from '../sources/jobs.ts'
+import { entryRow } from '../library/library.ts'
+import { stats } from '../library/stats.ts'
+import { norm } from '../core/text.ts'
 
 export const ShareInput = z.object({
   kind: z.enum(['work', 'list', 'year']),

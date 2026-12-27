@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useLocation } from 'wouter'
-import type { List } from '../../server/lists.ts'
+import type { List } from '../../server/library/lists.ts'
 import { Cover } from './Cover.tsx'
 import { ListDialog } from './ListDialog.tsx'
 import { Failed, Loading } from './states.tsx'

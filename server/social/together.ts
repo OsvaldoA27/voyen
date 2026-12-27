@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto'
-import { type DB, type Row, now } from './db.ts'
-import { AppError, notFound } from './errors.ts'
-import { Item, addItem, findItem, itemOf } from './jobs.ts'
-import { entryRow, kindOf, logEvent, type LogInput } from './library.ts'
-import type { Place } from './places.ts'
-import { norm } from './text.ts'
+import { type DB, type Row, now } from '../core/db.ts'
+import { AppError, notFound } from '../core/errors.ts'
+import { Item, addItem, findItem, itemOf } from '../sources/jobs.ts'
+import { entryRow, kindOf, logEvent, type LogInput } from '../library/library.ts'
+import type { Place } from '../sources/places.ts'
+import { norm } from '../core/text.ts'
 
 // Lo que se hace entre perfiles de la misma casa. Nadie lee la biblioteca de otra persona:
 // solo se cruza lo que cada quien decidió compartir, y lo que llega de otro se puede quitar.

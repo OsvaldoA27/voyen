@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import type { LinkInfo } from '../../server/links.ts'
+import type { LinkInfo } from '../../server/links/index.ts'
 import { Chips } from './Chips.tsx'
 import { Confirm } from './Modal.tsx'
 import { Field, PasswordField } from './fields.tsx'

@@ -1,7 +1,7 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'wouter'
 import { ArrowLeft, Waveform } from '@phosphor-icons/react'
-import type { music, recent } from '../../server/music.ts'
+import type { music, recent } from '../../server/library/music.ts'
 import { BarList } from '../components/BarList.tsx'
 import { Heatmap } from '../components/Heatmap.tsx'
 import { More } from '../components/More.tsx'

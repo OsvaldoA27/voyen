@@ -1,8 +1,8 @@
 // Llama a las fuentes reales. Se corre aparte: npm run test:live
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { PROVIDERS, searchAll } from '../../server/providers.ts'
-import { safeGet } from '../../server/net.ts'
+import { PROVIDERS, searchAll } from '../../server/sources/providers.ts'
+import { safeGet } from '../../server/core/net.ts'
 const c = { region: 'MX', lang: 'es' as const, tmdbKey: process.env.TMDB_KEY }
 for (const [p, kind, q, expect] of [
   ['tvmaze', 'tv', 'dark', /Dark/],

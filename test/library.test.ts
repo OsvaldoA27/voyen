@@ -1,8 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { eps, setup } from './helpers.ts'
-import * as L from '../server/library.ts'
-import { stats } from '../server/stats.ts'
+import * as L from '../server/library/library.ts'
+import { stats } from '../server/library/stats.ts'
 
 test('serie: avance, siguiente, hueco y al día', () => {
   const { db, add, prog, status } = setup()

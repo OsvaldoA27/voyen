@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import type { suggestions } from '../../server/together.ts'
+import type { suggestions } from '../../server/social/together.ts'
 import { Cover } from './Cover.tsx'
 import { api, refresh } from '../lib/api.ts'
 import { useAct } from '../lib/hooks.ts'

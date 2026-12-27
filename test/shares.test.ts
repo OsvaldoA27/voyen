@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { client } from './helpers.ts'
-import { page } from '../server/page.ts'
+import { page } from '../server/routes/page.ts'
 
 async function start() {
   const c = await client()

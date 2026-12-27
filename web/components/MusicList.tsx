@@ -1,6 +1,6 @@
 import { Link } from 'wouter'
 import { DotsThree } from '@phosphor-icons/react'
-import type { recent } from '../../server/music.ts'
+import type { recent } from '../../server/library/music.ts'
 import { Cover } from './Cover.tsx'
 import { Menu } from './Menu.tsx'
 import { api, refresh } from '../lib/api.ts'

@@ -1,8 +1,8 @@
 import { z } from 'zod'
-import { AppError } from '../errors.ts'
-import type { Service } from '../links.ts'
-import { type Listen, addListens } from '../music.ts'
-import { fetchJson } from '../net.ts'
+import { AppError } from '../core/errors.ts'
+import type { Service } from './index.ts'
+import { type Listen, addListens } from '../library/music.ts'
+import { fetchJson } from '../core/net.ts'
 import { recentCursor } from './recent.ts'
 
 type Config = { user: string; key: string }

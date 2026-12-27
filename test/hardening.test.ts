@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { family } from './helpers.ts'
-import { isPrivate } from '../server/net.ts'
+import { isPrivate } from '../server/core/net.ts'
 
 const share = async (call: any, kind: string, ref: number) => {
   const { path } = (await call('POST', '/api/shares', { kind, ref })).json

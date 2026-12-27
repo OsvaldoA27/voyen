@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'wouter'
 import { CaretLeft, CaretRight, Pause, Play } from '@phosphor-icons/react'
-import type { Card, Reason } from '../../server/library.ts'
+import type { Card, Reason } from '../../server/library/library.ts'
 import { Advance, Open } from './Advance.tsx'
 import { Backdrop } from './Backdrop.tsx'
 import { Cover } from './Cover.tsx'

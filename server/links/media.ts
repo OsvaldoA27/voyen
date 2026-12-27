@@ -1,6 +1,6 @@
-import type { DB } from './db.ts'
-import { AppError } from './errors.ts'
-import { lan } from './links/lan.ts'
+import type { DB } from '../core/db.ts'
+import { AppError } from '../core/errors.ts'
+import { lan } from './lan.ts'
 
 // Un servidor de Plex o Jellyfin tiene varios usuarios y una sola conexión con Voyen.
 // Aquí se dice de quién es cada uno. Lo que no se ha asignado va a la persona dueña de la conexión.

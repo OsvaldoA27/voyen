@@ -1,8 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import * as L from '../server/library.ts'
-import { calendar } from '../server/notices.ts'
-import { stats } from '../server/stats.ts'
+import * as L from '../server/library/library.ts'
+import { calendar } from '../server/library/notices.ts'
+import { stats } from '../server/library/stats.ts'
 import { eps, setup } from './helpers.ts'
 
 const back = (years: number, days = 0) => {

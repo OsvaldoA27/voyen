@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { ShareNetwork } from '@phosphor-icons/react'
-import type { Share } from '../../server/shares.ts'
+import type { Share } from '../../server/social/shares.ts'
 import { Code } from './Code.tsx'
 import { External } from './External.tsx'
 import { Modal } from './Modal.tsx'

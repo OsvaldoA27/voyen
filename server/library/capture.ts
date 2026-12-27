@@ -1,4 +1,4 @@
-import { type DB, type Row, now } from './db.ts'
+import { type DB, type Row, now } from '../core/db.ts'
 import {
   addAlias,
   ensureEntry,
@@ -12,9 +12,9 @@ import {
   type LogInput,
 } from './library.ts'
 import { relatedTo } from './groups.ts'
-import { AppError, notFound } from './errors.ts'
-import { localDay, norm, similarity, instantOf } from './text.ts'
-import { youtubeId } from './providers.ts'
+import { AppError, notFound } from '../core/errors.ts'
+import { localDay, norm, similarity, instantOf } from '../core/text.ts'
+import { youtubeId } from '../sources/providers.ts'
 
 export type CaptureInput = LogInput & {
   kind: string

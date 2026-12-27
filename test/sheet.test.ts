@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { parseImport, runImport } from '../server/importers.ts'
-import * as L from '../server/library.ts'
+import { parseImport, runImport } from '../server/transfer/importers.ts'
+import * as L from '../server/library/library.ts'
 import { setup } from './helpers.ts'
 
 const pick = (r: ReturnType<typeof parseImport>, ...k: string[]) => r.rows.map(x => k.map(f => (x as any)[f]))

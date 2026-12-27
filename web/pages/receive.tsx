@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useLocation, useSearchParams } from 'wouter'
-import type { Shared } from '../../server/shares.ts'
+import type { Shared } from '../../server/social/shares.ts'
 import { Cover } from '../components/Cover.tsx'
 import { Rating } from '../components/Rating.tsx'
 import { Field } from '../components/fields.tsx'

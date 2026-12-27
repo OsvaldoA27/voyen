@@ -1,6 +1,6 @@
-import { type DB, type Row, now } from './db.ts'
-import { deleteEvent, removeEntry } from './library.ts'
-import { AppError, notFound } from './errors.ts'
+import { type DB, type Row, now } from '../core/db.ts'
+import { deleteEvent, removeEntry } from '../library/library.ts'
+import { AppError, notFound } from '../core/errors.ts'
 
 /** Lo que cambió un asistente, con lo necesario para deshacerlo. */
 type Undo = {

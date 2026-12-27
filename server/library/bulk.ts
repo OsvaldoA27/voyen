@@ -1,5 +1,5 @@
-import { type DB, now } from './db.ts'
-import { AppError } from './errors.ts'
+import { type DB, now } from '../core/db.ts'
+import { AppError } from '../core/errors.ts'
 import type { Status } from './kinds.ts'
 import { entryRow, removeEntry } from './library.ts'
 import { addToList } from './lists.ts'

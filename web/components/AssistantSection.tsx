@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'wouter'
-import type { Change } from '../../server/assistant.ts'
+import type { Change } from '../../server/assistant/assistant.ts'
 import { Access } from './Access.tsx'
 import { Code } from './Code.tsx'
 import { External } from './External.tsx'

@@ -1,8 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { client } from './helpers.ts'
-import { applyDetails } from '../server/jobs.ts'
-import { isPrivate, safeGet } from '../server/net.ts'
+import { applyDetails } from '../server/sources/jobs.ts'
+import { isPrivate, safeGet } from '../server/core/net.ts'
 
 test('alta única, sesión, salida y token', async () => {
   const c = await client()
@@ -238,7 +238,7 @@ test('los intentos simultáneos de contraseña no evaden el límite', async () =
 })
 test('las imágenes se guardan reducidas y lo que no es imagen no rompe nada', async () => {
   const { default: sharp } = await import('sharp'),
-    { artFile } = await import('../server/jobs.ts'),
+    { artFile } = await import('../server/sources/jobs.ts'),
     { mkdirSync, readdirSync, statSync, writeFileSync } = await import('node:fs'),
     { join } = await import('node:path')
   const c = await client()

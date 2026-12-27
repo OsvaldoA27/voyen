@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'wouter'
-import type { music } from '../../server/music.ts'
+import type { music } from '../../server/library/music.ts'
 import { DiscTile } from './MusicList.tsx'
 import { Shelf } from './Shelf.tsx'
 import { api } from '../lib/api.ts'

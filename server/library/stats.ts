@@ -1,6 +1,6 @@
-import { type DB, now } from './db.ts'
+import { type DB, now } from '../core/db.ts'
 import { tzOf } from './library.ts'
-import { localDay } from './text.ts'
+import { localDay } from '../core/text.ts'
 
 export function stats(db: DB, userId: number, year?: number) {
   const span = year ? ' and v.day between ? and ?' : '',

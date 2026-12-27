@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'wouter'
-import type { Group } from '../../server/groups.ts'
+import type { Group } from '../../server/library/groups.ts'
 import { Shelf } from './Shelf.tsx'
 import { Tile } from './cards.tsx'
 import { Failed, Loading } from './states.tsx'

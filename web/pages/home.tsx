@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'wouter'
 import { Gift, Tray } from '@phosphor-icons/react'
-import type { home } from '../../server/library.ts'
+import type { home } from '../../server/library/library.ts'
 import { Featured } from '../components/Featured.tsx'
 import { FirstSteps, useFirstSteps } from '../components/FirstSteps.tsx'
 import { Shelf } from '../components/Shelf.tsx'

@@ -1,10 +1,10 @@
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { type DB, now } from './db.ts'
-import { shrink } from './jobs.ts'
+import { type DB, now } from '../core/db.ts'
+import { shrink } from '../sources/jobs.ts'
 import { tzOf } from './library.ts'
-import { fetchJson, patient, safeGet } from './net.ts'
-import { localDay, norm } from './text.ts'
+import { fetchJson, patient, safeGet } from '../core/net.ts'
+import { localDay, norm } from '../core/text.ts'
 
 /** Una reproducción, venga de donde venga. `at` es cuando empezó. */
 export type Listen = {

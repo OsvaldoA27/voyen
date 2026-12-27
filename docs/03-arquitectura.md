@@ -14,30 +14,18 @@ web, extensión, Plex, Jellyfin, scrobblers     asistente de IA
 
 ## Servidor (`server/`)
 
-| Archivo | Responsabilidad |
+En la raíz solo están los puntos de entrada: `index.ts` arranca, `app.ts` arma la API (validación, permisos y cabeceras de seguridad) y `backup.ts` hace un respaldo a mano. Lo demás se agrupa por tema.
+
+| Carpeta | Qué contiene |
 |---|---|
-| `app.ts` | Rutas, validación con zod, permisos y cabeceras de seguridad |
-| `routes/` | Rutas por tema: perfiles, música, acciones en lote, y lo que se comparte (listas, enlaces, casa) |
-| `http.ts` | Lo común a las rutas: quién llama, permisos y validación |
-| `library.ts` | Obras, eventos, avance y vistas |
-| `capture.ts` | Decide qué hacer con lo que llega de fuera |
-| `importers.ts` | Netflix, YouTube, Spotify, ListenBrainz, Letterboxd, Goodreads, MyAnimeList, Trakt, Jellyfin |
-| `sheet.ts` | Cualquier hoja CSV: qué es cada columna, escalas y fechas |
-| `music.ts` | Artistas, discos, canciones y escuchas, con sus portadas |
-| `links.ts` · `links/` | Servicios que se leen cada 15 minutos. Un archivo por servicio |
-| `bulk.ts` | Cambios sobre varias obras, todo o nada, y cómo deshacerlos |
-| `providers.ts` | Una entrada por fuente, todas con la misma forma: `search` y `details` |
-| `places.ts` | Servicios donde ver la obra y a dónde lleva el botón |
-| `groups.ts` | Biblioteca por plataforma y por saga |
-| `lists.ts` · `shares.ts` · `page.ts` | Listas, enlaces públicos y vista previa de esas páginas |
-| `together.ts` | Entre perfiles: qué vemos hoy, lo vimos juntos y recomendaciones |
-| `media.ts` | Usuarios e historial de Plex y Jellyfin |
-| `notices.ts` | Calendario y avisos de estrenos |
-| `mcp.ts` · `assistant.ts` | Herramientas del asistente, y registro de sus cambios para deshacerlos |
-| `config.ts` | Ajustes del servidor; las variables de entorno mandan |
-| `net.ts` | Salidas a internet: esperas por servidor y bloqueo de direcciones privadas |
-| `jobs.ts` | Tareas de fondo, imágenes y respaldo |
-| `stats.ts` · `portability.ts` · `auth.ts` · `db.ts` | Números, exportar y restaurar, acceso, base y migraciones |
+| `core/` | La base que usan todos: `db` (base y migraciones), `net` (salidas a internet, esperas y bloqueo de direcciones privadas), `auth`, `config`, `text` y `errors` |
+| `library/` | Tu registro. `library` lleva obras, eventos y avance; `capture` decide qué hacer con lo que llega de fuera; `kinds`, `groups`, `lists`, `bulk`, `stats`, `notices` (calendario y avisos) y `music` |
+| `sources/` | De dónde salen los datos de una obra. `providers` tiene una entrada por fuente, todas con `search` y `details`; `places` dice dónde verla; `jobs` son las tareas de fondo e imágenes |
+| `links/` | Servidores y cuentas que se revisan cada 15 minutos, un archivo por servicio. `index` es lo común; `media`, los usuarios de Plex y Jellyfin |
+| `transfer/` | Entrar y salir con archivos: `importers` (un lector por formato), `sheet` (cualquier CSV) y `portability` (exportar y restaurar) |
+| `social/` | `shares` son los enlaces públicos; `together`, lo que pasa entre perfiles |
+| `assistant/` | `mcp` son las herramientas del asistente; `assistant`, el registro de sus cambios para deshacerlos |
+| `routes/` | HTTP por tema. `http` es lo común: quién llama, permisos y validación; `page`, la vista previa de los enlaces |
 
 Las reglas no conocen HTTP y las rutas no contienen reglas. Agregar una fuente es agregar una entrada en `PROVIDERS`.
 

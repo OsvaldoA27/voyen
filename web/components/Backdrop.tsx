@@ -1,4 +1,4 @@
-import type { Card } from '../../server/library.ts'
+import type { Card } from '../../server/library/library.ts'
 
 /** Imagen ancha de la obra que se funde con el fondo. Si la fuente no tiene una, usa la portada desenfocada. */
 export const Backdrop = ({ c }: { c: Pick<Card, 'backdrop' | 'cover'> }) => {

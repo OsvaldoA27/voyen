@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { DeviceMobile } from '@phosphor-icons/react'
-import type { Card, HistoryItem } from '../../server/library.ts'
+import type { Card, HistoryItem } from '../../server/library/library.ts'
 import { People } from './People.tsx'
 import { useProfiles } from '../lib/profile.ts'
 import { useMe } from '../lib/session.ts'

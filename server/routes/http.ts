@@ -1,7 +1,7 @@
 import type { Context, Hono, Next } from 'hono'
 import { z } from 'zod'
-import type { DB } from './db.ts'
-import { AppError } from './errors.ts'
+import type { DB } from '../core/db.ts'
+import { AppError } from '../core/errors.ts'
 
 // Lo que comparten las rutas: validadores, permisos y el tipo de la aplicación.
 export type Role = 'admin' | 'member' | 'child'

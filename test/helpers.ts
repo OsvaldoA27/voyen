@@ -2,9 +2,9 @@ import assert from 'node:assert/strict'
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { openDb } from '../server/db.ts'
+import { openDb } from '../server/core/db.ts'
 import { createApp } from '../server/app.ts'
-import { ensureEntry, saveWork, type Details, entryRow, progressOf } from '../server/library.ts'
+import { ensureEntry, saveWork, type Details, entryRow, progressOf } from '../server/library/library.ts'
 
 export function setup(tz = 'America/Mexico_City') {
   const db = openDb(':memory:')

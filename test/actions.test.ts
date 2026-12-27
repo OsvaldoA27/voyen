@@ -2,9 +2,9 @@ import { test, type TestContext } from 'node:test'
 import assert from 'node:assert/strict'
 import sharp from 'sharp'
 import { client, eps } from './helpers.ts'
-import { PROVIDERS } from '../server/providers.ts'
-import { AppError } from '../server/errors.ts'
-import { complete, jobOf, refreshStale } from '../server/jobs.ts'
+import { PROVIDERS } from '../server/sources/providers.ts'
+import { AppError } from '../server/core/errors.ts'
+import { complete, jobOf, refreshStale } from '../server/sources/jobs.ts'
 
 /** Una fuente que responde sin salir a internet. */
 function source(t: TestContext) {

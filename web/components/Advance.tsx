@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ArrowSquareOut } from '@phosphor-icons/react'
-import type { Card } from '../../server/library.ts'
+import type { Card } from '../../server/library/library.ts'
 import { External } from './External.tsx'
 import { LogDialog } from './LogDialog.tsx'
 import { logNext } from '../lib/actions.ts'

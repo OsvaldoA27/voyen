@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { stats } from '../../server/stats.ts'
+import type { stats } from '../../server/library/stats.ts'
 import { Modal } from './Modal.tsx'
 import { Field, FormActions } from './fields.tsx'
 import { api, qc, refresh } from '../lib/api.ts'

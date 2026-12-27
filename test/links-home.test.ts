@@ -7,9 +7,9 @@ import { eps, setup } from './helpers.ts'
 import { jellyfin } from '../server/links/jellyfin.ts'
 import { kodi } from '../server/links/kodi.ts'
 import { finished, gpodder, mediaKey, record } from '../server/links/gpodder.ts'
-import { logEvent } from '../server/library.ts'
-import { parseFeed } from '../server/providers.ts'
-import { zoned } from '../server/text.ts'
+import { logEvent } from '../server/library/library.ts'
+import { parseFeed } from '../server/sources/providers.ts'
+import { zoned } from '../server/core/text.ts'
 
 test('hora local de una zona, también en el cambio de horario', () => {
   assert.equal(zoned('2026-12-01 21:30:00', 'America/Mexico_City'), '2026-12-02T03:30:00.000Z')

@@ -45,19 +45,20 @@ Registro corto: qué se decidió, por qué y qué la haría cambiar. Las del arr
 | D39 | A Jellyfin se le marca lo visto, nunca se le desmarca, y lo que desmarques allá se respeta | Es el servidor de otra app: un error de Voyen no debe borrar ahí. Dos obras posibles es duda, y no se toca ninguna | No se prevé |
 | D40 | En Kodi cuenta el número de reproducciones, no la fecha | La fecha cambia al abrir de nuevo un episodio aunque no se termine | No se prevé |
 | D41 | Kodi, GPodder y Audiobookshelf releen 14 días en cada lectura y recuerdan lo ya leído | El teléfono entrega tarde, y oPodSync filtra por cuándo se oyó y no por cuándo se subió. Sin la memoria, lo borrado del diario volvería | No se prevé |
+| D42 | El servidor se agrupa por tema, no por tipo de archivo | Quien toca los importadores encuentra todo junto. Carpetas como `services` o `utils` juntan cosas sin relación. En la raíz solo quedan los puntos de entrada | No se prevé |
 
 ## Cómo agregar algo
 
 | Quiero agregar | Dónde |
 |---|---|
-| Una fuente de datos | Una entrada en `PROVIDERS` (`server/providers.ts`) y una prueba en `test/live` |
-| Un formato para importar | `FORMATS` y su lector en `server/importers.ts`, y su ayuda en `ImportSection.tsx` |
+| Una fuente de datos | Una entrada en `PROVIDERS` (`server/sources/providers.ts`) y una prueba en `test/live` |
+| Un formato para importar | `FORMATS` y su lector en `server/transfer/importers.ts`, y su ayuda en `ImportSection.tsx` |
 | Un tema de la API | Un archivo en `server/routes/` con sus reglas aparte, sin HTTP |
-| Un cambio en la base | Una migración al final de la lista en `server/db.ts`. Nunca se edita una anterior |
+| Un cambio en la base | Una migración al final de la lista en `server/core/db.ts`. Nunca se edita una anterior |
 | Una plataforma al permiso conjunto | Su dirección en `extension/sites.js` |
 | Un sitio que la extensión no reconoce | Una regla en `extension/detect.js` y un caso en `test/detect.test.ts` |
-| Una herramienta del asistente | `server/mcp.ts`, con su permiso y su forma de deshacer |
-| Una columna que la hoja CSV no reconoce | Su nombre en `NAMES`, `KINDS` o `STATUS` de `server/sheet.ts` |
+| Una herramienta del asistente | `server/assistant/mcp.ts`, con su permiso y su forma de deshacer |
+| Una columna que la hoja CSV no reconoce | Su nombre en `NAMES`, `KINDS` o `STATUS` de `server/transfer/sheet.ts` |
 | Un servicio que se lee solo | Un archivo en `server/links/`, su entrada en `SERVICES` y cómo se presenta en `LinksSection.tsx` |
 | Una guía | Sus pasos en `web/lib/guides.ts`, `data-guide` en lo que señala y `<Tour id="..." />` en la pantalla |
 | Una pantalla | `web/pages/`, cargada aparte, más la ruta en `Shell.tsx` y en la prueba de accesibilidad |

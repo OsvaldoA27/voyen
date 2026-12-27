@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { WorkDetail } from '../../server/library.ts'
+import type { WorkDetail } from '../../server/library/library.ts'
 import { Field } from './fields.tsx'
 import { t } from '../lib/i18n.ts'
 import { toast } from '../lib/toast.ts'

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'wouter'
-import type { HistoryItem } from '../../server/library.ts'
+import type { HistoryItem } from '../../server/library/library.ts'
 import { Cover } from './Cover.tsx'
 import { LogDialog } from './LogDialog.tsx'
 import { Confirm } from './Modal.tsx'

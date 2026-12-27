@@ -1,4 +1,4 @@
-import { type DB, now } from './db.ts'
+import { type DB, now } from '../core/db.ts'
 import {
   addExternal,
   addAlias,
@@ -10,15 +10,15 @@ import {
   saveWork,
   settle,
   tzOf,
-} from './library.ts'
-import { type CaptureInput, dedupeKeyOf, findExact } from './capture.ts'
-import { fromListen } from './links/listenbrainz.ts'
+} from '../library/library.ts'
+import { type CaptureInput, dedupeKeyOf, findExact } from '../library/capture.ts'
+import { fromListen } from '../links/listenbrainz.ts'
 import { type ColumnMap, type DateOrder, type SheetInfo, readSheet } from './sheet.ts'
-import type { Listen } from './music.ts'
-import { AppError } from './errors.ts'
-import { norm, noonOf } from './text.ts'
-import { youtubeId } from './providers.ts'
-import type { Status } from './kinds.ts'
+import type { Listen } from '../library/music.ts'
+import { AppError } from '../core/errors.ts'
+import { norm, noonOf } from '../core/text.ts'
+import { youtubeId } from '../sources/providers.ts'
+import type { Status } from '../library/kinds.ts'
 
 export type ImportRow = CaptureInput & {
   day?: string | null

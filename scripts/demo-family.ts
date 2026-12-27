@@ -2,11 +2,11 @@
 // Lo llama demo.ts. En una demo ya creada: DATA_DIR=data-demo node scripts/demo-family.ts
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { type DB, now, openDb } from '../server/db.ts'
-import { itemOf } from '../server/jobs.ts'
-import { ensureEntry, logEvent, saveWork } from '../server/library.ts'
-import { addToList, createList, noteInList } from '../server/lists.ts'
-import { suggest } from '../server/together.ts'
+import { type DB, now, openDb } from '../server/core/db.ts'
+import { itemOf } from '../server/sources/jobs.ts'
+import { ensureEntry, logEvent, saveWork } from '../server/library/library.ts'
+import { addToList, createList, noteInList } from '../server/library/lists.ts'
+import { suggest } from '../server/social/together.ts'
 
 export function family(db: DB) {
   if (db.get('select count(*) n from users')!.n !== 1) throw new Error('Esta demo ya tiene familia')

@@ -1,15 +1,15 @@
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { capture } from '../server/capture.ts'
-import { jellyfinHistory } from '../server/media.ts'
+import { capture } from '../server/library/capture.ts'
+import { jellyfinHistory } from '../server/links/media.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { setup } from './helpers.ts'
-import { noonOf } from '../server/text.ts'
-import { netflixTitle, parseCsv, parseImport, previewImport, runImport } from '../server/importers.ts'
-import { library, saveWork, resolveLabels, history } from '../server/library.ts'
-import { parseFeed, youtubeId } from '../server/providers.ts'
-import { exportAll, exportCsv, restoreAll } from '../server/portability.ts'
+import { noonOf } from '../server/core/text.ts'
+import { netflixTitle, parseCsv, parseImport, previewImport, runImport } from '../server/transfer/importers.ts'
+import { library, saveWork, resolveLabels, history } from '../server/library/library.ts'
+import { parseFeed, youtubeId } from '../server/sources/providers.ts'
+import { exportAll, exportCsv, restoreAll } from '../server/transfer/portability.ts'
 
 const twice = (s: ReturnType<typeof setup>, rows: any) => {
   const a = runImport(s.db, 1, rows),

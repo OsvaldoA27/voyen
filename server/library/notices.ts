@@ -1,6 +1,6 @@
-import { type DB, now } from './db.ts'
-import { safeGet } from './net.ts'
-import { localDay } from './text.ts'
+import { type DB, now } from '../core/db.ts'
+import { safeGet } from '../core/net.ts'
+import { localDay } from '../core/text.ts'
 
 type Airing = {
   id: number

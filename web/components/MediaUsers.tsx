@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import type { MediaUser } from '../../server/media.ts'
+import type { MediaUser } from '../../server/links/media.ts'
 import { Select } from './Select.tsx'
 import { api } from '../lib/api.ts'
 import { useAct } from '../lib/hooks.ts'

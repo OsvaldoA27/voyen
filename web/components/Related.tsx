@@ -1,6 +1,6 @@
 import { Link } from 'wouter'
-import type { WorkDetail } from '../../server/library.ts'
-import type { Relation } from '../../server/groups.ts'
+import type { WorkDetail } from '../../server/library/library.ts'
+import type { Relation } from '../../server/library/groups.ts'
 import { Cover } from './Cover.tsx'
 import { api, refresh } from '../lib/api.ts'
 import { useAct } from '../lib/hooks.ts'

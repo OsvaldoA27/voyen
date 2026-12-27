@@ -1,8 +1,8 @@
-import { type DB, type Row, now } from './db.ts'
+import { type DB, type Row, now } from '../core/db.ts'
 import { BUILTIN, type Kind, type Status } from './kinds.ts'
-import { localDay, norm, instantOf } from './text.ts'
-import { AppError, notFound } from './errors.ts'
-import { bestOpen, type Place, searchIn } from './places.ts'
+import { localDay, norm, instantOf } from '../core/text.ts'
+import { AppError, notFound } from '../core/errors.ts'
+import { bestOpen, type Place, searchIn } from '../sources/places.ts'
 import { relatedTo, type Relation } from './groups.ts'
 
 export type Unit = {

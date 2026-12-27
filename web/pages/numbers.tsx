@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'wouter'
-import type { stats } from '../../server/stats.ts'
+import type { stats } from '../../server/library/stats.ts'
 import { Goals } from '../components/Goals.tsx'
 import { ShareDialog } from '../components/ShareDialog.tsx'
 import type { Me } from '../lib/types.ts'

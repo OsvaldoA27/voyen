@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { client, eps, setup } from './helpers.ts'
-import { capture, check, pending, resolveCapture } from '../server/capture.ts'
+import { capture, check, pending, resolveCapture } from '../server/library/capture.ts'
 
 const seen = (n: number, from: number, season?: number) => ({ season, number: n, numberFrom: from, at: null })
 const range = (a: number, b: number, season?: number) =>

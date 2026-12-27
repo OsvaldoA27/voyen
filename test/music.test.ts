@@ -1,10 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { client, family, setup } from './helpers.ts'
-import { parseImport } from '../server/importers.ts'
+import { parseImport } from '../server/transfer/importers.ts'
 import { fromTrack } from '../server/links/lastfm.ts'
-import * as M from '../server/music.ts'
-import { exportAll, restoreAll } from '../server/portability.ts'
+import * as M from '../server/library/music.ts'
+import { exportAll, restoreAll } from '../server/transfer/portability.ts'
 
 const ago = (days: number, min = 0) => new Date(Date.now() - days * 864e5 - min * 6e4).toISOString()
 const song = (title: string, artist: string, at: string, more: Partial<M.Listen> = {}): M.Listen => ({

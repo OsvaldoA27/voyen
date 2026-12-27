@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import type { Shared } from '../../server/shares.ts'
+import type { Shared } from '../../server/social/shares.ts'
 import { BarList } from '../components/BarList.tsx'
 import { Brand } from '../components/Brand.tsx'
 import { Cover } from '../components/Cover.tsx'

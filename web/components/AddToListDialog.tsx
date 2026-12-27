@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import type { List } from '../../server/lists.ts'
+import type { List } from '../../server/library/lists.ts'
 import { Modal } from './Modal.tsx'
 import { Tick } from './Tick.tsx'
 import { Field } from './fields.tsx'

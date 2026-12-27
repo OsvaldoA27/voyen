@@ -1,4 +1,4 @@
-import type { ColumnMap, SheetField, SheetInfo } from '../../server/sheet.ts'
+import type { ColumnMap, SheetField, SheetInfo } from '../../server/transfer/sheet.ts'
 import { CaretRight } from '@phosphor-icons/react'
 import { Select } from './Select.tsx'
 import { t } from '../lib/i18n.ts'

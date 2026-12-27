@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { CaretRight, Check } from '@phosphor-icons/react'
-import type { WorkDetail } from '../../server/library.ts'
+import type { WorkDetail } from '../../server/library/library.ts'
 import { undo } from '../lib/actions.ts'
 import { api, refresh } from '../lib/api.ts'
 import { dateOf, nf, today } from '../lib/format.ts'

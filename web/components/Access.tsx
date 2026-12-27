@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import type { Scope } from '../../server/auth.ts'
+import type { Scope } from '../../server/core/auth.ts'
 import { Confirm } from './Modal.tsx'
 import { Field } from './fields.tsx'
 import { api } from '../lib/api.ts'

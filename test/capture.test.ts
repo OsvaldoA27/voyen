@@ -1,8 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { eps, setup } from './helpers.ts'
-import { capture, dismissCapture, fromJellyfin, fromPlex, pending, resolveCapture } from '../server/capture.ts'
-import { norm, similarity, localDay } from '../server/text.ts'
+import { capture, dismissCapture, fromJellyfin, fromPlex, pending, resolveCapture } from '../server/library/capture.ts'
+import { norm, similarity, localDay } from '../server/core/text.ts'
 
 test('normalizar y comparar', () => {
   assert.equal(norm('The Eminence in Shadow!'), 'eminence in shadow')

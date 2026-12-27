@@ -1,9 +1,9 @@
 import { z } from 'zod'
-import type { DB } from '../db.ts'
-import { kindOf } from '../library.ts'
-import type { Service } from '../links.ts'
-import { jellyfinUser } from '../media.ts'
-import { localDay, norm } from '../text.ts'
+import type { DB } from '../core/db.ts'
+import { kindOf } from '../library/library.ts'
+import type { Service } from './index.ts'
+import { jellyfinUser } from './media.ts'
+import { localDay, norm } from '../core/text.ts'
 import { Server } from './lan.ts'
 
 type Config = { url: string; user: string; key: string }

@@ -1,7 +1,7 @@
-import { AppError } from './errors.ts'
-import { BUILTIN, type Status } from './kinds.ts'
+import { AppError } from '../core/errors.ts'
+import { BUILTIN, type Status } from '../library/kinds.ts'
 import type { ImportRow } from './importers.ts'
-import { norm } from './text.ts'
+import { norm } from '../core/text.ts'
 
 /** Hoja con cualquier forma: se reconoce qué es cada columna por su nombre y la persona puede corregirlo. */
 export const FIELDS = [

@@ -3,9 +3,9 @@ import assert from 'node:assert/strict'
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { openDb } from '../server/db.ts'
-import * as L from '../server/library.ts'
-import { exportAll, restoreAll } from '../server/portability.ts'
+import { openDb } from '../server/core/db.ts'
+import * as L from '../server/library/library.ts'
+import { exportAll, restoreAll } from '../server/transfer/portability.ts'
 import { eps, setup } from './helpers.ts'
 
 const dark = { kind: 'tv', title: 'Dark', provider: 'tvmaze', externalId: '1', units: eps(1, 3), ended: true }

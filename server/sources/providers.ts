@@ -1,10 +1,10 @@
-import type { DB } from './db.ts'
-import type { Details, Unit } from './library.ts'
-import { AppError } from './errors.ts'
-import { fetchJson, safeGet } from './net.ts'
-import { norm, similarity, stripHtml } from './text.ts'
+import type { DB } from '../core/db.ts'
+import type { Details, Unit } from '../library/library.ts'
+import { AppError } from '../core/errors.ts'
+import { fetchJson, safeGet } from '../core/net.ts'
+import { norm, similarity, stripHtml } from '../core/text.ts'
 import { type Place, placeOf, places, placesFromClaims } from './places.ts'
-import type { Relation } from './groups.ts'
+import type { Relation } from '../library/groups.ts'
 
 export type Candidate = {
   provider: string

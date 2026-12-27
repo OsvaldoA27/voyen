@@ -1,5 +1,5 @@
-import { type DB } from './db.ts'
-import { codeIn, shared } from './shares.ts'
+import { type DB } from '../core/db.ts'
+import { codeIn, shared } from '../social/shares.ts'
 
 const esc = (s: string) => s.replace(/[&<>"']/g, x => `&#${x.charCodeAt(0)};`)
 /** La página que se entrega. En un enlace compartido lleva el título y la imagen que leen WhatsApp, Discord y demás. */

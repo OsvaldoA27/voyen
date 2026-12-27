@@ -1,6 +1,6 @@
 import type { Context } from 'hono'
 import { z } from 'zod'
-import { AppError } from '../errors.ts'
+import { AppError } from '../core/errors.ts'
 import {
   type App,
   type Env,
@@ -17,14 +17,14 @@ import {
   parse,
   stars,
   str,
-} from '../http.ts'
+} from './http.ts'
 import { sendFile } from './files.ts'
-import { Item, findItem } from '../jobs.ts'
-import { allKinds } from '../library.ts'
-import * as L from '../lists.ts'
-import { safeGet } from '../net.ts'
-import * as S from '../shares.ts'
-import * as T from '../together.ts'
+import { Item, findItem } from '../sources/jobs.ts'
+import { allKinds } from '../library/library.ts'
+import * as L from '../library/lists.ts'
+import { safeGet } from '../core/net.ts'
+import * as S from '../social/shares.ts'
+import * as T from '../social/together.ts'
 
 const People = z.array(z.number().int().positive()).min(1).max(20)
 
