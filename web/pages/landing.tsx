@@ -160,8 +160,8 @@ export default function Landing({ setup }: { setup: boolean }) {
             <h1>{t('Sabe siempre en qué vas', 'Always know where you left off')}</h1>
             <p>
               {t(
-                'Tus series, libros, manga, videos y juegos en un solo lugar, con el punto exacto donde los dejaste.',
-                'Your shows, books, manga, videos and games in one place, with the exact spot where you stopped.',
+                'Tus series, libros, manga, juegos y música en un solo lugar, con el punto exacto donde los dejaste.',
+                'Your shows, books, manga, games and music in one place, with the exact spot where you stopped.',
               )}
             </p>
             <div className="row wrap">
@@ -202,12 +202,12 @@ export default function Landing({ setup }: { setup: boolean }) {
               <div>
                 <dt>
                   <PlugsConnected size={24} aria-hidden />
-                  {t('Desde tu servidor', 'From your server')}
+                  {t('Desde tus servicios', 'From your services')}
                 </dt>
                 <dd>
                   {t(
-                    'Plex y Jellyfin avisan a Voyen cuando acabas de ver algo.',
-                    'Plex and Jellyfin tell Voyen when you finish something.',
+                    'Plex y Jellyfin avisan cuando acabas de ver algo. Audiobookshelf y Komga traen lo que oyes y lees, y ListenBrainz o Last.fm, tu música.',
+                    'Plex and Jellyfin report what you finish watching. Audiobookshelf and Komga bring what you hear and read, and ListenBrainz or Last.fm, your music.',
                   )}
                 </dd>
               </div>
@@ -218,8 +218,8 @@ export default function Landing({ setup }: { setup: boolean }) {
                 </dt>
                 <dd>
                   {t(
-                    'Importa tu historial de Netflix, YouTube, Trakt, Letterboxd, Goodreads, MyAnimeList y Jellyfin. Revisas todo antes de guardarlo.',
-                    'Import your history from Netflix, YouTube, Trakt, Letterboxd, Goodreads, MyAnimeList and Jellyfin. You review it all before saving.',
+                    'Importa tu historial de Netflix, YouTube, Spotify, Trakt, Letterboxd, Goodreads o MyAnimeList, o cualquier hoja CSV. Revisas todo antes de guardarlo.',
+                    'Import your history from Netflix, YouTube, Spotify, Trakt, Letterboxd, Goodreads or MyAnimeList, or any CSV sheet. You review it all before saving.',
                   )}
                 </dd>
               </div>

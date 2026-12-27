@@ -4,13 +4,16 @@ export const Chips = <V extends string>({
   value,
   options,
   onPick,
+  guide,
 }: {
   label: string
   value: V
   options: readonly (readonly [V, string])[]
   onPick: (v: V) => void
+  /** Ancla para las guías. */
+  guide?: string
 }) => (
-  <div className="chips" role="group" aria-label={label}>
+  <div className="chips" data-guide={guide} role="group" aria-label={label}>
     {options.map(([k, name]) => (
       <button key={k} className="chip" aria-pressed={value === k} onClick={() => onPick(k)}>
         {name}

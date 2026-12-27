@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { skipGuides } from './helpers.ts'
 import { AxeBuilder } from '@axe-core/playwright'
 
 test.describe.configure({ mode: 'serial' })
@@ -8,6 +9,7 @@ let page: Page
 const errors: string[] = []
 test.beforeAll(async ({ browser }) => {
   page = await (await browser.newContext({ serviceWorkers: 'block', locale: 'es-MX' })).newPage()
+  await skipGuides(page)
   page.on('pageerror', e => errors.push(String(e)))
   page.on('console', m => {
     if (m.type() === 'error' && !/status of 40[14]|status of 422/.test(m.text())) errors.push(m.text())
@@ -309,7 +311,10 @@ test('inglés, cerrar sesión, contraseña errónea y volver', async () => {
   await page.goto('/ajustes')
   await page.getByLabel('Idioma').selectOption('en')
   await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible()
-  await page.getByRole('button', { name: 'Account and server' }).click()
+  await page.locator('.whoami').click()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('button', { name: 'Sign out' })).toHaveCount(0)
+  await page.locator('.whoami').click()
   await page.getByRole('button', { name: 'Sign out' }).click()
   await page.getByRole('banner').getByRole('link', { name: 'Sign in' }).click()
   await page.getByLabel('Username').fill(USER)

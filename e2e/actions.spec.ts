@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { skipGuides } from './helpers.ts'
 import { readFileSync } from 'node:fs'
 
 // Lo que se usa poco y duele si falla: editar, borrar, unir, respaldar, revocar y cambiar la contraseña.
@@ -10,6 +11,7 @@ let page: Page
 const errors: string[] = []
 test.beforeAll(async ({ browser }) => {
   page = await (await browser.newContext({ serviceWorkers: 'block', locale: 'es-MX' })).newPage()
+  await skipGuides(page)
   page.on('pageerror', e => errors.push(String(e)))
   await page.request.post('/api/setup', { data: { username: USER, password: PASS, tz: 'America/Mexico_City' } })
 })

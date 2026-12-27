@@ -1,6 +1,4 @@
 import type { Context } from 'hono'
-import { createReadStream, statSync } from 'node:fs'
-import { Readable } from 'node:stream'
 import { z } from 'zod'
 import { AppError } from '../errors.ts'
 import {
@@ -20,6 +18,7 @@ import {
   stars,
   str,
 } from '../http.ts'
+import { sendFile } from './files.ts'
 import { Item, findItem } from '../jobs.ts'
 import { allKinds } from '../library.ts'
 import * as L from '../lists.ts'
@@ -28,14 +27,6 @@ import * as S from '../shares.ts'
 import * as T from '../together.ts'
 
 const People = z.array(z.number().int().positive()).min(1).max(20)
-const sendFile = (c: Context, f: string | null, cache: string) =>
-  f
-    ? c.body(Readable.toWeb(createReadStream(f)) as ReadableStream, 200, {
-        'content-type': `image/${f.endsWith('.jpg') ? 'jpeg' : f.split('.').pop()}`,
-        'content-length': String(statSync(f).size),
-        'cache-control': cache,
-      })
-    : c.body(null, 404)
 
 /** Lo que cualquiera con el enlace puede ver. Sin sesión, sin buscadores y solo de lectura. */
 export function publicRoutes(app: App, { db, dataDir }: Kit) {

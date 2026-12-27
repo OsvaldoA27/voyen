@@ -13,8 +13,8 @@ type Airing = {
 }
 const airing = (db: DB, userId: number, from: string, to: string) =>
   db.all(
-    `select w.id,w.kind,w.title,u.season,u.number,u.title episode,u.air_date date from units u join works w on w.id=u.work_id
-    join entries e on e.work_id=w.id and e.user_id=? where e.status in ('active','planned') and u.season>0 and u.air_date between ? and ?
+    `select w.id,w.kind,w.title,u.season,u.number,iif(json_extract(us.settings,'$.hideTitles'),null,u.title) episode,u.air_date date from units u join works w on w.id=u.work_id
+    join entries e on e.work_id=w.id and e.user_id=? join users us on us.id=e.user_id where e.status in ('active','planned') and u.season>0 and u.air_date between ? and ?
     order by u.air_date,w.title,u.number limit 2000`,
     userId,
     from,

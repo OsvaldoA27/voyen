@@ -26,11 +26,17 @@ export function similarity(a: string, b: string) {
   return (2 * n) / (x.size + y.size)
 }
 
+// Crear el formato cuesta mucho más que usarlo, y una importación lo pide cien mil veces.
+const days = new Map<string, Intl.DateTimeFormat>()
 // Día local (AAAA-MM-DD) de un instante en la zona del usuario.
 export function localDay(iso: string, tz: string) {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(
-    new Date(iso),
-  )
+  let f = days.get(tz)
+  if (!f)
+    days.set(
+      tz,
+      (f = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' })),
+    )
+  return f.format(new Date(iso))
 }
 export const validTz = (tz: string) => {
   try {
@@ -55,3 +61,15 @@ export const stripHtml = (s?: string | null) =>
         )
         .trim()
     : null
+
+// Una fecha sin hora se guarda a mediodía local, para que no cambie de día.
+export function noonOf(day: string, tz: string) {
+  for (const h of ['12', '00', '23']) {
+    const iso = `${day}T${h}:00:00.000Z`
+    if (localDay(iso, tz) === day) return iso
+  }
+  return `${day}T12:00:00.000Z`
+}
+/** El instante que manda un cliente. Leer una fecha sola como medianoche UTC la movería al día anterior en América. */
+export const instantOf = (at: string, tz: string) =>
+  /^\d{4}-\d\d-\d\d$/.test(at) ? noonOf(at, tz) : new Date(at).toISOString()

@@ -5,6 +5,7 @@ import { Cover } from './Cover.tsx'
 import { Ribbon } from './Ribbon.tsx'
 import { kindName } from '../lib/kinds.ts'
 import { nf } from '../lib/format.ts'
+import { useEpisodeTitle } from '../lib/spoilers.ts'
 import { t } from '../lib/i18n.ts'
 import { posLabel, whereAmI } from '../lib/progress.ts'
 
@@ -30,6 +31,7 @@ export function Row({ c }: { c: Card }) {
 }
 /** Lo que sigue, no la obra: imagen ancha, qué parte toca, cuánto falta y el botón para avanzar. */
 export function Continue({ c }: { c: Card }) {
+  const name = useEpisodeTitle()
   const p = c.progress,
     left = p.total && p.mode !== 'time' ? p.total - p.seen : 0
   return (
@@ -48,7 +50,7 @@ export function Continue({ c }: { c: Card }) {
           )}
         </div>
         <b className="clip">
-          {p.next?.number != null ? [posLabel(c.kind, p.next), p.next.title].filter(Boolean).join(': ') : c.title}
+          {p.next?.number != null ? [posLabel(c.kind, p.next), name(p.next.title)].filter(Boolean).join(': ') : c.title}
         </b>
       </Link>
       <div className="row">
@@ -58,19 +60,40 @@ export function Continue({ c }: { c: Card }) {
     </li>
   )
 }
-export function Tile({ c }: { c: Card }) {
-  return (
-    <Link href={`/obra/${c.id}`} className="tile">
+/** Con `pick`, tocarla la selecciona en lugar de abrirla. */
+export function Tile({
+  c,
+  pick,
+  note,
+}: {
+  c: Card
+  pick?: { on: boolean; toggle: () => void }
+  /** Lo que se lee bajo el título, en lugar del avance. */
+  note?: string
+}) {
+  const face = (
+    <>
       <Cover src={c.cover} kind={c.kind} />
       <Ribbon c={c} />
       <div>
         <b>{c.title}</b>
         <span className="muted small num">
-          {c.progress.seen && c.progress.mode !== 'once'
-            ? whereAmI(c)
-            : [kindName(c.kind), c.year].filter(Boolean).join(', ')}
+          {note ??
+            (c.progress.seen && c.progress.mode !== 'once'
+              ? whereAmI(c)
+              : [kindName(c.kind), c.year].filter(Boolean).join(', '))}
         </span>
       </div>
+    </>
+  )
+  return pick ? (
+    <label className="tile selectable">
+      <input type="checkbox" checked={pick.on} onChange={pick.toggle} />
+      {face}
+    </label>
+  ) : (
+    <Link href={`/obra/${c.id}`} className="tile">
+      {face}
     </Link>
   )
 }

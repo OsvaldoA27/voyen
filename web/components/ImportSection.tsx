@@ -2,13 +2,16 @@ import { kindPlural } from '../lib/kinds.ts'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Books, Check } from '@phosphor-icons/react'
+import { SheetColumns } from './SheetColumns.tsx'
+import type { ColumnMap, SheetInfo } from '../../server/sheet.ts'
 import { Field, PasswordField } from './fields.tsx'
-import { api, refresh } from '../lib/api.ts'
-import { dateOf, nf } from '../lib/format.ts'
+import { api, qc, refresh } from '../lib/api.ts'
+import { dateOf, hours, nf } from '../lib/format.ts'
 import { useAct } from '../lib/hooks.ts'
 import { t } from '../lib/i18n.ts'
 import { posLabel } from '../lib/progress.ts'
 import { useMe } from '../lib/session.ts'
+import { readFiles } from '../lib/unzip.ts'
 import { toast } from '../lib/toast.ts'
 
 const HELP: Record<string, () => [string, string, string]> = {
@@ -22,26 +25,26 @@ const HELP: Record<string, () => [string, string, string]> = {
   ],
   youtube: () => [
     'YouTube',
-    '.json',
+    '.json,.zip',
     t(
-      'En takeout.google.com elige solo YouTube, historial, y cambia el formato de HTML a JSON. Sube watch-history.json.',
-      'On takeout.google.com choose only YouTube, history, and change the format from HTML to JSON. Upload watch-history.json.',
+      'En takeout.google.com elige solo YouTube, historial, y cambia el formato de HTML a JSON. Lo de YouTube Music va a tu música.',
+      'On takeout.google.com choose only YouTube, history, and change the format from HTML to JSON. YouTube Music plays go to your music.',
     ),
   ],
   letterboxd: () => [
     'Letterboxd',
-    '.csv',
+    '.csv,.zip',
     t(
-      'En Letterboxd: Settings, Data, Export. Sube diary.csv y luego watched.csv.',
-      'On Letterboxd: Settings, Data, Export. Upload diary.csv and then watched.csv.',
+      'En Letterboxd: Settings, Data, Export. Sube el .zip para tu diario, y luego watched.csv para lo que no tiene fecha.',
+      'On Letterboxd: Settings, Data, Export. Upload the .zip for your diary, then watched.csv for undated ones.',
     ),
   ],
   trakt: () => [
     'Trakt',
-    '.json',
+    '.json,.zip',
     t(
-      'En Trakt: Settings, Data, Export. Descomprime el archivo y sube primero el historial; luego las calificaciones y la lista de pendientes.',
-      'On Trakt: Settings, Data, Export. Unzip the file and upload the history first, then the ratings and the watchlist.',
+      'En Trakt: Settings, Data, Export. Sube el .zip tal cual: trae historial, calificaciones y pendientes.',
+      'On Trakt: Settings, Data, Export. Upload the .zip as is: it has history, ratings and watchlist.',
     ),
   ],
   jellyfin: () => [
@@ -50,6 +53,30 @@ const HELP: Record<string, () => [string, string, string]> = {
     t(
       'Trae lo que ya habías visto. En Jellyfin: Panel, Claves de API, crea una. Voyen la usa una vez y no la guarda.',
       'Brings what you had already watched. In Jellyfin: Dashboard, API Keys, create one. Voyen uses it once and does not store it.',
+    ),
+  ],
+  spotify: () => [
+    'Spotify',
+    '.json,.zip',
+    t(
+      'En spotify.com, Cuenta, Privacidad, pide "Historial de reproducción ampliado". Llega por correo en unos días. Sube el .zip tal cual.',
+      'On spotify.com, Account, Privacy, request "Extended streaming history". It arrives by email in a few days. Upload the .zip as is.',
+    ),
+  ],
+  listenbrainz: () => [
+    'ListenBrainz',
+    '.jsonl,.zip',
+    t(
+      'En listenbrainz.org: Settings, Export data. Sube el .zip tal cual.',
+      'On listenbrainz.org: Settings, Export data. Upload the .zip as is.',
+    ),
+  ],
+  csv: () => [
+    t('Otra hoja (CSV)', 'Any sheet (CSV)'),
+    '.csv,.tsv,.txt',
+    t(
+      'IMDb, StoryGraph, Simkl o tu propia hoja de Excel o Google guardada como CSV. Voyen reconoce las columnas y puedes corregirlas antes de importar.',
+      'IMDb, StoryGraph, Simkl or your own Excel or Google sheet saved as CSV. Voyen recognizes the columns and you can fix them before importing.',
     ),
   ],
   goodreads: () => [
@@ -62,14 +89,24 @@ const HELP: Record<string, () => [string, string, string]> = {
   ],
   myanimelist: () => [
     'MyAnimeList',
-    '.xml',
+    '.xml,.gz',
     t(
-      'En MyAnimeList: Profile, Export. Descomprime el .gz antes de subirlo.',
-      'On MyAnimeList: Profile, Export. Unzip the .gz before uploading.',
+      'En MyAnimeList: Profile, Export. Sube el .gz tal cual.',
+      'On MyAnimeList: Profile, Export. Upload the .gz as is.',
     ),
   ],
 }
+/** Qué archivos interesan dentro de un .zip. */
+const INSIDE: Record<string, RegExp> = {
+  spotify: /streaming_?history[^/]*\.json$/i,
+  listenbrainz: /listens\/.*\.jsonl$/i,
+  youtube: /(watch-history|historial de reproducciones)\.json$/i,
+  // También trae `deleted/diary.csv`, con lo que borraste.
+  letterboxd: /^(?!(.*\/)?(deleted|orphaned)\/)(.*\/)?diary\.csv$/i,
+  trakt: /(history|ratings|watchlist)[^/]*\.json$/i,
+}
 type Prev = {
+  music: { listens: number; artists: number; minutes: number; from: string; to: string } | null
   total: number
   works: number
   duplicates: number
@@ -79,6 +116,7 @@ type Prev = {
   to: string | null
   dateOrder: 'dmy' | 'mdy' | null
   ambiguous: boolean
+  sheet: SheetInfo | null
   sample: { kind: string; title: string; season?: number; number?: number; label?: string; day: string | null }[]
 }
 export function ImportSection() {
@@ -99,11 +137,13 @@ export function ImportSection() {
       refetchInterval: q => (q.state.data?.job?.running ? 2000 : false),
     }),
     j = job.data?.job
-  const look = (tx: string, dateOrder?: string) =>
-    act(async () => {
-      setPrev(null)
-      setPrev(await api('/import/preview', 'POST', { format, text: tx, dateOrder }))
-    })
+  type Options = { dateOrder?: string; map?: ColumnMap; kind?: string }
+  const [opts, setOpts] = useState<Options>({})
+  const look = async (tx: string, o: Options = {}) => {
+    const p = await api<Prev>('/import/preview', 'POST', { format, text: tx, ...o })
+    setOpts(o)
+    setPrev(p)
+  }
   const reset = () => {
     setText('')
     setPrev(null)
@@ -161,13 +201,17 @@ export function ImportSection() {
             className="input"
             type="file"
             accept={accept}
-            onChange={async e => {
-              const f = e.target.files?.[0]
-              if (f) {
-                const x = await f.text()
-                setText(x)
-                look(x)
-              }
+            multiple={['.json', '.jsonl'].some(x => accept.startsWith(x))}
+            onChange={e => {
+              const f = [...(e.target.files ?? [])]
+              if (f.length)
+                act(async () => {
+                  const x = await readFiles(f, INSIDE[format] ?? /./)
+                  if (!x) throw new Error(t('Ese .zip no trae el historial', 'That .zip does not contain the history'))
+                  setPrev(null)
+                  setText(x)
+                  await look(x)
+                })
             }}
           />
         </Field>
@@ -179,12 +223,27 @@ export function ImportSection() {
       )}
       {prev && (
         <div className="panel">
-          <h3 className="num">
-            {t(
-              `${nf(prev.total)} registros de ${nf(prev.works)} obras`,
-              `${nf(prev.total)} entries from ${nf(prev.works)} titles`,
-            )}
-          </h3>
+          {prev.music && (
+            <>
+              <h3 className="num">
+                {t(
+                  `${nf(prev.music.listens)} canciones escuchadas de ${nf(prev.music.artists)} artistas`,
+                  `${nf(prev.music.listens)} plays from ${nf(prev.music.artists)} artists`,
+                )}
+              </h3>
+              <p className="soft small num">
+                {hours(prev.music.minutes)}, {dateOf(prev.music.from)} - {dateOf(prev.music.to)}
+              </p>
+            </>
+          )}
+          {prev.total > 0 && (
+            <h3 className="num">
+              {t(
+                `${nf(prev.total)} registros de ${nf(prev.works)} obras`,
+                `${nf(prev.total)} entries from ${nf(prev.works)} titles`,
+              )}
+            </h3>
+          )}
           <p className="soft small num">
             {[
               Object.entries(prev.byKind)
@@ -194,13 +253,16 @@ export function ImportSection() {
               prev.duplicates > 0 && t(`${nf(prev.duplicates)} ya estaban`, `${nf(prev.duplicates)} already here`),
               prev.skipped > 0 &&
                 t(
-                  `${nf(prev.skipped)} no se pueden leer (anuncios, borrados o sin fecha)`,
-                  `${nf(prev.skipped)} cannot be read (ads, removed or undated)`,
+                  `${nf(prev.skipped)} no se pueden leer (anuncios, saltados, borrados o sin fecha)`,
+                  `${nf(prev.skipped)} cannot be read (ads, skipped, removed or undated)`,
                 ),
             ]
               .filter(Boolean)
               .join('. ')}
           </p>
+          {prev.sheet && (
+            <SheetColumns s={prev.sheet} busy={busy} change={o => act(() => look(text, { ...opts, ...o }))} />
+          )}
           {prev.dateOrder && (
             <div className="stack" style={{ gap: 6 }}>
               <p className={prev.ambiguous ? '' : 'muted small'}>
@@ -213,7 +275,12 @@ export function ImportSection() {
               </p>
               <div className="chips">
                 {(['dmy', 'mdy'] as const).map(o => (
-                  <button key={o} className="chip" aria-pressed={prev.dateOrder === o} onClick={() => look(text, o)}>
+                  <button
+                    key={o}
+                    className="chip"
+                    aria-pressed={prev.dateOrder === o}
+                    onClick={() => act(() => look(text, { ...opts, dateOrder: o }))}
+                  >
                     {o === 'dmy' ? t('Día/mes/año', 'Day/month/year') : t('Mes/día/año', 'Month/day/year')}
                   </button>
                 ))}
@@ -246,10 +313,17 @@ export function ImportSection() {
               disabled={busy}
               onClick={() =>
                 act(async () => {
-                  const r = await api('/import/run', 'POST', { format, text, dateOrder: prev.dateOrder ?? undefined })
+                  const r = await api('/import/run', 'POST', {
+                    format,
+                    text,
+                    ...opts,
+                    dateOrder: prev.dateOrder ?? undefined,
+                  })
                   reset()
                   refresh()
-                  toast(t(`Se importaron ${nf(r.events)} registros`, `${nf(r.events)} entries imported`))
+                  if (r.listens) qc.invalidateQueries({ queryKey: ['me'] })
+                  const n = nf(r.events + r.listens)
+                  toast(t(`Se importaron ${n} registros`, `${n} entries imported`))
                 })
               }
             >

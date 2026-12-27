@@ -1,5 +1,29 @@
 # Cambios
 
+## 0.3.0 - 27 de diciembre de 2026
+
+### Nuevo
+
+- **Música.** Artistas, discos y canciones por periodo, con portada, tiempo, lo que suena ahora y tu historial. Se anota sola desde cualquier app que envíe a ListenBrainz (Web Scrobbler, Pano Scrobbler), desde tu cuenta de ListenBrainz o Last.fm, o trayendo tu historial de Spotify, YouTube Music y ListenBrainz.
+- **Audiobookshelf y Komga.** Voyen lee cada 15 minutos lo que oíste y leíste en tus servidores, con portada. Lo que no tenías se agrega solo.
+- **Audiolibros** como tipo propio, por minuto.
+- **Cambiar varias obras a la vez** en la biblioteca: estado, favoritas, etiquetas, lista o quitar. Se puede deshacer.
+- **Vistas guardadas:** los filtros de la biblioteca con nombre, en todos tus equipos. También se filtra por favoritas.
+- **Importar cualquier hoja CSV,** como la de IMDb, StoryGraph, Simkl o una propia. Reconoce las columnas y se corrigen antes de importar.
+- **Un día como hoy** en el inicio: lo que veías en esta fecha otros años.
+- **Ocultar títulos** de los episodios que no has visto, también en el calendario y los avisos.
+- Los números de un año se comparan con el anterior hasta la misma fecha.
+- Los importadores aceptan el .zip o .gz tal como lo entrega cada servicio, y varios archivos a la vez.
+
+### Cambia
+
+- Lo de YouTube Music en Google Takeout va a Música. Antes se anotaba como canal.
+
+### Corregido
+
+- Una fecha enviada por la API sin hora se guardaba en el día anterior en América.
+- Una fuente que responde con una página de aviso da un error claro.
+
 ## 0.2.0 - 27 de diciembre de 2026
 
 ### Nuevo
@@ -14,6 +38,9 @@
 - Plex y Jellyfin reparten lo visto según el usuario.
 - Orden por próximo estreno en la biblioteca.
 - **HTTPS incluido** con `compose.https.yml`, en este equipo o con dominio propio.
+- Guía al entrar por primera vez, con recorrido por la pantalla y lista de primeros pasos. Se repite desde el menú de cuenta.
+- Menú de cuenta con perfil y cierre de sesión en todas las pantallas, y casilla para mantener la sesión iniciada.
+- La extensión se descarga desde Ajustes, con los pasos para instalarla.
 - Botón de tema claro y oscuro en el encabezado de la presentación.
 - La extensión reconoce WEBTOON y abre enlaces compartidos en tu Voyen.
 

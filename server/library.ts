@@ -1,6 +1,6 @@
 import { type DB, type Row, now } from './db.ts'
 import { BUILTIN, type Kind, type Status } from './kinds.ts'
-import { localDay, norm } from './text.ts'
+import { localDay, norm, instantOf } from './text.ts'
 import { AppError, notFound } from './errors.ts'
 import { bestOpen, type Place, searchIn } from './places.ts'
 import { relatedTo, type Relation } from './groups.ts'
@@ -49,6 +49,8 @@ export type LogInput = {
   rating?: number | null
   source?: string
   dedupeKey?: string | null
+  /** Cuánto dura según la fuente, o nulo si no lo dice. Puede ser otra edición: se ajusta a la tuya en vez de rechazarlo. */
+  total?: number | null
 }
 
 export function kindOf(db: DB, slug: string): Kind {
@@ -372,20 +374,24 @@ export function logEvent(db: DB, userId: number, workId: number, i: LogInput): {
       if (dup) return { id: dup.id, duplicate: true }
     }
     const season = kind.mode === 'episodes' ? (i.season ?? 1) : null
-    const number = kind.mode === 'once' || kind.mode === 'time' ? null : (i.number ?? null)
+    let number = kind.mode === 'once' || kind.mode === 'time' ? null : (i.number ?? null)
     let from = number == null ? null : (i.numberFrom ?? null)
     if (kind.mode === 'position') {
-      if (number == null) throw new AppError(422, 'Indica en qué página vas')
-      if (row.total && number > row.total) throw new AppError(422, `Solo tiene ${row.total} páginas`)
+      if (number == null) throw new AppError(422, 'Indica hasta dónde llegaste')
+      if (row.total && i.total !== undefined) {
+        // Llegar al final de su edición es llegar al final de la tuya, sea más larga o más corta.
+        number = i.total && number >= i.total ? row.total : Math.min(number, row.total)
+        if (from != null) from = Math.min(from, number!)
+      } else if (row.total && number > row.total) throw new AppError(422, `Solo llega a ${row.total}`)
       const prev =
         db.get('select max(number) m from events where user_id=? and work_id=? and run=?', userId, workId, row.run)
           ?.m ?? 0
-      if (from == null) from = number > prev ? prev + 1 : number
+      if (from == null) from = number! > prev ? prev + 1 : number
     }
     if (from != null && from > number!) throw new AppError(422, 'El inicio del rango es mayor que el final')
     if (kind.mode === 'time' && !(i.minutes! > 0)) throw new AppError(422, 'Indica cuánto tiempo jugaste')
     if (i.at && Number.isNaN(Date.parse(i.at))) throw new AppError(422, 'Fecha no válida')
-    const at = i.at ? new Date(i.at).toISOString() : null
+    const at = i.at ? instantOf(i.at, tzOf(db, userId)) : null
     const minutes = i.minutes ?? estimate(db, row, kind, { season, from, number, label: i.label ?? null })
     const s = (v?: string | null) => v?.trim() || null
     const { lastInsertRowid } = db.run(
@@ -443,7 +449,7 @@ export function updateEvent(db: DB, userId: number, id: number, i: LogInput) {
     const e = db.get('select * from events where id=? and user_id=?', id, userId)
     if (!e) throw notFound()
     const pick = <T>(k: keyof LogInput, old: T) => (k in i ? (i[k] ?? null) : old) as T
-    const at = 'at' in i ? (i.at ? new Date(i.at).toISOString() : null) : e.at
+    const at = 'at' in i ? (i.at ? instantOf(i.at, tzOf(db, userId)) : null) : e.at
     const season = pick('season', e.season),
       number = pick('number', e.number),
       from = pick('numberFrom', e.number_from)
@@ -630,21 +636,18 @@ export type Card = ReturnType<typeof card>
 export const SELECT =
   'select e.*, w.*, e.created_at as added_at from entries e join works w on w.id=e.work_id where e.user_id=?'
 
-export function library(
-  db: DB,
-  userId: number,
-  f: {
-    kind?: string
-    status?: string
-    q?: string
-    tag?: string
-    platform?: string
-    favorite?: boolean
-    sort?: string
-    limit?: number
-    offset?: number
-  },
-) {
+export type Filter = {
+  kind?: string
+  status?: string
+  q?: string
+  tag?: string
+  platform?: string
+  favorite?: boolean
+  sort?: string
+  limit?: number
+  offset?: number
+}
+function filtered(userId: number, f: Filter) {
   const w: string[] = [],
     p: (string | number)[] = [userId]
   if (f.kind) {
@@ -681,7 +684,10 @@ export function library(
         release: `coalesce((select min(u.air_date) from units u where u.work_id=w.id and u.season>0 and u.air_date>=date('now')),'9999'), w.title collate nocase`,
       } as Record<string, string>
     )[f.sort ?? ''] ?? 'e.updated_at desc'
-  const where = w.length ? ' and ' + w.join(' and ') : ''
+  return { where: w.length ? ' and ' + w.join(' and ') : '', order, p }
+}
+export function library(db: DB, userId: number, f: Filter) {
+  const { where, order, p } = filtered(userId, f)
   const total = db.get(
     `select count(*) n from entries e join works w on w.id=e.work_id where e.user_id=?${where}`,
     ...p,
@@ -689,7 +695,29 @@ export function library(
   const rows = db.all(`${SELECT}${where} order by ${order}, w.id limit ? offset ?`, ...p, f.limit ?? 60, f.offset ?? 0)
   return { total, items: rows.map(r => card(db, r)) }
 }
+/** Solo los números, para seleccionar todo lo que cumple el filtro sin cargarlo. */
+export function libraryIds(db: DB, userId: number, f: Filter, max: number) {
+  const { where, order, p } = filtered(userId, f)
+  return db
+    .all(
+      `select w.id from entries e join works w on w.id=e.work_id where e.user_id=?${where} order by ${order}, w.id limit ?`,
+      ...p,
+      max,
+    )
+    .map(r => r.id as number)
+}
 
+/** Lo que hacías este mismo día en otros años, una vez por obra. Los canales no: son ruido. */
+const memories = (db: DB, userId: number, today: string) =>
+  db
+    .all(
+      `select v.work_id w, max(v.day) day from events v join works w on w.id=v.work_id
+      where v.user_id=? and substr(v.day,6)=? and v.day<? and w.kind<>'channel' group by v.work_id order by day desc limit 8`,
+      userId,
+      today.slice(5),
+      today,
+    )
+    .map(r => ({ ...card(db, entryRow(db, userId, r.w), today), day: r.day as string }))
 export function home(db: DB, userId: number) {
   const today = localDay(now(), tzOf(db, userId))
   const active = db
@@ -716,7 +744,23 @@ export function home(db: DB, userId: number) {
     pending: db.get('select count(*) n from captures where user_id=?', userId)!.n as number,
     suggested: db.get('select count(*) n from suggestions where user_id=?', userId)!.n as number,
     recent: history(db, userId, { limit: 6 }).items,
+    memories: memories(db, userId, today),
     empty: !db.get('select 1 from entries where user_id=?', userId),
+    start: start(db, userId),
+  }
+}
+/** Qué ha probado un perfil nuevo. Pasado el primer mes ya no se ofrece. */
+function start(db: DB, userId: number) {
+  if (db.get('select created_at c from users where id=?', userId)!.c < new Date(Date.now() - 30 * 864e5).toISOString())
+    return null
+  const some = (sql: string) => !!db.get(sql, userId)
+  return {
+    added: some('select 1 from entries where user_id=?'),
+    logged: some('select 1 from events where user_id=?'),
+    imported: some(
+      "select 1 from events where user_id=? and source in ('netflix','youtube','letterboxd','goodreads','myanimelist','trakt')",
+    ),
+    connected: some("select 1 from tokens where user_id=? and scope='app'"),
   }
 }
 

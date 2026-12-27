@@ -90,6 +90,17 @@ test('una lista grande se recibe, y direcciones raras siguen siendo privadas', a
   for (const ip of ['fec0::1', '64:ff9b:1::1', '2002:7f00:1::', '::7f00:1']) assert.equal(isPrivate(ip), true, ip)
   for (const ip of ['2606:4700::1111', '2a00:1450:4001::1', '8.8.8.8']) assert.equal(isPrivate(ip), false, ip)
 })
+test('mantener la sesión: sin la casilla, la cookie muere con el navegador y el servidor la vence en un día', async () => {
+  const { c } = await family(),
+    enter = async (keep?: boolean) => {
+      const r = await c.call('POST', '/api/login', { username: 'ana', password: 'una-clave-larga', keep }),
+        until = c.db.get('select expires_at e from sessions order by rowid desc limit 1')!.e
+      return [/max-age/i.test(r.headers.get('set-cookie')!), Math.round((Date.parse(until) - Date.now()) / 864e5)]
+    }
+  assert.deepEqual(await enter(false), [false, 1])
+  assert.deepEqual(await enter(true), [true, 90])
+  assert.deepEqual(await enter(), [true, 90])
+})
 // Al final: deja bloqueada la dirección que usan las demás pruebas de este archivo.
 test('entrar bien no borra los intentos fallidos contra otra cuenta', async () => {
   const { asLuis } = await family(),

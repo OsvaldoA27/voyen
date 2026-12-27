@@ -8,6 +8,7 @@ import { openDb } from './db.ts'
 import { createApp } from './app.ts'
 import { applyConfig, config } from './config.ts'
 import { backup, complete, refreshStale } from './jobs.ts'
+import { syncAll } from './links.ts'
 import { dailyNotices } from './notices.ts'
 import { page } from './page.ts'
 
@@ -58,6 +59,8 @@ if (process.env.NO_JOBS !== '1') {
   setTimeout(tick, 60_000).unref()
   setInterval(tick, 6 * 3600e3).unref()
   setInterval(() => void dailyNotices(db), 15 * 60e3).unref()
+  setTimeout(() => void syncAll(db, dataDir), 30_000).unref()
+  setInterval(() => void syncAll(db, dataDir), 15 * 60e3).unref()
 }
 for (const s of ['SIGINT', 'SIGTERM'] as const)
   process.on(s, () => {

@@ -24,6 +24,19 @@ Registro corto: qué se decidió, por qué y qué la haría cambiar. Las del arr
 | D18 | Borrar una obra o una lista borra sus enlaces, desde la propia base | SQLite reutiliza números. Un disparador lo cubre venga de donde venga el borrado | No se prevé |
 | D19 | Un enlace público no lleva direcciones de podcasts ni portadas con parámetros | Pueden contener claves. Quien recibe un podcast lo enlaza a mano | Se distingue un canal público de uno privado |
 | D20 | Deshacer un registro conjunto lo quita de todos solo si lo anotaste tú, en los primeros 10 minutos | Después cada registro es de su dueño | No se prevé |
+| D21 | Las guías se declaran en un solo archivo y cada pantalla pone su `<Tour>` | Agregar la de un módulo no toca el mecanismo. Se abren solas solo en Inicio y en la ficha de obra: interrumpir en cada pantalla cansa. Las demás se piden en el menú de cuenta | No se prevé |
+| D22 | Los primeros pasos se marcan con datos reales y desaparecen al mes | Una casilla que se marca a mano no dice si funcionó | No se prevé |
+| D23 | "Mantener la sesión iniciada" en lugar de recordar la contraseña | La contraseña la guarda el gestor del navegador, que la cifra. Voyen nunca la escribe en el equipo | No se prevé |
+| D24 | La música va aparte de las obras | Una canción se oye cientos de veces y no tiene avance. Como fichas llenarían la biblioteca y los números | No se prevé |
+| D25 | No se usa la API de Spotify. Se lee tu archivo de datos o lo que envía tu reproductor | Sus condiciones prohíben sacar métricas de lo escuchado y pasarlo a una IA, y limita a 5 personas con dueño Premium. Tu exportación es tuya | Cambian sus condiciones |
+| D26 | Voyen habla el idioma de ListenBrainz para recibir | Es abierto y ya lo entienden decenas de reproductores. Hacer uno propio obligaba a escribir un complemento por app | No se prevé |
+| D27 | La misma canción de dos fuentes a menos de 10 minutos cuenta una vez | Un servicio anota al empezar y otro al acabar. De la misma fuente sí cuenta: es alguien repitiéndola | Alguien reporta pérdidas |
+| D28 | Cada servicio conectado es un archivo en `server/links/` y todos se leen cada 15 minutos | Agregar uno no toca rutas, tareas ni pantallas | No se prevé |
+| D29 | Todo cambio llega a `master` por solicitud, con verificación obligatoria y sin excepción para quien administra | El repositorio es público. Cero aprobaciones porque hoy hay una sola persona | Se suma otra persona: se exige una aprobación |
+| D30 | El audiolibro es un tipo aparte del libro y avanza por minuto | Una página y un minuto no se convierten entre sí sin inventar | No se prevé |
+| D31 | Un tomo leído en Komga no mueve el avance de un manga que ya sigues | Voyen cuenta manga por capítulos, y el tomo 3 no es el capítulo 3. Si no lo seguías, se lleva como cómic, por número | Una fuente libre da qué capítulos trae cada tomo |
+| D32 | Una acción en lote se aplica completa o no se aplica | La mitad hecha no se nota y no se puede revisar a mano | No se prevé |
+| D33 | La hoja CSV se adivina y se enseña antes de importar | Cada servicio nombra distinto sus columnas. Un lector por servicio no termina nunca | Un formato necesita reglas que no caben en una tabla de nombres |
 
 ## Cómo agregar algo
 
@@ -35,4 +48,7 @@ Registro corto: qué se decidió, por qué y qué la haría cambiar. Las del arr
 | Un cambio en la base | Una migración al final de la lista en `server/db.ts`. Nunca se edita una anterior |
 | Un sitio que la extensión no reconoce | Una regla en `extension/detect.js` y un caso en `test/detect.test.ts` |
 | Una herramienta del asistente | `server/mcp.ts`, con su permiso y su forma de deshacer |
+| Una columna que la hoja CSV no reconoce | Su nombre en `NAMES`, `KINDS` o `STATUS` de `server/sheet.ts` |
+| Un servicio que se lee solo | Un archivo en `server/links/`, su entrada en `SERVICES` y cómo se presenta en `LinksSection.tsx` |
+| Una guía | Sus pasos en `web/lib/guides.ts`, `data-guide` en lo que señala y `<Tour id="..." />` en la pantalla |
 | Una pantalla | `web/pages/`, cargada aparte, más la ruta en `Shell.tsx` y en la prueba de accesibilidad |

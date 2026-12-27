@@ -9,7 +9,7 @@ import { BarList } from '../components/BarList.tsx'
 import { Heatmap } from '../components/Heatmap.tsx'
 import { Failed, Loading } from '../components/states.tsx'
 import { api } from '../lib/api.ts'
-import { dateOf, hours, money, nf } from '../lib/format.ts'
+import { dateOf, hours, money, nf, trend } from '../lib/format.ts'
 import { t } from '../lib/i18n.ts'
 import { Select } from '../components/Select.tsx'
 import { kindMode, kindPlural, kindUnit } from '../lib/kinds.ts'
@@ -72,6 +72,7 @@ export default function Numbers({ me }: { me: Me }) {
               <dd>
                 {hours(s.minutes)}
                 <small>
+                  {trend(s.minutes, s.before) && `${trend(s.minutes, s.before)}, `}
                   {s.estimatedShare > 0.01
                     ? t(`${nf(s.estimatedShare * 100)}% estimado`, `${nf(s.estimatedShare * 100)}% estimated`)
                     : t('medido', 'measured')}

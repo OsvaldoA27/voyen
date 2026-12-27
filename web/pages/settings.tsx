@@ -18,12 +18,15 @@ import { type Me } from '../lib/types.ts'
 import { formData } from '../lib/form.ts'
 import { AssistantChanges, AssistantSection } from '../components/AssistantSection.tsx'
 import { Chips } from '../components/Chips.tsx'
+import { Tick } from '../components/Tick.tsx'
+import { LinksSection } from '../components/LinksSection.tsx'
+import { MusicSection } from '../components/MusicSection.tsx'
 import { ConnectionsSection } from '../components/ConnectionsSection.tsx'
 import { Household, MyProfile, SharingAtHome } from '../components/ProfilesSection.tsx'
 import { MediaUsers } from '../components/MediaUsers.tsx'
 import { SharesSection } from '../components/ShareDialog.tsx'
 import { useSession } from '../lib/session.ts'
-import { fresh } from '../lib/profile.ts'
+import { signOut } from '../lib/profile.ts'
 import { ImportSection } from '../components/ImportSection.tsx'
 
 type Tab = '' | 'perfil' | 'conexiones' | 'asistente' | 'datos' | 'cuenta'
@@ -45,7 +48,7 @@ export default function Settings({ me }: { me: Me }) {
     tab = (tabs.find(([k]) => k === sp.get('ver'))?.[0] ?? '') as Tab
   useEffect(() => {
     if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView()
-  }, [])
+  }, [tab])
   return (
     <div className="page">
       <h1>{t('Ajustes', 'Settings')}</h1>
@@ -79,6 +82,20 @@ export default function Settings({ me }: { me: Me }) {
             <Tmdb me={me} />
             <NoticesSection me={me} />
             <ConnectionsSection />
+            <MusicSection />
+            {me.role === 'admin' && (
+              <section>
+                <h2>{t('Tus servidores', 'Your servers')}</h2>
+                <LinksSection
+                  kinds={['audiobookshelf', 'komga']}
+                  title={t('Audiolibros y cómics', 'Audiobooks and comics')}
+                  about={t(
+                    'Voyen los lee cada 15 minutos. Lo que tengas ahí y no aquí se agrega solo.',
+                    'Voyen reads them every 15 minutes. What you have there and not here is added on its own.',
+                  )}
+                />
+              </section>
+            )}
             {me.role === 'admin' && me.profiles > 1 && <MediaUsers meId={me.id} />}
           </>
         )}
@@ -172,6 +189,11 @@ function General({ me }: { me: Me }) {
       <p className="muted small">
         {t('La zona horaria se aplica a los registros nuevos.', 'The time zone applies to new entries.')}
       </p>
+      <Tick
+        label={t('Ocultar el título de los episodios que no he visto', 'Hide titles of episodes I have not seen')}
+        checked={!!s.hideTitles}
+        save={hideTitles => save({ hideTitles })}
+      />
     </section>
   )
 }
@@ -482,16 +504,7 @@ function Account({ me }: { me: Me }) {
           <button className="btn" disabled={busy}>
             {t('Cambiar contraseña', 'Change password')}
           </button>
-          <button
-            type="button"
-            className="btn quiet"
-            onClick={() =>
-              act(async () => {
-                await api('/logout', 'POST', {})
-                await fresh()
-              })
-            }
-          >
+          <button type="button" className="btn quiet" onClick={() => act(signOut)}>
             {t('Cerrar sesión', 'Sign out')}
           </button>
         </div>

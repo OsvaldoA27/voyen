@@ -15,8 +15,12 @@ export type Me = {
     shareHome?: 'none' | 'planned'
     togetherLog?: boolean
     goals?: Record<string, number>
+    guides?: string[]
+    hideTitles?: boolean
+    views?: { name: string; query: string }[]
   }
   hasTmdb: boolean
+  music: boolean
   private: {
     notifyUrl: string
     calendarKey: string | null

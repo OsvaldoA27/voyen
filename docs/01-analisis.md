@@ -89,7 +89,10 @@ Los datos de Trakt y Omniphile vienen de blogs de competidores suyos.
 | iTunes Search | Podcasts | No | Contenido solo para promover su tienda | Descartada |
 | MangaDex | Manga | No | Permitida citando la fuente; MangaBaka ya la cubre | No necesaria |
 | IGDB | Juegos | Sí (Twitch) | No verificada | Después |
-| Spotify | Música | Sí | 5 usuarios y dueño Premium en modo desarrollo | Fuera |
+| Spotify | Música | Sí | 5 usuarios y dueño Premium en modo desarrollo | API descartada. Se importa su archivo de historial |
+| MusicBrainz y Cover Art Archive | Portadas de discos | No | Una petición por segundo | Base desde la 0.3.0 |
+| ListenBrainz | Historial de música | No para leer | Datos abiertos | Desde la 0.3.0 |
+| Last.fm | Historial de música | Sí, gratis | Uso no comercial | Opcional desde la 0.3.0 |
 
 **AniList es el hallazgo importante.** Muchos proyectos la usan, pero sus términos la prohíben en "Anime/Manga list/tracker services" salvo autorización. Un proyecto que quiere ser comunitario no puede empezar incumpliendo eso.
 

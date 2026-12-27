@@ -3,17 +3,27 @@ import { Link } from 'wouter'
 import { Gift, Tray } from '@phosphor-icons/react'
 import type { home } from '../../server/library.ts'
 import { Featured } from '../components/Featured.tsx'
+import { FirstSteps, useFirstSteps } from '../components/FirstSteps.tsx'
 import { Shelf } from '../components/Shelf.tsx'
+import { Tour } from '../components/Tour.tsx'
 import { Continue, Tile } from '../components/cards.tsx'
 import { Failed, Loading } from '../components/states.tsx'
+import { MusicShelf } from '../components/MusicShelf.tsx'
+import { useMe } from '../lib/session.ts'
 import { api } from '../lib/api.ts'
-import { dayName } from '../lib/format.ts'
+import { dayName, today } from '../lib/format.ts'
 import { t } from '../lib/i18n.ts'
 import { eventLabel, posLabel } from '../lib/progress.ts'
 
+const yearsAgo = (day: string) => {
+  const n = +today().slice(0, 4) - +day.slice(0, 4)
+  return t(n === 1 ? 'Hace 1 año' : `Hace ${n} años`, n === 1 ? '1 year ago' : `${n} years ago`)
+}
 export function Home() {
   const q = useQuery<ReturnType<typeof home>>({ queryKey: ['home'], queryFn: () => api('/home') }),
     h = q.data
+  const me = useMe()
+  const steps = useFirstSteps(h?.start)
   if (q.error) return <Failed error={q.error} retry={() => q.refetch()} />
   if (!h) return <Loading />
   if (h.empty && !h.pending && !h.suggested)
@@ -32,11 +42,15 @@ export function Home() {
             <Link className="btn main-action big" href="/buscar">
               {t('Buscar algo', 'Find something')}
             </Link>
-            <Link className="btn big" href="/ajustes?ver=datos">
-              {t('Importar historial', 'Import history')}
-            </Link>
+            {!steps && (
+              <Link className="btn big" href="/ajustes?ver=datos">
+                {t('Importar historial', 'Import history')}
+              </Link>
+            )}
           </div>
         </div>
+        <FirstSteps start={h.start} />
+        <Tour id="inicio" />
       </div>
     )
   const rest = h.continue.filter(c => c.id !== h.featured[0]?.id)
@@ -58,6 +72,7 @@ export function Home() {
           </p>
         </div>
       )}
+      <FirstSteps start={h.start} />
       {h.pending > 0 && (
         <Link className="notice" href="/por-confirmar">
           <Tray size={22} aria-hidden />
@@ -118,6 +133,7 @@ export function Home() {
           ))}
         </Shelf>
       )}
+      {me?.music && <MusicShelf />}
       {!!h.upcoming.length && (
         <section className="section">
           <h2>{t('Próximos', 'Upcoming')}</h2>
@@ -133,6 +149,15 @@ export function Home() {
             ))}
           </ul>
         </section>
+      )}
+      {!!h.memories.length && (
+        <Shelf title={t('Un día como hoy', 'On this day')}>
+          {h.memories.map(x => (
+            <li key={x.id}>
+              <Tile c={x} note={yearsAgo(x.day)} />
+            </li>
+          ))}
+        </Shelf>
       )}
       {!!h.recent.length && (
         <section className="section">
@@ -155,6 +180,7 @@ export function Home() {
           </ul>
         </section>
       )}
+      <Tour id="inicio" />
     </div>
   )
 }

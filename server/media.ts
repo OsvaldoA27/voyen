@@ -1,5 +1,6 @@
 import type { DB } from './db.ts'
 import { AppError } from './errors.ts'
+import { lan } from './links/lan.ts'
 
 // Un servidor de Plex o Jellyfin tiene varios usuarios y una sola conexión con Voyen.
 // Aquí se dice de quién es cada uno. Lo que no se ha asignado va a la persona dueña de la conexión.
@@ -40,29 +41,7 @@ export function route(db: DB, owner: number, source: MediaUser['source'], data: 
  * la clave se usa una vez y no se guarda.
  */
 export async function jellyfinHistory(server: string, key: string, user: string): Promise<unknown[]> {
-  const base = server.replace(/\/+$/, '')
-  const get = async (path: string): Promise<any> => {
-    let r: Response
-    try {
-      r = await fetch(base + path, {
-        headers: { authorization: `MediaBrowser Token="${key}"`, accept: 'application/json' },
-        redirect: 'error',
-        signal: AbortSignal.timeout(30_000),
-      })
-    } catch {
-      throw new AppError(502, 'Jellyfin no responde en esa dirección')
-    }
-    if (!r.ok) {
-      await r.body?.cancel()
-      throw new AppError(
-        422,
-        r.status === 401 || r.status === 403 ? 'Jellyfin no aceptó la clave' : `Jellyfin respondió ${r.status}`,
-      )
-    }
-    return r.json().catch(() => {
-      throw new AppError(422, 'Esa dirección no es de Jellyfin')
-    })
-  }
+  const get = lan('Jellyfin', server, { authorization: `MediaBrowser Token="${key}"` })
   const users = await get('/Users')
   if (!Array.isArray(users)) throw new AppError(422, 'Esa dirección no es de Jellyfin')
   const who = users.find(u => String(u?.Name).toLowerCase() === user.trim().toLowerCase())

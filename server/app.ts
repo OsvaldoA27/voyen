@@ -11,6 +11,12 @@ import { type DB, now } from './db.ts'
 import * as auth from './auth.ts'
 import * as lib from './library.ts'
 import * as cap from './capture.ts'
+import { MAX_BULK } from './bulk.ts'
+import { bulkRoutes } from './routes/bulk.ts'
+import { linkRoutes, musicRoutes, scrobbleRoutes } from './routes/music.ts'
+import { sendFile } from './routes/files.ts'
+import { hasMusic, addListens, previewListens } from './music.ts'
+import { FIELDS } from './sheet.ts'
 import * as imp from './importers.ts'
 import * as jobs from './jobs.ts'
 import { stats } from './stats.ts'
@@ -113,6 +119,12 @@ const Settings = z
     shareHome: z.enum(['none', 'planned']),
     /** Si otro perfil puede anotar aquí lo que vieron juntos. */
     togetherLog: z.boolean(),
+    /** Guías y avisos de bienvenida que este perfil ya vio. */
+    guides: z.array(str(40)).max(100),
+    /** No enseñar el título de los episodios sin ver. */
+    hideTitles: z.boolean(),
+    /** Filtros de la biblioteca guardados con nombre. */
+    views: z.array(z.object({ name: str(40).min(1), query: str(500).min(1) })).max(20),
     /** Meta del año por tipo: cuántas obras quiero terminar. */
     goals: z
       .record(str(40), z.number().int().min(1).max(9999))
@@ -158,10 +170,14 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
     },
   })
   app.use('/api/*', (c, next) =>
-    (/^\/api\/(import|restore)/.test(c.req.path) ? big : /^\/api\/receive/.test(c.req.path) ? list : small)(c, next),
+    (/^\/api\/(import|restore)/.test(c.req.path)
+      ? big
+      : /^\/api\/(receive|listenbrainz)/.test(c.req.path)
+        ? list
+        : small)(c, next),
   )
   app.use('/api/*', async (c, next) => {
-    if (!/^\/api\/(covers|backdrops)\//.test(c.req.path)) c.header('cache-control', 'no-store')
+    if (!/^\/api\/(covers|backdrops|albums)\//.test(c.req.path)) c.header('cache-control', 'no-store')
     // Protección CSRF: con cookie, un cambio solo se acepta desde el mismo sitio.
     if (
       !['GET', 'HEAD'].includes(c.req.method) &&
@@ -177,7 +193,7 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
   })
 
   // ---------- Público ----------
-  const session = (c: Context, s: { token: string; maxAge: number }) =>
+  const session = (c: Context, s: { token: string; maxAge?: number }) =>
     setCookie(c, COOKIE, s.token, {
       httpOnly: true,
       sameSite: 'Lax',
@@ -233,9 +249,14 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
   app.post('/api/login', async c => {
     const b = await body(
       c,
-      z.object({ username: str(40), password: z.string().max(200), device: str(60).min(1).optional() }),
+      z.object({
+        username: str(40),
+        password: z.string().max(200),
+        device: str(60).min(1).optional(),
+        keep: z.boolean().default(true),
+      }),
     )
-    const s = await auth.login(db, b.username, b.password, opts.ip?.(c) ?? 'local')
+    const s = await auth.login(db, b.username, b.password, opts.ip?.(c) ?? 'local', b.keep)
     // Una app instalada no usa cookies: recibe un acceso propio, que se revoca en Ajustes.
     if (b.device) {
       const uid = auth.sessionOf(db, s.token)!.user!
@@ -289,6 +310,7 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
     return mcp(c, db, a)
   })
 
+  scrobbleRoutes(app, kit)
   pickerRoutes(app, kit)
   publicRoutes(app, kit)
 
@@ -311,6 +333,9 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
   })
   profileRoutes(app, kit)
   socialRoutes(app, kit)
+  musicRoutes(app, kit)
+  bulkRoutes(app, kit)
+  linkRoutes(app, kit)
 
   app.post('/api/logout', owner, c => {
     auth.closeSession(db, getCookie(c, COOKIE)!)
@@ -338,6 +363,7 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
         shareHome?: 'none' | 'planned'
         togetherLog?: boolean
         goals?: Record<string, number>
+        guides?: string[]
       },
       // Son direcciones con llave: un acceso externo no las necesita.
       private:
@@ -348,6 +374,8 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
               server: u.role === 'admin' ? config(db) : null,
             }
           : null,
+      /** Sin nada escuchado, la app no enseña la sección. */
+      music: hasMusic(db, U(c)),
       hasTmdb: !!ctxFor(db, U(c)).tmdbKey,
       kinds: lib.allKinds(db),
       credits: Object.values(PROVIDERS).map(p => p.credit),
@@ -435,7 +463,7 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
       kinds = isUrl ? ['video'] : kind ? [kind] : SEARCHABLE.filter(k => k !== 'video')
     const r = await searchAll(
       q,
-      kinds.filter(k => SEARCHABLE.includes(k) || k === 'comic'),
+      kinds.filter(k => SEARCHABLE.includes(k) || k === 'comic' || k === 'audiobook'),
       ctxFor(db, U(c)),
     )
     const owned = new Map(
@@ -471,23 +499,18 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
     lib.ensureEntry(db, U(c), wid, b.status)
     return c.json({ id: wid }, 201)
   })
+  const filter = (c: Context<Env>): lib.Filter => {
+    const { kind, status, q, tag, platform, favorite, sort } = c.req.query()
+    return { kind, status, q, tag, platform, favorite: favorite === '1', sort }
+  }
   app.get('/api/library', c => {
     const q = c.req.query(),
       n = (v: string | undefined, d: number, max: number) => Math.min(max, Math.max(0, Math.trunc(Number(v ?? d)) || 0))
     return c.json(
-      lib.library(db, U(c), {
-        kind: q.kind,
-        status: q.status,
-        q: q.q,
-        tag: q.tag,
-        platform: q.platform,
-        favorite: q.favorite === '1',
-        sort: q.sort,
-        limit: n(q.limit, 60, 200) || 60,
-        offset: n(q.offset, 0, 1e6),
-      }),
+      lib.library(db, U(c), { ...filter(c), limit: n(q.limit, 60, 200) || 60, offset: n(q.offset, 0, 1e6) }),
     )
   })
+  app.get('/api/library/ids', c => c.json(lib.libraryIds(db, U(c), filter(c), MAX_BULK)))
   app.get('/api/groups', c => c.json(groups(db, U(c), c.req.query('by') === 'saga' ? 'saga' : 'platform')))
   app.get('/api/facets', c =>
     c.json({
@@ -661,14 +684,7 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
   ] as const)
     app.get(`/api/${path}/:id`, async c => {
       lib.entryRow(db, U(c), id(c))
-      const f = await jobs.artFile(db, join(opts.dataDir, 'covers'), id(c), art)
-      if (!f) return c.body(null, 404)
-      const ext = f.split('.').pop()!
-      return c.body(Readable.toWeb(createReadStream(f)) as ReadableStream, 200, {
-        'content-type': `image/${ext === 'jpg' ? 'jpeg' : ext}`,
-        'content-length': String(statSync(f).size),
-        'cache-control': 'private, max-age=2592000',
-      })
+      return sendFile(c, await jobs.artFile(db, join(opts.dataDir, 'covers'), id(c), art), 'private, max-age=2592000')
     })
 
   app.patch('/api/events/:id', async c =>
@@ -749,21 +765,30 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
     format: z.enum(imp.FORMATS),
     text: z.string().min(1),
     dateOrder: z.enum(['dmy', 'mdy']).optional(),
+    map: z.partialRecord(z.enum(FIELDS), z.string().max(200)).optional(),
+    kind: z.enum(BUILTIN.map(k => k.slug)).optional(),
   })
   app.post('/api/import/preview', adult, async c => {
     const b = await body(c, Import),
       r = imp.parseImport(b.format, b.text, b)
     return c.json({
       ...imp.previewImport(db, U(c), r.rows),
+      music: r.listens?.length ? previewListens(db, U(c), r.listens) : null,
       skipped: r.skipped,
       dateOrder: r.dateOrder ?? null,
       ambiguous: !!r.ambiguous,
+      sheet: r.sheet ?? null,
     })
   })
   app.post('/api/import/run', adult, async c => {
     const b = await body(c, Import),
-      r = imp.runImport(db, U(c), imp.parseImport(b.format, b.text, b).rows)
-    return c.json({ events: r.events, duplicates: r.duplicates, works: r.works })
+      p = imp.parseImport(b.format, b.text, b)
+    return c.json(
+      db.tx(() => {
+        const { created, ...r } = imp.runImport(db, U(c), p.rows)
+        return { ...r, listens: p.listens?.length ? addListens(db, U(c), p.listens, b.format).added : 0 }
+      }),
+    )
   })
   app.post('/api/import/jellyfin', admin, async c => {
     const b = await body(

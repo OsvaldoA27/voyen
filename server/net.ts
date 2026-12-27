@@ -22,6 +22,9 @@ const GAP: Record<string, number> = {
   'kitsu.app': 300,
   'www.wikidata.org': 200,
   'upload.wikimedia.org': 400,
+  'musicbrainz.org': 1100,
+  'api.listenbrainz.org': 1000,
+  'ws.audioscrobbler.com': 250,
 }
 const nextSlot = new Map<string, number>()
 async function slot(host: string) {
@@ -47,7 +50,13 @@ export async function fetchJson(url: string, init: RequestInit = {}): Promise<an
     } catch {
       throw new AppError(502, `${host} no responde`)
     }
-    if (r.ok) return r.json()
+    if (r.ok)
+      try {
+        return await r.json()
+      } catch {
+        // Se cortó a la mitad, o mandó una página de aviso en vez de datos.
+        throw new AppError(502, `${host} respondió algo que no se entiende`)
+      }
     const r0 = r.headers.get('retry-after')
     await r.body?.cancel()
     if ((r.status === 429 || r.status === 503) && attempt < (patient.getStore() ? 4 : 1)) {

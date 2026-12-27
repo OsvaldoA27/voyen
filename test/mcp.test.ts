@@ -125,6 +125,8 @@ test('mcp: todas las consultas responden', async () => {
     ['history', {}],
     ['stats', { year: 2025 }],
     ['stats', {}],
+    ['music', {}],
+    ['music', { period: 'all', artist: 'Queen' }],
     ['groups', { by: 'platform' }],
     ['groups', { by: 'saga' }],
     ['undo_change', {}],

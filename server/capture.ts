@@ -1,7 +1,7 @@
 import { type DB, type Row, now } from './db.ts'
 import { addAlias, ensureEntry, entryRow, kindOf, logEvent, saveWork, tzOf, type LogInput } from './library.ts'
 import { AppError, notFound } from './errors.ts'
-import { localDay, norm, similarity } from './text.ts'
+import { localDay, norm, similarity, instantOf } from './text.ts'
 import { youtubeId } from './providers.ts'
 
 export type CaptureInput = LogInput & {
@@ -11,6 +11,9 @@ export type CaptureInput = LogInput & {
   coverUrl?: string | null
   year?: number | null
   externalIds?: { provider: string; externalId: string }[]
+  total?: number | null
+  /** La fuente sabe con certeza qué obra es: si no la tienes, se agrega en lugar de preguntar. */
+  sure?: boolean
 }
 export type CaptureResult = {
   status: 'logged' | 'duplicate' | 'pending' | 'ignored'
@@ -71,22 +74,22 @@ export function dedupeKeyOf(db: DB, userId: number, c: CaptureInput) {
 export function capture(db: DB, userId: number, c: CaptureInput): CaptureResult {
   if (!c.title?.trim()) throw new AppError(422, 'Falta el título')
   const kind = kindOf(db, c.kind)
-  c = { ...c, at: c.at ? new Date(c.at).toISOString() : now() }
+  c = { ...c, at: c.at ? instantOf(c.at, tzOf(db, userId)) : now() }
   c.dedupeKey = dedupeKeyOf(db, userId, c)
   return db.tx(() => {
     const n = `${kind.group}:${norm(c.title)}`
     if (db.get('select 1 from ignored where user_id=? and norm=?', userId, n)) return { status: 'ignored' }
     let ids = findExact(db, userId, c)
     // En YouTube el canal es exacto: no hay nada que preguntar.
-    if (!ids.length && kind.slug === 'channel') {
-      const x = c.externalIds?.[0],
-        id = saveWork(db, userId, {
-          kind: 'channel',
-          title: c.title,
-          provider: x?.provider,
-          externalId: x?.externalId,
-          coverUrl: c.coverUrl,
-        })
+    if (!ids.length && (kind.slug === 'channel' || c.sure)) {
+      const id = saveWork(db, userId, {
+        kind: c.kind,
+        title: c.title,
+        creator: c.creator,
+        coverUrl: c.coverUrl,
+        total: c.total,
+        also: c.externalIds,
+      })
       ensureEntry(db, userId, id, 'active')
       ids = [id]
     }

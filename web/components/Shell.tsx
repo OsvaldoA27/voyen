@@ -9,15 +9,23 @@ import {
   GearSix,
   House,
   MagnifyingGlass,
+  MusicNotes,
+  SignOut,
+  Signpost,
   Tray,
+  UserCircle,
+  UsersThree,
 } from '@phosphor-icons/react'
 import { Avatar } from './Avatar.tsx'
 import { Brand } from './Brand.tsx'
+import { Menu } from './Menu.tsx'
 import { Failed } from './states.tsx'
 import { api } from '../lib/api.ts'
+import { openGuide, useGuides } from '../lib/guides.ts'
+import { useAct } from '../lib/hooks.ts'
 import { t } from '../lib/i18n.ts'
 import { useAccount, useSession } from '../lib/session.ts'
-import { switchProfile } from '../lib/profile.ts'
+import { signOut, switchProfile } from '../lib/profile.ts'
 import { type Me } from '../lib/types.ts'
 import { Diary } from '../pages/diary.tsx'
 import { Home } from '../pages/home.tsx'
@@ -30,6 +38,7 @@ const Numbers = lazy(() => import('../pages/numbers.tsx')),
   Settings = lazy(() => import('../pages/settings.tsx')),
   Tonight = lazy(() => import('../pages/tonight.tsx')),
   ListPage = lazy(() => import('../pages/list.tsx')),
+  Music = lazy(() => import('../pages/music.tsx')),
   Receive = lazy(() => import('../pages/receive.tsx'))
 
 export function Shell() {
@@ -55,6 +64,7 @@ export function Shell() {
   const link = ([h, l, I]: readonly [string, string, typeof House]) => (
     <Link
       key={h}
+      data-guide={h}
       href={h}
       aria-current={
         (h === '/' ? path === '/' : path.startsWith(h) || (h === '/biblioteca' && /^\/(lista|obra)\//.test(path)))
@@ -76,11 +86,12 @@ export function Shell() {
           </Link>
           <nav className="nav" aria-label={t('Principal', 'Main')}>
             {nav.map(link)}
+            {me.data.music && link(['/musica', t('Música', 'Music'), MusicNotes])}
             {link(['/hoy', family ? t('Qué vemos hoy', 'Tonight') : t('Qué ver hoy', 'Tonight'), DiceFive])}
             {link(['/por-confirmar', t('Por confirmar', 'To confirm'), Tray])}
           </nav>
           <nav className="nav" style={{ marginTop: 'auto' }} aria-label={t('Cuenta', 'Account')}>
-            {family && <Whoami me={me.data} />}
+            <Account me={me.data} />
             {link(['/ajustes', t('Ajustes', 'Settings'), GearSix])}
           </nav>
         </aside>
@@ -92,6 +103,7 @@ export function Shell() {
             <div className="row">
               <Link
                 href="/por-confirmar"
+                data-guide="/por-confirmar"
                 className="btn quiet icon"
                 aria-label={t(`Por confirmar: ${pend}`, `To confirm: ${pend}`)}
               >
@@ -101,7 +113,7 @@ export function Shell() {
               <Link href="/ajustes" className="btn quiet icon" aria-label={t('Ajustes', 'Settings')}>
                 <GearSix size={22} />
               </Link>
-              {family && <Whoami me={me.data} small />}
+              <Account me={me.data} small />
             </div>
           </header>
           <main className="main" key={path}>
@@ -117,6 +129,9 @@ export function Shell() {
                 </Route>
                 <Route path="/recibir">
                   <Receive />
+                </Route>
+                <Route path="/musica">
+                  <Music />
                 </Route>
                 <Route path="/diario" component={Diary} />
                 <Route path="/numeros">
@@ -145,26 +160,49 @@ export function Shell() {
     </>
   )
 }
-/** De quién es lo que ves. En un equipo de la casa sirve para cambiar; en uno propio lleva a tu perfil. */
-function Whoami({ me, small }: { me: Me; small?: boolean }) {
+/** De quién es lo que ves, y la salida. En un equipo de la casa también cambia de perfil. */
+function Account({ me, small }: { me: Me; small?: boolean }) {
   const home = useSession().data?.home,
-    label = home
-      ? t(`${me.name}, cambiar de perfil`, `${me.name}, switch profile`)
-      : t(`Perfil de ${me.name}`, `Profile of ${me.name}`),
-    inside = (
-      <>
-        <Avatar name={me.name} color={me.color} />
-        {!small && <span className="clip">{me.name}</span>}
-      </>
-    ),
-    p = { className: small ? 'btn quiet icon' : 'whoami', 'aria-label': label, title: label }
-  return home ? (
-    <button {...p} onClick={() => switchProfile()}>
-      {inside}
-    </button>
-  ) : (
-    <Link {...p} href="/ajustes?ver=perfil">
-      {inside}
-    </Link>
+    { here } = useGuides(),
+    [, go] = useLocation(),
+    [busy, act] = useAct()
+  return (
+    <Menu
+      up={!small}
+      guide="cuenta"
+      label={t(`Cuenta de ${me.name}`, `${me.name}'s account`)}
+      className={small ? 'btn quiet icon' : 'whoami'}
+      face={
+        <>
+          <Avatar name={me.name} color={me.color} />
+          {!small && <span className="clip">{me.name}</span>}
+        </>
+      }
+    >
+      {home && (
+        <button className="btn quiet" disabled={busy} onClick={() => act(switchProfile)}>
+          <UsersThree size={20} aria-hidden />
+          {t('Cambiar de perfil', 'Switch profile')}
+        </button>
+      )}
+      <Link className="btn quiet" href="/ajustes?ver=perfil">
+        <UserCircle size={20} aria-hidden />
+        {t('Mi perfil', 'My profile')}
+      </Link>
+      <button
+        className="btn quiet"
+        onClick={() => {
+          if (!here) go('/')
+          openGuide(here ?? 'inicio')
+        }}
+      >
+        <Signpost size={20} aria-hidden />
+        {t('Ver la guía', 'Show the guide')}
+      </button>
+      <button className="btn quiet" disabled={busy} onClick={() => act(signOut)}>
+        <SignOut size={20} aria-hidden />
+        {t('Cerrar sesión', 'Sign out')}
+      </button>
+    </Menu>
   )
 }

@@ -8,15 +8,17 @@ Voyen se instala en tu equipo, guarda todo en un solo archivo y no envía tu his
 
 ## Qué hace
 
-- **Un solo lugar** para películas, series, anime, manga, cómics, libros, novelas, canales, videos, podcasts y juegos. También puedes crear tus propios tipos.
+- **Un solo lugar** para películas, series, anime, manga, cómics, libros, novelas, audiolibros, canales, videos, podcasts, juegos y música. También puedes crear tus propios tipos.
 - **Un toque para avanzar.** Cada obra sabe qué sigue, y deshacer siempre está a la mano.
 - **Temporadas, repeticiones y sagas.** Volver a ver algo abre una vuelta nueva sin borrar la anterior. Las secuelas se enlazan solas.
 - **Abrir donde la ves.** Te lleva a la página donde ibas, a la obra en tu servicio o a su buscador.
-- **Se anota casi solo** con la extensión del navegador, Plex y Jellyfin.
+- **Se anota casi solo** con la extensión del navegador, Plex, Jellyfin, Audiobookshelf y Komga.
+- **Tu música,** desde ListenBrainz, Last.fm o cualquier app que envíe a ListenBrainz: artistas, discos, canciones y tiempo.
 - **Para toda la casa.** Un perfil por persona, con PIN, y "¿Qué vemos hoy?" para elegir lo que todos quieren ver.
 - **Listas y enlaces.** Comparte una obra, una lista o tu año. Quien usa Voyen lo agrega al suyo.
-- **Importa** de Netflix, YouTube, Trakt, Letterboxd, Goodreads, MyAnimeList y Jellyfin, con vista previa.
-- **Números:** tiempo por día, tipo, plataforma y compañía, y costo por hora de cada suscripción.
+- **Importa** de Netflix, YouTube, Spotify, Trakt, Letterboxd, Goodreads, MyAnimeList, ListenBrainz y Jellyfin, o cualquier hoja CSV, con vista previa.
+- **Ordena mucho a la vez:** cambia varias obras en un paso, con deshacer, y guarda tus filtros como vistas.
+- **Números:** tiempo por día, tipo, plataforma y compañía, comparación con el año anterior, y costo por hora de cada suscripción.
 - **Estrenos** en tu calendario o por ntfy, Discord y Gotify.
 - **Asistente de IA** opcional por MCP, con permisos y cambios reversibles.
 - Español e inglés, claro y oscuro, instalable en el teléfono.
@@ -66,9 +68,9 @@ Para usarlo fuera de casa o instalarlo en el teléfono necesitas HTTPS: ver [Mó
 
 ## Extensión del navegador
 
-1. En Voyen, abre Ajustes, Conexiones, crea un acceso y copia el código.
-2. En Chrome abre `chrome://extensions`, activa el modo de desarrollador y carga la carpeta `extension/`.
-3. Abre la extensión, pega la dirección de tu Voyen y el código, y autoriza los sitios que quieras.
+1. En Voyen, abre Ajustes, Conexiones y descarga la extensión. Descomprime el archivo.
+2. En Chrome, Edge o Brave abre `chrome://extensions`, activa el modo de desarrollador, pulsa "Cargar descomprimida" y elige la carpeta.
+3. Crea un acceso en esa misma página. Abre la extensión, pega la dirección de tu Voyen y el acceso, y autoriza los sitios que quieras.
 
 ## Asistente de IA
 
@@ -95,6 +97,10 @@ Node ejecuta TypeScript directamente. Sin PostgreSQL, Redis ni servicios aparte.
 ## Documentos
 
 [Análisis](docs/01-analisis.md) · [Producto y plan](docs/02-producto-y-plan.md) · [Arquitectura](docs/03-arquitectura.md) · [Marca y diseño](docs/04-marca-y-diseno.md) · [Validación](docs/05-validacion.md) · [Móvil y nube](docs/06-movil-y-nube.md) · [Compartir](docs/07-compartir.md) · [Perfiles](docs/08-perfiles.md) · [Decisiones](docs/09-decisiones.md) · [Comparación](docs/10-comparacion.md) · [API y MCP](docs/API.md) · [Cambios](CHANGELOG.md)
+
+## Contribuir
+
+Lee [CONTRIBUTING.md](CONTRIBUTING.md). Las fallas de seguridad se reportan [en privado](SECURITY.md).
 
 ## Licencia
 
