@@ -1,0 +1,219 @@
+import { useEffect, type ReactNode } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { SiteFooter } from '../components/SiteFooter.tsx'
+import { SiteHeader } from '../components/SiteHeader.tsx'
+import { api } from '../lib/api.ts'
+import { dateOf } from '../lib/format.ts'
+import { t } from '../lib/i18n.ts'
+import { usePrefs } from '../lib/prefs.ts'
+
+const UPDATED = '2026-12-26'
+type Block = [title: string, ...paragraphs: ReactNode[]]
+const A = ({ href, children }: { href: string; children: ReactNode }) => (
+  <a className="link" href={href} target="_blank" rel="noreferrer">
+    {children}
+  </a>
+)
+
+const privacy = (): Block[] => [
+  [
+    t('Quién es responsable', 'Who is responsible'),
+    t(
+      'Voyen es un programa que cada persona instala en su propio equipo. Quien opera esta instalación decide sobre los datos que hay en ella. El proyecto Voyen no los recibe ni puede verlos.',
+      'Voyen is software that each person installs on their own machine. Whoever runs this installation is in charge of the data in it. The Voyen project does not receive it and cannot see it.',
+    ),
+  ],
+  [
+    t('Qué se guarda', 'What is stored'),
+    t(
+      'Tu usuario, tu contraseña cifrada de forma irreversible, tus ajustes y lo que registras: obras, fechas, avance, calificaciones, notas, plataforma, dispositivo y compañía. También copias de las portadas.',
+      'Your username, an irreversible hash of your password, your settings and what you log: titles, dates, progress, ratings, notes, platform, device and company. Also copies of the covers.',
+    ),
+    t(
+      'Todo queda en la carpeta de datos de esta instalación, junto con siete respaldos diarios.',
+      'Everything stays in the data folder of this installation, with seven daily backups.',
+    ),
+  ],
+  [
+    t('Cookies y almacenamiento del navegador', 'Cookies and browser storage'),
+    t(
+      'Hay una sola cookie, voyen_session, necesaria para mantener tu sesión. El navegador guarda además tu tema, tu idioma y una copia de tu biblioteca para consultarla sin conexión, que se borra al cerrar sesión.',
+      'There is a single cookie, voyen_session, needed to keep you signed in. The browser also keeps your theme, your language and a copy of your library for offline use, which is deleted when you sign out.',
+    ),
+    t('No hay publicidad, analítica ni rastreadores.', 'There are no ads, analytics or trackers.'),
+  ],
+  [
+    t('Qué sale de tu equipo', 'What leaves your machine'),
+    t(
+      'Cuando buscas o actualizas una obra, Voyen envía el texto buscado o el identificador de la obra a las fuentes de la página de créditos. No envía tu usuario ni tu historial.',
+      'When you search or refresh a title, Voyen sends the search text or the title identifier to the sources on the credits page. It does not send your username or your history.',
+    ),
+    t(
+      'En los resultados de búsqueda, tu navegador carga las portadas directamente desde esas fuentes, que ven tu dirección IP. Las portadas de tu biblioteca se sirven desde tu instalación.',
+      'In search results, your browser loads covers directly from those sources, which can see your IP address. Covers in your library are served from your installation.',
+    ),
+  ],
+  [
+    t('La extensión', 'The extension'),
+    t(
+      'Lee el título, el avance y la dirección de la página solo en los sitios que autorizas, y los envía solo a tu Voyen. Puedes retirar el permiso en cualquier momento.',
+      'It reads the title, progress and address of the page only on sites you allow, and sends them only to your Voyen. You can withdraw permission at any time.',
+    ),
+  ],
+  [
+    t('Tus opciones', 'Your options'),
+    t(
+      'En Ajustes puedes descargar todo, corregirlo y revocar accesos. Para borrarlo por completo, elimina la carpeta de datos y sus respaldos.',
+      'In Settings you can download everything, correct it and revoke access. To erase it completely, delete the data folder and its backups.',
+    ),
+  ],
+]
+const terms = (): Block[] => [
+  [
+    t('Qué es Voyen', 'What Voyen is'),
+    t(
+      'Un registro personal de entretenimiento. No aloja, transmite ni descarga películas, libros, música ni ningún otro contenido.',
+      'A personal entertainment log. It does not host, stream or download movies, books, music or any other content.',
+    ),
+  ],
+  [
+    t('Tu cuenta', 'Your account'),
+    t(
+      'Cuida tu contraseña y los accesos que crees. Quien tenga un acceso puede consultar y registrar en tu nombre hasta que lo revoques.',
+      'Keep your password and the access tokens you create safe. Anyone with a token can read and log on your behalf until you revoke it.',
+    ),
+  ],
+  [
+    t('Tu contenido', 'Your content'),
+    t(
+      'Lo que registras es tuyo. Voyen no adquiere ningún derecho sobre ello.',
+      'What you log is yours. Voyen acquires no rights over it.',
+    ),
+  ],
+  [
+    t('Fuentes externas', 'External sources'),
+    t(
+      'Los datos de las obras vienen de terceros, con sus propias condiciones, y pueden tener errores o dejar de estar disponibles. Algunas fuentes solo permiten uso no comercial.',
+      'Title data comes from third parties with their own terms, and it may contain errors or stop being available. Some sources only allow non-commercial use.',
+    ),
+  ],
+  [
+    t('Uso correcto', 'Fair use'),
+    t(
+      'Respeta la ley y las condiciones de los sitios donde uses la extensión. No uses Voyen para saturar las fuentes externas.',
+      'Follow the law and the terms of the sites where you use the extension. Do not use Voyen to overload external sources.',
+    ),
+  ],
+  [
+    t('Garantía y responsabilidad', 'Warranty and liability'),
+    t(
+      'Voyen se ofrece tal como está, sin garantías. En la medida que permita la ley, sus autores no responden por pérdida de datos ni por daños derivados de su uso. Conserva tus propios respaldos.',
+      'Voyen is provided as is, without warranties. To the extent allowed by law, its authors are not liable for data loss or damages arising from its use. Keep your own backups.',
+    ),
+  ],
+  [
+    t('Licencia', 'License'),
+    t(
+      'Voyen es un proyecto personal en desarrollo. La licencia del código se anunciará cuando se publique.',
+      'Voyen is a personal project under development. The code license will be announced when it is published.',
+    ),
+  ],
+]
+const COMMONS: [string, string][] = [
+  ['Das Cabinet des Dr. Caligari, 1920', 'Das Cabinet des Dr. Caligari.JPG'],
+  ['The Thief of Bagdad, 1924', 'The Thief of Bagdad (1924) - film poster.jpg'],
+  ['The Phantom of the Opera, 1925', 'Phantom of the opera 1925 poster.jpg'],
+  ['The Lost World, 1925', 'The Lost World (1925) - film poster.jpg'],
+  ['Sherlock Jr., 1924', 'Sherlock jr poster.jpg'],
+  ['The Kid, 1921', 'The Kid (1921) poster.jpg'],
+  ['Dracula, 1897', 'Dracula-First-Edition-1897.jpg'],
+  ['The Wonderful Wizard of Oz, 1900', 'The Wonderful Wizard of Oz, 006.png'],
+  ['Les Vampires, 1916', 'Les Vampires - Les yeux qui fascinent.jpg'],
+  ['El ingenioso hidalgo don Quijote de la Mancha, 1605', 'Title page first edition Don Quijote.jpg'],
+  ['Hokusai Manga', 'Hokusai Manga 02.jpg'],
+  ['Little Nemo in Slumberland, 1905', 'Little Nemo in Slumberland (1905-10-22).jpeg'],
+  ['Treasure Island, 1911', "Treasure Island-Scribner's-1911.jpg"],
+  ['The Chess Players, 1876', 'The Chess Players MET DT1506.jpg'],
+]
+const credits = (sources: { text: string; url: string }[]): Block[] => [
+  [
+    t('Datos de las obras', 'Title data'),
+    <ul key="s">
+      {sources.map(s => (
+        <li key={s.url}>
+          <A href={s.url}>{s.text}</A>
+        </li>
+      ))}
+    </ul>,
+  ],
+  [
+    t('Imágenes de la portada', 'Home page images'),
+    t(
+      'Obras en dominio público o CC0, tomadas de Wikimedia Commons. El dominio público puede variar según el país.',
+      'Works in the public domain or CC0, from Wikimedia Commons. Public domain status may vary by country.',
+    ),
+    <ul key="i" className="two-cols">
+      {COMMONS.map(([name, file]) => (
+        <li key={file}>
+          <A href={`https://commons.wikimedia.org/wiki/File:${encodeURIComponent(file)}`}>{name}</A>
+        </li>
+      ))}
+    </ul>,
+  ],
+  [
+    t('Tipografía e íconos', 'Type and icons'),
+    <p key="t">
+      <A href="https://github.com/ateliertriay/bricolage">Bricolage Grotesque</A> {t('y', 'and')}{' '}
+      <A href="https://github.com/erikdkennedy/figtree">Figtree</A>, SIL Open Font License 1.1.{' '}
+      <A href="https://phosphoricons.com">Phosphor Icons</A>, MIT.
+    </p>,
+  ],
+  [
+    t('Software', 'Software'),
+    t(
+      'Hecho con React, Hono, TanStack Query, wouter y Zod, todos con licencia libre.',
+      'Built with React, Hono, TanStack Query, wouter and Zod, all under open licenses.',
+    ),
+  ],
+]
+
+export default function Legal({ path, signedIn, setup }: { path: string; signedIn: boolean; setup: boolean }) {
+  usePrefs()
+  const sources = useQuery<{ text: string; url: string }[]>({
+    queryKey: ['credits'],
+    queryFn: () => api('/credits'),
+    enabled: path === '/creditos',
+    staleTime: Infinity,
+  })
+  const [title, blocks] =
+    path === '/privacidad'
+      ? [t('Privacidad', 'Privacy'), privacy()]
+      : path === '/terminos'
+        ? [t('Términos de uso', 'Terms of use'), terms()]
+        : [t('Créditos y licencias', 'Credits and licenses'), credits(sources.data ?? [])]
+  useEffect(() => {
+    document.title = `${title} · Voyen`
+    scrollTo(0, 0)
+    return () => {
+      document.title = 'Voyen'
+    }
+  }, [title])
+  return (
+    <div className="landing">
+      <SiteHeader signedIn={signedIn} setup={setup} />
+      <main className="legal">
+        <h1>{title}</h1>
+        <p className="muted">
+          {t('Última actualización:', 'Last updated:')} {dateOf(UPDATED)}
+        </p>
+        {blocks.map(([heading, ...body]) => (
+          <section key={heading}>
+            <h2>{heading}</h2>
+            {body.map((b, i) => (typeof b === 'string' ? <p key={i}>{b}</p> : b))}
+          </section>
+        ))}
+      </main>
+      <SiteFooter signedIn={signedIn} setup={setup} />
+    </div>
+  )
+}

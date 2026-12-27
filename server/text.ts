@@ -1,0 +1,57 @@
+// Normaliza un título para compararlo: sin acentos, signos ni artículo inicial.
+export function norm(s: string) {
+  const base = s
+    .normalize('NFKD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/&/g, ' and ')
+    .replace(/['’`´]/g, '')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim()
+  return base.replace(/^(the|a|an|el|la|los|las) (?=.)/, '') || base || s.trim().toLowerCase()
+}
+
+const grams = (s: string) => {
+  const p = `  ${s} `,
+    g = new Set<string>()
+  for (let i = 0; i < p.length - 2; i++) g.add(p.slice(i, i + 3))
+  return g
+}
+// Parecido de 0 a 1 por trigramas (coeficiente de Dice).
+export function similarity(a: string, b: string) {
+  const x = grams(a),
+    y = grams(b)
+  let n = 0
+  for (const g of x) if (y.has(g)) n++
+  return (2 * n) / (x.size + y.size)
+}
+
+// Día local (AAAA-MM-DD) de un instante en la zona del usuario.
+export function localDay(iso: string, tz: string) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(
+    new Date(iso),
+  )
+}
+export const validTz = (tz: string) => {
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: tz })
+    return true
+  } catch {
+    return false
+  }
+}
+
+export const stripHtml = (s?: string | null) =>
+  s
+    ? s
+        .replace(/<br\s*\/?>|<\/p>/gi, '\n')
+        .replace(/<[^>]*>/g, '')
+        .replace(/&(?:#(\d+)|#x([0-9a-f]+)|(amp|lt|gt|quot|apos|nbsp));/gi, (_, d, h, n) =>
+          n
+            ? ({ amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' } as Record<string, string>)[
+                n.toLowerCase()
+              ]
+            : String.fromCodePoint(Math.min(0x10ffff, d ? +d : parseInt(h, 16))),
+        )
+        .trim()
+    : null

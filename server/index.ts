@@ -1,0 +1,54 @@
+import { serve } from '@hono/node-server'
+import { serveStatic } from '@hono/node-server/serve-static'
+import { getConnInfo } from '@hono/node-server/conninfo'
+import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { openDb } from './db.ts'
+import { createApp } from './app.ts'
+import { backup, refreshStale } from './jobs.ts'
+
+// Los datos son personales: solo los lee quien ejecuta Voyen.
+process.umask(0o077)
+const dataDir = process.env.DATA_DIR ?? 'data',
+  port = Number(process.env.PORT ?? 4747)
+const db = openDb(join(dataDir, 'voyen.db'))
+const app = createApp(db, {
+  dataDir,
+  ip: c =>
+    (process.env.TRUST_PROXY === '1' && c.req.header('x-forwarded-for')?.split(',').at(-1)?.trim()) ||
+    getConnInfo(c).remote.address ||
+    'local',
+})
+
+if (existsSync('dist/index.html')) {
+  app.use('/assets/*', async (c, next) => {
+    await next()
+    if (c.res.ok) c.header('cache-control', 'public, max-age=31536000, immutable')
+  })
+  app.use(serveStatic({ root: 'dist' }))
+  app.get('*', c =>
+    c.html(readFileSync('dist/index.html', 'utf8').replace('"/og.jpg"', `"${new URL(c.req.url).origin}/og.jpg"`)),
+  )
+}
+const server = serve({ fetch: app.fetch, port, hostname: process.env.HOST ?? '127.0.0.1' }, i =>
+  console.log(`Voyen en http://localhost:${i.port}`),
+)
+
+const tick = async () => {
+  try {
+    backup(db, join(dataDir, 'backups'))
+    await refreshStale(db)
+  } catch (e) {
+    console.error('Tarea diaria:', e)
+  }
+}
+if (process.env.NO_JOBS !== '1') {
+  setTimeout(tick, 60_000).unref()
+  setInterval(tick, 6 * 3600e3).unref()
+}
+for (const s of ['SIGINT', 'SIGTERM'] as const)
+  process.on(s, () => {
+    server.close()
+    db.close()
+    process.exit(0)
+  })

@@ -1,0 +1,157 @@
+import { existsSync, mkdirSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { type DB, now } from './db.ts'
+import { resolveLabels, saveWork, settle, type Details } from './library.ts'
+import { type Ctx, PROVIDERS, ctxFor, providerFor } from './providers.ts'
+import { AppError } from './errors.ts'
+import { patient, safeGet } from './net.ts'
+import { norm } from './text.ts'
+
+export const fetchDetails = async (provider: string, id: string, kind: string, c: Ctx): Promise<Details> => {
+  const p = Object.hasOwn(PROVIDERS, provider) ? PROVIDERS[provider] : null
+  if (!p || !p.kinds.includes(kind)) throw new AppError(422, 'Fuente no válida para este tipo')
+  return p.details(id, kind, c)
+}
+
+/** Aplica datos de una fuente a una ficha y recalcula a quienes la tienen. */
+export function applyDetails(db: DB, workId: number, d: Details) {
+  db.tx(() => {
+    saveWork(db, d, workId)
+    resolveLabels(db, workId)
+    for (const e of db.all("select user_id from entries where work_id=? and status in ('active','done')", workId))
+      settle(db, e.user_id, workId, false)
+  })
+}
+export async function refreshWork(db: DB, workId: number, c: Ctx) {
+  const w = db.get('select kind from works where id=?', workId)
+  const src = db
+    .all('select provider,external_id from external_ids where work_id=?', workId)
+    .filter(x => Object.hasOwn(PROVIDERS, x.provider) && (x.provider !== 'tmdb' || c.tmdbKey))
+  // Si hay clave de TMDB se prefiere; si no, la primera fuente propia.
+  const x = src.find(s => s.provider === 'tmdb') ?? src[0]
+  if (!w || !x) return false
+  applyDetails(db, workId, await fetchDetails(x.provider, x.external_id, w.kind, c))
+  return true
+}
+
+/** Renueva lo que sigue en emisión (cada 3 días) y los datos de TMDB antes de los 6 meses que permite su licencia. */
+export const refreshStale = (db: DB, limit = 20) =>
+  patient.run(true, async () => {
+    const ago = (d: number) => new Date(Date.now() - d * 864e5).toISOString()
+    const rows = db.all(
+      `select w.id, min(e.user_id) uid from works w join entries e on e.work_id=w.id where w.refreshed_at is not null and (
+    (w.refreshed_at<? and w.ended is not 1 and w.kind in ('tv','anime','manga','novel','podcast') and e.status in ('active','planned')) or
+    (w.refreshed_at<? and exists(select 1 from external_ids x where x.work_id=w.id and x.provider='tmdb')))
+    group by w.id order by w.refreshed_at limit ?`,
+      ago(3),
+      ago(150),
+      limit,
+    )
+    for (const r of rows)
+      await refreshWork(db, r.id, ctxFor(db, r.uid)).catch(() =>
+        db.run('update works set refreshed_at=? where id=?', new Date(Date.now() - 2 * 864e5).toISOString(), r.id),
+      )
+    return rows.length
+  })
+
+// ---------- Completar fichas importadas ----------
+
+export type Job = { running: boolean; done: number; total: number; matched: number }
+const jobs = new Map<number, Job>()
+export const jobOf = (userId: number) => jobs.get(userId) ?? null
+const LINKABLE = "('movie','tv','anime','manga','novel','book','game')"
+export const unlinked = (db: DB, userId: number) =>
+  db.all(
+    `select w.id,w.title,w.kind,w.year from works w join entries e on e.work_id=w.id where e.user_id=? and w.refreshed_at is null and w.kind in ${LINKABLE} order by e.updated_at desc`,
+    userId,
+  )
+
+/** Busca cada ficha sin fuente y solo la enlaza si hay una única coincidencia exacta. */
+export const linkAll = (db: DB, userId: number) =>
+  patient.run(true, async () => {
+    if (jobs.get(userId)?.running) return
+    const list = unlinked(db, userId),
+      job: Job = { running: true, done: 0, total: list.length, matched: 0 },
+      c = ctxFor(db, userId)
+    jobs.set(userId, job)
+    try {
+      for (const w of list) {
+        try {
+          const p = providerFor(w.kind, c)[0],
+            n = norm(w.title)
+          const hits = (await PROVIDERS[p].search(w.title, w.kind, c)).filter(
+            x =>
+              (norm(x.title) === n || (x.subtitle && norm(x.subtitle) === n)) &&
+              (!w.year || !x.year || Math.abs(w.year - x.year) <= 1),
+          )
+          const exact = w.year ? hits.filter(h => h.year === w.year) : hits,
+            hit = exact.length === 1 ? exact[0] : hits.length === 1 ? hits[0] : null
+          if (
+            hit &&
+            !db.get('select 1 from external_ids where provider=? and external_id=?', hit.provider, hit.externalId)
+          ) {
+            const d = await fetchDetails(p, hit.externalId, w.kind, c)
+            if (db.get('select 1 from works where id=? and refreshed_at is null', w.id)) {
+              applyDetails(db, w.id, d)
+              job.matched++
+            }
+          }
+        } catch {
+          /* una ficha que falla no detiene al resto */
+        }
+        job.done++
+      }
+    } finally {
+      job.running = false
+    }
+  })
+
+// ---------- Portadas ----------
+
+const EXT: Record<string, string> = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+  'image/gif': 'gif',
+  'image/avif': 'avif',
+}
+const inflight = new Map<string, Promise<string | null>>()
+/** Copia local de la portada o de la imagen ancha de una obra. Se descarga la primera vez que se pide. */
+export function artFile(db: DB, dir: string, workId: number, art: 'cover' | 'backdrop'): Promise<string | null> {
+  const w = db.get(`select ${art}_url url,${art}_file file from works where id=?`, workId)
+  if (w?.file && existsSync(join(dir, w.file))) return Promise.resolve(join(dir, w.file))
+  if (!w?.url) return Promise.resolve(null)
+  const key = `${art}:${workId}`,
+    cur = inflight.get(key)
+  if (cur) return cur
+  const p = patient
+    .run(true, () => safeGet(w.url, { maxBytes: 8e6, accept: /^image\/(jpeg|png|webp|gif|avif)$/ }))
+    .then(({ body, type }) => {
+      mkdirSync(dir, { recursive: true })
+      const f = `${workId}${art === 'cover' ? '' : '-ancha'}.${EXT[type]}`
+      writeFileSync(join(dir, f), body)
+      db.run(`update works set ${art}_file=? where id=?`, f, workId)
+      return join(dir, f)
+    })
+    .catch(() => null)
+    .finally(() => inflight.delete(key))
+  inflight.set(key, p)
+  return p
+}
+
+// ---------- Respaldo ----------
+
+export function backup(db: DB, dir: string, keep = 7) {
+  mkdirSync(dir, { recursive: true })
+  const file = join(dir, `voyen-${now().slice(0, 10)}.db`)
+  // Primero se completa la copia nueva; la anterior del día solo se reemplaza al final.
+  rmSync(`${file}.tmp`, { force: true })
+  db.run('vacuum into ?', `${file}.tmp`)
+  renameSync(`${file}.tmp`, file)
+  for (const f of readdirSync(dir)
+    .filter(f => /^voyen-\d{4}-\d\d-\d\d\.db$/.test(f))
+    .sort()
+    .slice(0, -keep))
+    rmSync(join(dir, f))
+  return file
+}

@@ -1,0 +1,114 @@
+import { DatabaseSync, type SQLInputValue } from 'node:sqlite'
+import { mkdirSync } from 'node:fs'
+import { dirname } from 'node:path'
+
+// Cada elemento es una migración; nunca se edita una ya publicada, se agrega otra.
+const MIGRATIONS = [
+  `
+create table users (
+  id integer primary key, username text not null unique collate nocase, password_hash text not null,
+  settings text not null default '{}', created_at text not null
+);
+create table sessions (token_hash text primary key, user_id integer not null references users on delete cascade, expires_at text not null);
+create table tokens (
+  id integer primary key, user_id integer not null references users on delete cascade, name text not null,
+  token_hash text not null unique, created_at text not null, last_used_at text
+);
+create table kinds (
+  slug text primary key, label text not null, plural text not null, unit text not null, mode text not null, minutes real not null
+);
+create table works (
+  id integer primary key, kind text not null, title text not null, original_title text, year integer, creator text,
+  cover_url text, cover_file text, summary text, runtime real, total real, ended integer, genres text not null default '[]',
+  links text not null default '[]', watch text not null default '[]', refreshed_at text, created_at text not null
+);
+create table external_ids (
+  provider text not null, external_id text not null, work_id integer not null references works on delete cascade,
+  primary key (provider, external_id)
+);
+create index external_ids_work on external_ids(work_id);
+create table aliases (
+  work_id integer not null references works on delete cascade, grp text not null, norm text not null,
+  learned integer not null default 0, primary key (work_id, norm)
+);
+create index aliases_norm on aliases(norm, grp);
+create table units (
+  work_id integer not null references works on delete cascade, season integer not null, number real not null,
+  title text, runtime real, air_date text, primary key (work_id, season, number)
+);
+create index units_air on units(air_date);
+create table entries (
+  user_id integer not null references users on delete cascade, work_id integer not null references works on delete cascade,
+  status text not null, rating real, favorite integer not null default 0, notes text not null default '',
+  tags text not null default '[]', resume_url text, drop_reason text, run integer not null default 1,
+  created_at text not null, updated_at text not null, primary key (user_id, work_id)
+);
+create table events (
+  id integer primary key, user_id integer not null, work_id integer not null, run integer not null default 1,
+  season integer, number_from real, number real, label text, minutes real not null default 0, estimated integer not null default 1,
+  at text, day text, platform text, device text, companions text, note text, url text,
+  source text not null default 'manual', dedupe_key text, created_at text not null,
+  foreign key (user_id, work_id) references entries(user_id, work_id) on delete cascade
+);
+create unique index events_dedupe on events(user_id, dedupe_key) where dedupe_key is not null;
+create index events_work on events(user_id, work_id, run);
+create index events_day on events(user_id, day);
+create table captures (
+  id integer primary key, user_id integer not null references users on delete cascade, kind text not null, title text not null,
+  norm text not null, payload text not null, at text, dedupe_key text not null, created_at text not null,
+  unique (user_id, dedupe_key)
+);
+create table ignored (user_id integer not null references users on delete cascade, norm text not null, primary key (user_id, norm));
+create table subscriptions (
+  id integer primary key, user_id integer not null references users on delete cascade, platform text not null,
+  price real not null, currency text not null default 'MXN'
+);
+`,
+  `
+alter table works add column backdrop_url text;
+alter table works add column backdrop_file text;
+create index events_stats on events(user_id, day, platform, device, companions, minutes, estimated, work_id, number, number_from);
+`,
+]
+
+export type DB = ReturnType<typeof openDb>
+export type Row = Record<string, any>
+
+export function openDb(file: string) {
+  if (file !== ':memory:') mkdirSync(dirname(file), { recursive: true })
+  const raw = new DatabaseSync(file)
+  raw.exec('pragma journal_mode=wal; pragma foreign_keys=on; pragma busy_timeout=5000; pragma synchronous=normal')
+  const { user_version: v } = raw.prepare('pragma user_version').get() as { user_version: number }
+  if (v > MIGRATIONS.length) throw new Error(`La base de datos es de una versión más nueva (${v}). Actualiza Voyen.`)
+  let depth = 0
+  const db = {
+    raw,
+    get: (sql: string, ...p: SQLInputValue[]) => raw.prepare(sql).get(...p) as Row | undefined,
+    all: (sql: string, ...p: SQLInputValue[]) => raw.prepare(sql).all(...p) as Row[],
+    run: (sql: string, ...p: SQLInputValue[]) => raw.prepare(sql).run(...p),
+    // Anidable: solo la transacción externa confirma. `fn` debe ser síncrona.
+    tx<T>(fn: () => T): T {
+      if (depth) return fn()
+      raw.exec('begin immediate')
+      depth++
+      try {
+        const r = fn()
+        raw.exec('commit')
+        return r
+      } catch (e) {
+        raw.exec('rollback')
+        throw e
+      } finally {
+        depth--
+      }
+    },
+    close: () => raw.close(),
+  }
+  for (let i = v; i < MIGRATIONS.length; i++)
+    db.tx(() => {
+      raw.exec(MIGRATIONS[i])
+      raw.exec(`pragma user_version=${i + 1}`)
+    })
+  return db
+}
+export const now = () => new Date().toISOString()

@@ -1,0 +1,42 @@
+// Carteles y libros de dominio público. El listón marca hasta dónde vas en cada uno.
+const COLUMNS: [name: string, at: number][][] = [
+  [
+    ['caligari', 72],
+    ['dracula', 34],
+    ['nemo', 88],
+    ['sherlockjr', 20],
+  ],
+  [
+    ['tesoro', 46],
+    ['mundo', 64],
+    ['oz', 92],
+    ['hokusai', 28],
+  ],
+  [
+    ['kid', 80],
+    ['bagdad', 40],
+    ['vampires', 58],
+    ['fantasma', 24],
+  ],
+]
+
+export const CoverWall = () => (
+  <div className="wall" aria-hidden>
+    {COLUMNS.map((col, c) => (
+      <div key={c}>
+        {col.map(([name, at], i) => (
+          <figure key={name}>
+            <img
+              src={`/landing/art/${name}.jpg`}
+              alt=""
+              width={400}
+              height={600}
+              fetchPriority={i < 2 ? 'high' : 'auto'}
+            />
+            <i style={{ height: `${at}%`, animationDelay: `${200 + (c + i) * 110}ms` }} />
+          </figure>
+        ))}
+      </div>
+    ))}
+  </div>
+)

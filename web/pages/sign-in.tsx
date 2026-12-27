@@ -1,0 +1,79 @@
+import { useState, type FormEvent } from 'react'
+import { Link } from 'wouter'
+import { Brand } from '../components/Brand.tsx'
+import { Field, PasswordField } from '../components/fields.tsx'
+import { api, qc } from '../lib/api.ts'
+import { useAct } from '../lib/hooks.ts'
+import { getLang, t } from '../lib/i18n.ts'
+
+export function SignIn({ setup }: { setup: boolean }) {
+  const [busy, act] = useAct(),
+    [err, setErr] = useState('')
+  const go = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    const d = Object.fromEntries(new FormData(e.currentTarget))
+    setErr('')
+    act(async () => {
+      try {
+        await api(
+          setup ? '/setup' : '/login',
+          'POST',
+          setup ? { ...d, tz: Intl.DateTimeFormat().resolvedOptions().timeZone, lang: getLang() } : d,
+        )
+        await qc.invalidateQueries()
+      } catch (x) {
+        setErr((x as Error).message)
+      }
+    })
+  }
+  return (
+    <main className="gate">
+      <form onSubmit={go}>
+        <h1>
+          <Link href="/">
+            <Brand />
+          </Link>
+        </h1>
+        <p className="soft">
+          {setup
+            ? t(
+                'Crea tu cuenta. Es la única de este Voyen y todo se guarda aquí.',
+                'Create your account. It is the only one on this Voyen and everything stays here.',
+              )
+            : t('Entra para ver en qué vas', 'Sign in to see where you left off')}
+        </p>
+        <Field label={t('Usuario', 'Username')}>
+          <input
+            className="input"
+            name="username"
+            required
+            minLength={2}
+            maxLength={40}
+            autoComplete="username"
+            autoCapitalize="none"
+            autoFocus
+          />
+        </Field>
+        <PasswordField
+          label={
+            setup
+              ? t('Contraseña, 10 caracteres o más', 'Password, 10 characters or more')
+              : t('Contraseña', 'Password')
+          }
+          name="password"
+          required
+          minLength={setup ? 10 : 1}
+          autoComplete={setup ? 'new-password' : 'current-password'}
+        />
+        {err && (
+          <p className="bad" role="alert">
+            {err}
+          </p>
+        )}
+        <button className="btn main-action big" disabled={busy}>
+          {setup ? t('Crear cuenta', 'Create account') : t('Entrar', 'Sign in')}
+        </button>
+      </form>
+    </main>
+  )
+}

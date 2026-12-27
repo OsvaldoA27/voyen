@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Voyen</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <h1><img src="icons/32.png" alt="" width="24" height="24" />Voyen</h1>
+    <form id="connect" hidden>
+      <p>Crea un acceso en Voyen, en Ajustes, Conexiones, y pégalo aquí.</p>
+      <label>Dirección de Voyen<input name="server" type="url" required placeholder="http://localhost:4747" /></label>
+      <label>Acceso<input name="token" type="password" required autocomplete="off" pattern="voy_.+" /></label>
+      <button class="main">Conectar</button>
+    </form>
+    <form id="log" hidden>
+      <p id="hint"></p>
+      <label>Título<input name="title" required maxlength="500" /></label>
+      <div class="grid">
+        <label
+          >Tipo<select name="kind">
+            <option value="manga">Manga</option>
+            <option value="novel">Novela web</option>
+            <option value="anime">Anime</option>
+            <option value="tv">Serie</option>
+            <option value="movie">Película</option>
+            <option value="channel">Canal</option>
+            <option value="video">Video</option>
+            <option value="podcast">Podcast</option>
+          </select></label
+        ><label>Temporada<input name="season" type="number" min="0" /></label
+        ><label>Número<input name="number" type="number" min="0" step="any" /></label>
+      </div>
+      <button class="main">Registrar</button>
+      <label class="check"
+        ><input type="checkbox" id="auto" /><span>Registrar solo en <b id="site"></b></span
+      ></label>
+    </form>
+    <p id="status" role="status"></p>
+    <button id="change" hidden>Cambiar conexión</button>
+    <script src="popup.js"></script>
+  </body>
+</html>

@@ -1,0 +1,7 @@
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
+export default defineConfig({
+  plugins: [react()],
+  server: { port: 4748, strictPort: true, proxy: { '/api': 'http://127.0.0.1:4747' } },
+  build: { target: 'es2022', assetsInlineLimit: 0 },
+})

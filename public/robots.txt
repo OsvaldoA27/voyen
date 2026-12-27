@@ -1,0 +1,3 @@
+# Una instalación de Voyen es personal: no se indexa.
+User-agent: *
+Disallow: /

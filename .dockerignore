@@ -1,0 +1,11 @@
+node_modules
+dist
+data*
+.git
+.env
+docs
+test
+test-results
+e2e
+extension
+.DS_Store

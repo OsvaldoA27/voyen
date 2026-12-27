@@ -1,0 +1,345 @@
+import { type DB, now } from './db.ts'
+import { addAlias, ensureEntry, entryRow, kindOf, logEvent, progressOf, saveWork, settle, tzOf } from './library.ts'
+import { type CaptureInput, dedupeKeyOf, findExact } from './capture.ts'
+import { AppError } from './errors.ts'
+import { localDay, norm } from './text.ts'
+import { youtubeId } from './providers.ts'
+import type { Status } from './kinds.ts'
+
+export type ImportRow = CaptureInput & {
+  day?: string | null
+  event: boolean
+  status?: Status
+  rating?: number | null
+  notes?: string | null
+  tags?: string[]
+  total?: number | null
+}
+export const FORMATS = ['netflix', 'youtube', 'letterboxd', 'goodreads', 'myanimelist'] as const
+export type Format = (typeof FORMATS)[number]
+
+export function parseCsv(text: string): Record<string, string>[] {
+  const rows: string[][] = [[]]
+  let f = '',
+    q = false
+  text = text.replace(/^\uFEFF/, '')
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i]
+    if (q) {
+      if (c === '"') {
+        if (text[i + 1] === '"') {
+          f += '"'
+          i++
+        } else q = false
+      } else f += c
+    } else if (c === '"') q = true
+    else if (c === ',') {
+      rows.at(-1)!.push(f)
+      f = ''
+    } else if (c === '\n') {
+      rows.at(-1)!.push(f)
+      f = ''
+      rows.push([])
+    } else if (c !== '\r') f += c
+  }
+  if (q) throw new AppError(422, 'El CSV está incompleto: hay comillas sin cerrar')
+  rows.at(-1)!.push(f)
+  const [head, ...body] = rows.filter(r => r.length > 1 || r[0])
+  return (body ?? []).map(r => Object.fromEntries(head.map((h, i) => [h.trim(), r[i] ?? ''])))
+}
+const need = (rows: Record<string, string>[], cols: string[], what: string) => {
+  if (!rows.length || cols.some(c => !(c in rows[0])))
+    throw new AppError(422, `El archivo no parece ser de ${what}. Se esperaban las columnas: ${cols.join(', ')}`)
+}
+const isoDay = (y: number, m: number, d: number) => {
+  const t = new Date(Date.UTC(y, m - 1, d))
+  return t.getUTCMonth() === m - 1 && t.getUTCDate() === d ? t.toISOString().slice(0, 10) : null
+}
+
+// "Dark: Temporada 1: Secretos" → serie, temporada y título del episodio.
+const SEASON =
+  /^(.+?): (?:(?:Season|Temporada|Part|Parte|Volume|Volumen|Book|Libro|Chapter|Capítulo|Series) (\d+)|(?:Limited Series|Miniserie|Serie limitada))(?::? ?(.*))?$/i
+export function netflixTitle(t: string) {
+  const m = SEASON.exec(t)
+  // Solo es serie si después de la temporada viene un episodio; "Kill Bill: Volume 1" es película.
+  if (!m || !m[3]) return { kind: 'movie', title: t }
+  const n = /^(?:Episode|Episodio|Capítulo|Chapter) (\d+)$/i.exec(m[3])
+  return { kind: 'tv', title: m[1], season: m[2] ? +m[2] : 1, number: n ? +n[1] : null, label: m[3] }
+}
+
+export function parseImport(
+  format: Format,
+  text: string,
+  opts: { dateOrder?: 'dmy' | 'mdy' } = {},
+): { rows: ImportRow[]; dateOrder?: 'dmy' | 'mdy'; ambiguous?: boolean; skipped: number } {
+  let skipped = 0
+  if (format === 'netflix') {
+    const src = parseCsv(text)
+    need(src, ['Title', 'Date'], 'Netflix')
+    const parts = src.map(r => r.Date.split(/[/.-]/).map(Number))
+    const dmy = parts.some(p => p[0] > 12 && p[0] < 32),
+      mdy = parts.some(p => p[1] > 12)
+    const order = opts.dateOrder ?? (dmy ? 'dmy' : mdy ? 'mdy' : 'dmy')
+    const rows = src.flatMap((r, i): ImportRow[] => {
+      let [a, b, y] = parts[i]
+      if (a > 31) [y, b, a] = [a, b, y] // AAAA-MM-DD
+      const [d, m] = order === 'dmy' || parts[i][0] > 31 ? [a, b] : [b, a],
+        day = isoDay(y < 100 ? 2000 + y : y, m, d)
+      if (!r.Title || !day) {
+        skipped++
+        return []
+      }
+      return [
+        {
+          ...netflixTitle(r.Title),
+          day,
+          event: true,
+          platform: 'Netflix',
+          source: 'netflix',
+          dedupeKey: `netflix:${norm(r.Title)}:${day}`,
+        },
+      ]
+    })
+    return { rows, dateOrder: order, ambiguous: !dmy && !mdy, skipped }
+  }
+  if (format === 'youtube') {
+    let src: any
+    try {
+      src = JSON.parse(text)
+    } catch {
+      throw new AppError(422, 'No es un JSON. En Google Takeout elige formato JSON para el historial')
+    }
+    if (!Array.isArray(src)) throw new AppError(422, 'No parece el historial de YouTube')
+    const rows = src.flatMap((r: any): ImportRow[] => {
+      const id = youtubeId(r?.titleUrl ?? ''),
+        ch = r?.subtitles?.[0]
+      // Sin canal son videos borrados; con "details" son anuncios.
+      if (!id || !ch?.name || r.details || !r.time || Number.isNaN(Date.parse(r.time))) {
+        skipped++
+        return []
+      }
+      const cid = /channel\/([\w-]+)/.exec(ch.url ?? '')?.[1],
+        url = `https://www.youtube.com/watch?v=${id}`
+      return [
+        {
+          kind: 'channel',
+          title: ch.name,
+          label: String(r.title).replace(/^(Watched|Has visto|Viste|Se ha visto) /, ''),
+          at: r.time,
+          url,
+          event: true,
+          status: 'active',
+          platform: r.header === 'YouTube Music' ? 'YouTube Music' : 'YouTube',
+          source: 'youtube',
+          externalIds: cid ? [{ provider: 'youtube-channel', externalId: cid }] : [],
+        },
+      ]
+    })
+    if (!rows.length) throw new AppError(422, 'No se encontraron videos en el archivo')
+    return { rows, skipped }
+  }
+  if (format === 'letterboxd') {
+    const src = parseCsv(text)
+    need(src, ['Name', 'Year', 'Letterboxd URI'], 'Letterboxd')
+    const diary = 'Watched Date' in src[0]
+    return {
+      skipped,
+      rows: src
+        .filter(r => r.Name || (skipped++, false))
+        .map(r => {
+          const day = diary && /^\d{4}-\d\d-\d\d$/.test(r['Watched Date']) ? r['Watched Date'] : null
+          return {
+            kind: 'movie',
+            title: r.Name,
+            year: +r.Year || null,
+            day,
+            event: true,
+            status: 'done' as const,
+            rating: +r.Rating || null,
+            source: 'letterboxd',
+            tags: r.Tags
+              ? r.Tags.split(',')
+                  .map(t => t.trim())
+                  .filter(Boolean)
+              : [],
+            dedupeKey: `letterboxd:${norm(r.Name)}:${r.Year}:${day ?? 'x'}`,
+          }
+        }),
+    }
+  }
+  if (format === 'goodreads') {
+    const src = parseCsv(text)
+    need(src, ['Title', 'Author', 'Exclusive Shelf'], 'Goodreads')
+    return {
+      skipped,
+      rows: src.map(r => {
+        const read = r['Exclusive Shelf'] === 'read',
+          pages = +r['Number of Pages'] || null,
+          day = r['Date Read']?.replace(/\//g, '-') || null
+        return {
+          kind: 'book',
+          title: r.Title.replace(/\s*\([^()]*#[^()]*\)$/, ''),
+          creator: r.Author,
+          year: +r['Original Publication Year'] || +r['Year Published'] || null,
+          total: pages,
+          number: read ? (pages ?? 1) : null,
+          numberFrom: read ? 1 : null,
+          day,
+          event: read,
+          status: read ? 'done' : r['Exclusive Shelf'] === 'currently-reading' ? 'active' : 'planned',
+          rating: +r['My Rating'] || null,
+          notes: r['My Review'] || null,
+          source: 'goodreads',
+          dedupeKey: `goodreads:${r['Book Id'] || norm(r.Title)}`,
+        }
+      }),
+    }
+  }
+  // MyAnimeList (XML)
+  const anime = text.includes('<anime>'),
+    blocks = [...text.matchAll(anime ? /<anime>([\s\S]*?)<\/anime>/g : /<manga>([\s\S]*?)<\/manga>/g)].map(m => m[1])
+  if (!blocks.length)
+    throw new AppError(422, 'No parece una exportación de MyAnimeList. Si termina en .gz, descomprímela primero')
+  const tag = (b: string, t: string) =>
+    new RegExp(`<${t}>(?:<!\\[CDATA\\[)?([\\s\\S]*?)(?:\\]\\]>)?</${t}>`).exec(b)?.[1].trim() ?? ''
+  const ST: Record<string, Status> = {
+    completed: 'done',
+    watching: 'active',
+    reading: 'active',
+    'on-hold': 'paused',
+    dropped: 'dropped',
+  }
+  return {
+    skipped,
+    rows: blocks
+      .map(b => {
+        const n = +tag(b, anime ? 'my_watched_episodes' : 'my_read_chapters') || 0,
+          id = tag(b, anime ? 'series_animedb_id' : 'manga_mangadb_id'),
+          status = ST[tag(b, 'my_status').toLowerCase()] ?? 'planned',
+          fin = tag(b, 'my_finish_date')
+        return {
+          kind: anime ? 'anime' : 'manga',
+          title: tag(b, anime ? 'series_title' : 'manga_title'),
+          total: +tag(b, anime ? 'series_episodes' : 'manga_chapters') || null,
+          number: n || null,
+          numberFrom: n ? 1 : null,
+          event: n > 0,
+          day: status === 'done' && /^\d{4}-\d\d-\d\d$/.test(fin) && !fin.includes('-00') ? fin : null,
+          status,
+          rating: +tag(b, 'my_score') / 2 || null,
+          source: 'myanimelist',
+          externalIds: [{ provider: `mal-${anime ? 'anime' : 'manga'}`, externalId: id }],
+          dedupeKey: `mal:${anime ? 'a' : 'm'}:${id}:${n}`,
+        }
+      })
+      .filter(r => r.title),
+  }
+}
+
+// Una fecha sin hora se guarda a mediodía local, para que no cambie de día.
+export function noonOf(day: string, tz: string) {
+  for (const h of ['12', '00', '23']) {
+    const iso = `${day}T${h}:00:00.000Z`
+    if (localDay(iso, tz) === day) return iso
+  }
+  return `${day}T12:00:00.000Z`
+}
+
+export function previewImport(db: DB, userId: number, rows: ImportRow[]) {
+  const by: Record<string, number> = {},
+    titles = new Set<string>()
+  let dup = 0,
+    min = '',
+    max = ''
+  for (const r of rows) {
+    by[r.kind] = (by[r.kind] ?? 0) + 1
+    titles.add(`${r.kind}:${norm(r.title)}`)
+    const d = r.day ?? r.at?.slice(0, 10)
+    if (d) {
+      if (!min || d < min) min = d
+      if (d > max) max = d
+    }
+    if (r.event && db.get('select 1 from events where user_id=? and dedupe_key=?', userId, dedupeKeyOf(db, userId, r)))
+      dup++
+  }
+  return {
+    total: rows.length,
+    works: titles.size,
+    duplicates: dup,
+    byKind: by,
+    from: min || null,
+    to: max || null,
+    sample: rows.slice(0, 8).map(r => ({
+      kind: r.kind,
+      title: r.title,
+      season: r.season,
+      number: r.number,
+      label: r.label,
+      day: r.day ?? r.at?.slice(0, 10) ?? null,
+      rating: r.rating,
+    })),
+  }
+}
+
+export function runImport(db: DB, userId: number, rows: ImportRow[]) {
+  const tz = tzOf(db, userId),
+    out = { events: 0, duplicates: 0, works: 0, created: [] as number[] }
+  db.tx(() => {
+    for (const r of rows) {
+      const ids = findExact(db, userId, r)
+      let id = ids[0],
+        fresh = false
+      if (!id) {
+        id = saveWork(db, {
+          kind: r.kind,
+          title: r.title,
+          creator: r.creator,
+          year: r.year,
+          total: r.total,
+          ended: r.kind === 'movie' || r.kind === 'book' ? true : null,
+          also: r.externalIds,
+        })
+        ensureEntry(db, userId, id, r.status ?? 'planned')
+        out.works++
+        out.created.push(id)
+        fresh = true
+      } else
+        for (const x of r.externalIds ?? [])
+          db.run('insert or ignore into external_ids values(?,?,?)', x.provider, x.externalId, id)
+      const mode = kindOf(db, entryRow(db, userId, id).kind).mode
+      if (r.event) {
+        const at = r.day ? noonOf(r.day, tz) : (r.at ?? null)
+        // Una vista sin fecha no agrega nada si ya hay historial; una con fecha reemplaza a la que no la tenía.
+        const undated =
+          mode === 'once' && !at && db.get('select 1 from events where user_id=? and work_id=?', userId, id)
+        const known =
+          r.source === 'myanimelist' &&
+          !fresh &&
+          (progressOf(db, entryRow(db, userId, id)).number ?? 0) >= (r.number ?? 0)
+        if (undated || known) out.duplicates++
+        else {
+          if (mode === 'once' && at)
+            db.run(
+              'delete from events where user_id=? and work_id=? and at is null and source=?',
+              userId,
+              id,
+              r.source!,
+            )
+          const e = logEvent(db, userId, id, { ...r, at, dedupeKey: dedupeKeyOf(db, userId, { ...r, at }) })
+          e.duplicate ? out.duplicates++ : out.events++
+        }
+      }
+      if (fresh && r.status) db.run('update entries set status=? where user_id=? and work_id=?', r.status, userId, id)
+      // Nunca se pisa una calificación o nota escrita en Voyen.
+      db.run(
+        "update entries set rating=coalesce(rating,?), notes=case when notes='' then ? else notes end, tags=case when tags='[]' then ? else tags end where user_id=? and work_id=?",
+        r.rating ?? null,
+        r.notes ?? '',
+        JSON.stringify(r.tags ?? []),
+        userId,
+        id,
+      )
+    }
+  })
+  return out
+}

@@ -1,0 +1,159 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { setup } from './helpers.ts'
+import { netflixTitle, noonOf, parseCsv, parseImport, previewImport, runImport } from '../server/importers.ts'
+import { library, saveWork, resolveLabels, history } from '../server/library.ts'
+import { parseFeed, youtubeId } from '../server/providers.ts'
+import { exportAll, exportCsv, restoreAll } from '../server/portability.ts'
+
+const twice = (s: ReturnType<typeof setup>, rows: any) => {
+  const a = runImport(s.db, 1, rows),
+    b = runImport(s.db, 1, rows)
+  assert.equal(b.events, 0, 'importar dos veces no duplica')
+  assert.equal(b.works, 0)
+  return a
+}
+
+test('CSV con comillas, saltos y BOM', () => {
+  assert.deepEqual(parseCsv('\uFEFFa,b\r\n"x, ""y""","l1\nl2"\r\n'), [{ a: 'x, "y"', b: 'l1\nl2' }])
+  assert.throws(() => parseCsv('a,b\n"x'), /comillas/)
+})
+test('Netflix: títulos', () => {
+  assert.deepEqual(netflixTitle('Dark: Season 1: Secrets'), {
+    kind: 'tv',
+    title: 'Dark',
+    season: 1,
+    number: null,
+    label: 'Secrets',
+  })
+  assert.deepEqual(netflixTitle('La casa de papel: Parte 2: Episodio 3'), {
+    kind: 'tv',
+    title: 'La casa de papel',
+    season: 2,
+    number: 3,
+    label: 'Episodio 3',
+  })
+  assert.equal(netflixTitle('Chernobyl: Limited Series: 1:23:45').label, '1:23:45')
+  assert.equal(netflixTitle('Kill Bill: Volume 1').kind, 'movie')
+  assert.equal(netflixTitle('Mission: Impossible').kind, 'movie')
+})
+test('Netflix: orden de fecha e idempotencia', () => {
+  const s = setup(),
+    csv = 'Title,Date\n"Dark: Season 1: Secrets","25/12/20"\n"Dark: Season 1: Lies","26/12/20"\n"Roma","01/02/21"\n'
+  const p = parseImport('netflix', csv)
+  assert.deepEqual([p.dateOrder, p.ambiguous, p.rows[2].day], ['dmy', false, '2021-02-01'])
+  assert.equal(parseImport('netflix', 'Title,Date\nRoma,1/2/21\n').ambiguous, true)
+  assert.equal(parseImport('netflix', 'Title,Date\nRoma,1/2/21\n', { dateOrder: 'mdy' }).rows[0].day, '2021-01-02')
+  assert.deepEqual(twice(s, p.rows), { events: 3, duplicates: 0, works: 2, created: [1, 2] })
+  assert.equal(previewImport(s.db, 1, p.rows).duplicates, 3)
+  assert.equal(history(s.db, 1, {}).items[0].day, '2021-02-01')
+})
+test('YouTube Takeout: omite anuncios y borrados', () => {
+  const v = (id: string, x = {}) => ({
+    header: 'YouTube',
+    title: 'Watched Hola',
+    titleUrl: `https://www.youtube.com/watch\u003dv`.replace('=v', `?v=${id}`),
+    subtitles: [{ name: 'Canal', url: 'https://www.youtube.com/channel/UC1' }],
+    time: '2026-01-01T10:00:00Z',
+    ...x,
+  })
+  const p = parseImport(
+    'youtube',
+    JSON.stringify([
+      v('aaaaaaaaaaa'),
+      v('bbbbbbbbbbb'),
+      v('ccccccccccc', { details: [{ name: 'From Google Ads' }] }),
+      { title: 'Watched a video that has been removed' },
+    ]),
+  )
+  assert.deepEqual([p.rows.length, p.skipped, p.rows[0].label], [2, 2, 'Hola'])
+  const s = setup()
+  assert.equal(twice(s, p.rows).events, 2)
+  assert.equal(library(s.db, 1, {}).total, 1)
+  assert.throws(() => parseImport('youtube', '<html>'), /JSON/)
+})
+test('Letterboxd: diario y vistas sin fecha no se duplican', () => {
+  const s = setup(),
+    h = 'Date,Name,Year,Letterboxd URI'
+  const watched = parseImport(
+    'letterboxd',
+    `${h}\n2024-01-01,Roma,2018,https://boxd.it/a\n2024-01-01,Heat,1995,https://boxd.it/b\n`,
+  ).rows
+  const diary = parseImport(
+    'letterboxd',
+    `${h},Rating,Rewatch,Tags,Watched Date\n2024-01-01,Roma,2018,https://boxd.it/x,4.5,,"cine, casa",2023-12-30\n`,
+  ).rows
+  twice(s, watched)
+  twice(s, diary)
+  runImport(s.db, 1, watched)
+  const roma = library(s.db, 1, { q: 'roma' }).items[0]
+  assert.deepEqual([roma.progress.views, roma.rating, roma.tags, roma.status], [1, 4.5, ['cine', 'casa'], 'done'])
+})
+test('Goodreads', () => {
+  const s = setup(),
+    csv =
+      'Book Id,Title,Author,My Rating,Number of Pages,Original Publication Year,Date Read,Exclusive Shelf,My Review\n1,"Dune (Dune, #1)",Frank Herbert,5,604,1965,2025/03/04,read,Gran libro\n2,Ubik,PKD,0,200,1969,,to-read,\n'
+  twice(s, parseImport('goodreads', csv).rows)
+  const [d] = library(s.db, 1, { q: 'dune' }).items,
+    [u] = library(s.db, 1, { q: 'ubik' }).items
+  assert.deepEqual(
+    [d.title, d.progress.percent, d.rating, d.status, u.status, u.rating],
+    ['Dune', 100, 5, 'done', 'planned', null],
+  )
+})
+test('MyAnimeList', () => {
+  const s = setup(),
+    x = (n: number) =>
+      `<myanimelist><anime><series_animedb_id>1</series_animedb_id><series_title><![CDATA[Cowboy Bebop]]></series_title><series_episodes>26</series_episodes><my_watched_episodes>${n}</my_watched_episodes><my_finish_date>0000-00-00</my_finish_date><my_score>9</my_score><my_status>Watching</my_status></anime></myanimelist>`
+  twice(s, parseImport('myanimelist', x(10)).rows)
+  runImport(s.db, 1, parseImport('myanimelist', x(12)).rows)
+  const [c] = library(s.db, 1, {}).items
+  assert.deepEqual([c.progress.number, c.rating, c.status], [12, 4.5, 'active'])
+})
+test('archivo equivocado se rechaza con explicación', () => {
+  for (const f of ['netflix', 'letterboxd', 'goodreads', 'myanimelist'] as const)
+    assert.throws(() => parseImport(f, 'x,y\n1,2\n'))
+})
+test('mediodía local en zonas extremas', () => {
+  for (const z of ['Pacific/Kiritimati', 'Pacific/Pago_Pago', 'America/Mexico_City']) assert.ok(noonOf('2026-06-10', z))
+})
+test('respaldo completo: ida y vuelta, y rechazo sin daño', () => {
+  const a = setup()
+  runImport(a.db, 1, parseImport('netflix', 'Title,Date\n"Dark: Season 1: Secrets","25/12/20"\nRoma,26/12/20\n').rows)
+  const dump = JSON.parse(JSON.stringify(exportAll(a.db, 1))),
+    b = setup()
+  b.add({ kind: 'movie', title: 'Previa' })
+  assert.deepEqual(restoreAll(b.db, 1, dump), { works: 2, events: 2 })
+  assert.deepEqual(
+    library(b.db, 1, { sort: 'title' }).items.map(i => i.title),
+    ['Dark', 'Roma'],
+  )
+  dump.events[0].work_id = 999
+  assert.throws(() => restoreAll(b.db, 1, dump), /dañados/)
+  assert.equal(library(b.db, 1, {}).total, 2)
+  assert.throws(() => restoreAll(b.db, 1, {}), /respaldo/)
+})
+test('CSV exportado neutraliza fórmulas', () => {
+  const s = setup()
+  runImport(s.db, 1, [{ kind: 'movie', title: '=HYPERLINK("x")', event: true, source: 'netflix' }])
+  assert.match(exportCsv(s.db, 1), /"'=HYPERLINK\(""x""\)"/)
+})
+test('RSS de podcast y enlaces de YouTube', () => {
+  const f = parseFeed(
+    '<rss><channel><title>P &amp; Q</title><itunes:image href="https://a/b.jpg"/><item><title><![CDATA[Dos]]></title><pubDate>Tue, 02 Jan 2024 00:00:00 GMT</pubDate><itunes:duration>01:30:00</itunes:duration></item><item><title>Uno</title><pubDate>Mon, 01 Jan 2024 00:00:00 GMT</pubDate><itunes:duration>600</itunes:duration></item></channel></rss>',
+  )
+  assert.deepEqual(
+    [f.title, f.image, f.units.map(u => [u.number, u.title, u.runtime])],
+    [
+      'P & Q',
+      'https://a/b.jpg',
+      [
+        [1, 'Uno', 10],
+        [2, 'Dos', 90],
+      ],
+    ],
+  )
+  assert.throws(() => parseFeed('<html><title>x</title>'), /podcast/)
+  assert.equal(youtubeId('https://m.youtube.com/watch?app=x&v=dQw4w9WgXcQ&t=1'), 'dQw4w9WgXcQ')
+  assert.equal(youtubeId('https://evil.com/?u=youtube.com/watch?v=dQw4w9WgXcQ'), null)
+})
