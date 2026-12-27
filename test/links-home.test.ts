@@ -1,4 +1,4 @@
-// Kodi y GPodder contra respuestas simuladas con la forma que documentan. No sustituye probarlos con uno real.
+// Kodi y GPodder con respuestas como las de un servidor real (Kodi 18 y oPodSync).
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
@@ -85,8 +85,16 @@ test('kodi: anota lo visto en orden, y volver a abrirlo no cuenta como otra vez'
         .map(e => e.n),
       [3],
     )
+    // Otra app marca una vista de días atrás.
+    episodes.push({ ...ep(4, '2026-12-01 20:00:00') })
     await sync()
-    assert.equal(list().length, 4)
+    await sync()
+    assert.deepEqual(
+      list()
+        .slice(4)
+        .map(e => e.n),
+      [4],
+    )
   } finally {
     http.close()
   }
@@ -116,15 +124,17 @@ test('gpodder: el nombre del episodio sale del RSS aunque cambien los parámetro
 test('gpodder: anota por programa sin duplicar, y si el RSS falla lo intenta después', async () => {
   const { db } = setup(),
     action = { action: 'play', position: 60, total: 60, timestamp: new Date().toISOString().slice(0, 19) },
-    http = createServer((_, r) =>
+    asked: string[] = [],
+    http = createServer((q, r) => {
+      asked.push(q.url!)
       r.end(
         JSON.stringify({
           timestamp: 500,
           // Una dirección de la red local nunca se abre: sirve de RSS que falla.
           actions: [{ ...action, podcast: 'http://127.0.0.1:9/rss', episode: 'https://cdn.test/a.mp3' }],
         }),
-      ),
-    )
+      )
+    })
   await new Promise<void>(ok => http.listen(0, '127.0.0.1', ok))
   try {
     const config = { url: `http://127.0.0.1:${(http.address() as AddressInfo).port}`, user: 'ana', key: 'x' }
@@ -135,6 +145,10 @@ test('gpodder: anota por programa sin duplicar, y si el RSS falla lo intenta des
     const feed = parseFeed(`<rss><channel><title>Radio</title><item><title>Uno</title>
       <enclosure url="https://cdn.test/a.mp3"/></item></channel></rss>`)
     record(db, 1, 'https://p.test/rss', feed, left)
+    // La misma lectura otra vez: ya se conoce, así que no se acumula. Se piden 14 días hacia atrás.
+    cursor = JSON.stringify({ ...JSON.parse(cursor), since: 2_000_000, left: [] })
+    await gpodder.sync({ db, user: 1, config, cursor, save: c => (cursor = c) })
+    assert.deepEqual([JSON.parse(cursor).left, asked.at(-1)], [[], '/api/2/episodes/ana.json?since=790400'])
     record(db, 1, 'https://p.test/rss', feed, left)
     assert.deepEqual(
       db.all('select w.title t,v.label l from events v join works w on w.id=v.work_id').map(e => [e.t, e.l]),

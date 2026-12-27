@@ -29,6 +29,11 @@ const ids = (u: any, kind: 'tv' | 'movie') =>
     .filter(x => x[1])
     .map(([provider, externalId]) => ({ provider: provider!, externalId: String(externalId) }))
 
+// Volver a abrirlo cambia la fecha, no la cuenta: solo terminarlo otra vez es verlo otra vez.
+const keyOf = (v: any) => `kodi:${v.episodeid != null ? `e${v.episodeid}` : `m${v.movieid}`}:${v.playcount}`
+/** Otra app, como el complemento de Trakt, puede marcar vistas de días atrás. */
+const LATE = 14 * 864e5
+
 /** Una película o un episodio visto. `show` son los identificadores de su serie. */
 export function putVideo(db: DB, user: number, v: any, show?: any) {
   const ep = v.episodeid != null
@@ -45,8 +50,7 @@ export function putVideo(db: DB, user: number, v: any, show?: any) {
     source: 'kodi',
     sure: true,
     externalIds: ids(ep ? show : v.uniqueid, ep ? 'tv' : 'movie'),
-    // Volver a abrirlo cambia la fecha, no la cuenta: solo terminarlo otra vez es verlo otra vez.
-    dedupeKey: `kodi:${ep ? `e${v.episodeid}` : `m${v.movieid}`}:${v.playcount}`,
+    dedupeKey: keyOf(v),
   })
 }
 
@@ -64,7 +68,11 @@ export const kodi: Service<Config> = {
     return new URL(c.url).host
   },
   async sync({ db, user, config, cursor, save }) {
-    const call = connect(config),
+    // Se recuerda lo leído de esos días: si lo borraste del diario, no debe volver.
+    const { top, known } = JSON.parse(cursor || '{"top":"","known":[]}') as { top: string; known: string[] },
+      from =
+        top && new Date(Date.parse(`${top.replace(' ', 'T')}Z`) - LATE).toISOString().slice(0, 19).replace('T', ' '),
+      call = connect(config),
       seen: any[] = []
     for (const [method, list, properties] of [
       ['VideoLibrary.GetEpisodes', 'episodes', ['title', 'showtitle', 'season', 'episode', 'tvshowid']],
@@ -77,24 +85,26 @@ export const kodi: Service<Config> = {
           sort: { method: 'lastplayed', order: 'descending' },
         })
         const l: any[] = r?.[list] ?? []
-        seen.push(...l.filter(v => v.playcount > 0 && v.lastplayed > cursor))
+        seen.push(...l.filter(v => v.playcount > 0 && v.lastplayed > from))
         // De lo más nuevo a lo más viejo; lo nunca abierto viene al final, sin fecha.
-        if (l.length < PAGE || !(l.at(-1).lastplayed > cursor)) break
+        if (l.length < PAGE || !(l.at(-1).lastplayed > from)) break
       }
-    if (!seen.length) return
+    const keys = seen.map(keyOf),
+      fresh = seen.filter(v => !known.includes(keyOf(v)))
+    if (!fresh.length) return
     const shows = new Map<number, any>()
-    if (seen.some(v => v.episodeid != null))
+    if (fresh.some(v => v.episodeid != null))
       for (const s of (await call('VideoLibrary.GetTVShows', { properties: ['uniqueid'] }))?.tvshows ?? [])
         shows.set(s.tvshowid, s.uniqueid)
     // Marcar una temporada entera deja la misma hora en todos: por número para acabar en el último.
-    seen.sort(
+    fresh.sort(
       (a, b) =>
         a.lastplayed.localeCompare(b.lastplayed) ||
         (a.season ?? 0) - (b.season ?? 0) ||
         (a.episode ?? 0) - (b.episode ?? 0),
     )
-    for (const v of seen)
+    for (const v of fresh)
       if (v.showtitle || (v.episodeid == null && v.title)) putVideo(db, user, v, shows.get(v.tvshowid))
-    save(seen.at(-1).lastplayed)
+    save(JSON.stringify({ top: [top, fresh.at(-1).lastplayed].sort().at(-1), known: keys }))
   },
 }

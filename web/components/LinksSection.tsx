@@ -57,8 +57,8 @@ const SERVICES: Record<string, { name: string; admin?: boolean; help: () => stri
     admin: true,
     help: () =>
       t(
-        'En pruebas: aún no se comprueba con un Kodi real. Anota las películas y episodios de su biblioteca que ya viste. En Kodi, activa Ajustes, Servicios, Control, Permitir control remoto por HTTP.',
-        'Experimental: not yet verified with a real Kodi. Logs the movies and episodes in its library that you have watched. In Kodi, turn on Settings, Services, Control, Allow remote control via HTTP.',
+        'Anota las películas y episodios de su biblioteca que ya viste. En Kodi, activa Ajustes, Servicios, Control, Permitir control remoto por HTTP.',
+        'Logs the movies and episodes in its library that you have watched. In Kodi, turn on Settings, Services, Control, Allow remote control via HTTP.',
       ),
     fields: login('http://192.168.1.10:8080'),
   },
@@ -67,8 +67,8 @@ const SERVICES: Record<string, { name: string; admin?: boolean; help: () => stri
     admin: true,
     help: () =>
       t(
-        'En pruebas: aún no se comprueba con un servidor real. Anota los episodios que terminas en AntennaPod, gPodder y otras apps que guardan su avance en oPodSync o gpodder.net.',
-        'Experimental: not yet verified with a real server. Logs the episodes you finish in AntennaPod, gPodder and other apps that keep their progress on oPodSync or gpodder.net.',
+        'Anota los episodios que terminas en AntennaPod, gPodder y otras apps que guardan su avance en oPodSync o gpodder.net.',
+        'Logs the episodes you finish in AntennaPod, gPodder and other apps that keep their progress on oPodSync or gpodder.net.',
       ),
     fields: login('https://gpodder.net'),
   },

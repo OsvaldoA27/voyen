@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { z } from 'zod'
 import { capture } from '../capture.ts'
 import type { DB } from '../db.ts'
@@ -10,6 +11,18 @@ import { Server, lan } from './lan.ts'
 
 type Config = { url: string; user: string; key: string }
 type Play = { podcast: string; episode: string; at: string; minutes: number; device: string | null }
+/** `seen` es lo que trajo la última lectura: se relee un poco, y si lo borraste del diario no debe volver. */
+type Cursor = { since: number; left: Play[]; seen?: string[] }
+/**
+ * La especificación filtra por cuándo se subió, pero oPodSync filtra por cuándo se oyó: lo que el teléfono
+ * entrega días después no saldría. Se releen 14 días, en segundos.
+ */
+const LATE = 14 * 86400
+const id = (p: Play) =>
+  createHash('sha1')
+    .update(`${mediaKey(p.episode)}@${p.at}`)
+    .digest('base64url')
+    .slice(0, 12)
 /** Cuánto se insiste con un programa cuyo RSS no responde. */
 const RETRY = 14 * 864e5
 const connect = (c: Config) => {
@@ -70,10 +83,11 @@ export const gpodder: Service<Config> = {
     return `${c.user} en ${new URL(c.url).host}`
   },
   async sync({ db, user, config, cursor, save }) {
-    const { since, left } = JSON.parse(cursor || '{"since":0,"left":[]}') as { since: number; left: Play[] },
-      r = await connect(config)(since),
+    const { since, left, seen = [] } = JSON.parse(cursor || '{"since":0,"left":[]}') as Cursor,
+      r = await connect(config)(Math.max(0, since - LATE)),
+      done = finished(r?.actions ?? []),
       byShow = new Map<string, Play[]>()
-    for (const p of [...left, ...finished(r?.actions ?? [])])
+    for (const p of [...left, ...done.filter(p => !seen.includes(id(p)))])
       byShow.set(p.podcast, [...(byShow.get(p.podcast) ?? []), p])
     const later: Play[] = []
     for (const [url, plays] of byShow) {
@@ -87,6 +101,7 @@ export const gpodder: Service<Config> = {
       }
       record(db, user, url, feed, plays)
     }
-    if (Number.isFinite(r?.timestamp)) save(JSON.stringify({ since: r.timestamp, left: later.slice(-500) }))
+    if (Number.isFinite(r?.timestamp))
+      save(JSON.stringify({ since: r.timestamp, left: later.slice(-500), seen: done.map(id) }))
   },
 }
