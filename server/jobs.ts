@@ -1,4 +1,5 @@
-import { existsSync, mkdirSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import sharp from 'sharp'
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { type DB, now } from './db.ts'
 import { resolveLabels, saveWork, settle, type Details } from './library.ts'
@@ -115,24 +116,42 @@ const EXT: Record<string, string> = {
   'image/gif': 'gif',
   'image/avif': 'avif',
 }
+type Art = 'cover' | 'backdrop'
+sharp.cache(false)
+sharp.concurrency(1)
+/** Las fuentes mandan originales de más de 1 MB. Se guardan al doble de lo que se ve en pantalla, y no más. */
+const shrink = (body: Uint8Array, art: Art) =>
+  sharp(body, { limitInputPixels: 60e6 })
+    .rotate()
+    .resize({ width: art === 'cover' ? 480 : 1920, withoutEnlargement: true })
+    .webp({ quality: art === 'cover' ? 80 : 72 })
+    .toBuffer()
+
 const inflight = new Map<string, Promise<string | null>>()
 /** Copia local de la portada o de la imagen ancha de una obra. Se descarga la primera vez que se pide. */
-export function artFile(db: DB, dir: string, workId: number, art: 'cover' | 'backdrop'): Promise<string | null> {
-  const w = db.get(`select ${art}_url url,${art}_file file from works where id=?`, workId)
-  if (w?.file && existsSync(join(dir, w.file))) return Promise.resolve(join(dir, w.file))
-  if (!w?.url) return Promise.resolve(null)
+export function artFile(db: DB, dir: string, workId: number, art: Art): Promise<string | null> {
+  const w = db.get(`select ${art}_url url,${art}_file file from works where id=?`, workId),
+    old = w?.file && existsSync(join(dir, w.file)) ? join(dir, w.file as string) : null
+  // Lo guardado por versiones anteriores se reduce una vez; `-o` marca lo que no se pudo convertir.
+  if (old && (old.endsWith('.webp') || old.includes('-o.'))) return Promise.resolve(old)
+  if (!old && !w?.url) return Promise.resolve(null)
   const key = `${art}:${workId}`,
     cur = inflight.get(key)
   if (cur) return cur
-  const p = patient
-    .run(true, () => safeGet(w.url, { maxBytes: 8e6, accept: /^image\/(jpeg|png|webp|gif|avif)$/ }))
-    .then(({ body, type }) => {
-      mkdirSync(dir, { recursive: true })
-      const f = `${workId}${art === 'cover' ? '' : '-ancha'}.${EXT[type]}`
-      writeFileSync(join(dir, f), body)
-      db.run(`update works set ${art}_file=? where id=?`, f, workId)
-      return join(dir, f)
-    })
+  const get = async () => {
+    const { body, type } = old
+      ? { body: readFileSync(old), type: '' }
+      : await patient.run(true, () => safeGet(w!.url, { maxBytes: 8e6, accept: /^image\/(jpeg|png|webp|gif|avif)$/ }))
+    const small = await shrink(body, art).catch(() => null)
+    mkdirSync(dir, { recursive: true })
+    const ext = small ? '.webp' : `-o.${EXT[type] ?? old!.split('.').pop()}`,
+      f = `${workId}${art === 'cover' ? '' : '-ancha'}${ext}`
+    writeFileSync(join(dir, f), small ?? body)
+    db.run(`update works set ${art}_file=? where id=?`, f, workId)
+    if (old) rmSync(old, { force: true })
+    return join(dir, f)
+  }
+  const p = get()
     .catch(() => null)
     .finally(() => inflight.delete(key))
   inflight.set(key, p)

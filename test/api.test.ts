@@ -236,3 +236,30 @@ test('los intentos simultáneos de contraseña no evaden el límite', async () =
   assert.equal(codes.filter(x => x === 401).length, 8)
   assert.equal(codes.filter(x => x === 429).length, 4)
 })
+test('las imágenes se guardan reducidas y lo que no es imagen no rompe nada', async () => {
+  const { default: sharp } = await import('sharp'),
+    { artFile } = await import('../server/jobs.ts'),
+    { mkdirSync, readdirSync, statSync, writeFileSync } = await import('node:fs'),
+    { join } = await import('node:path')
+  const c = await client()
+  await c.setup()
+  const dir = join(c.dataDir, 'covers')
+  mkdirSync(dir)
+  writeFileSync(
+    join(dir, '1.png'),
+    await sharp({ create: { width: 1400, height: 2100, channels: 3, background: '#c06' } })
+      .png()
+      .toBuffer(),
+  )
+  writeFileSync(join(dir, '2.jpg'), 'no soy una imagen')
+  for (const [id, f] of [
+    [1, '1.png'],
+    [2, '2.jpg'],
+  ] as const)
+    c.db.run("insert into works(id,kind,title,created_at,cover_file) values(?,'movie','x','2024-01-01',?)", id, f)
+  const f = (await artFile(c.db, dir, 1, 'cover'))!
+  assert.equal((await sharp(f).metadata()).width, 480)
+  assert.ok(statSync(f).size < 20_000)
+  assert.match((await artFile(c.db, dir, 2, 'cover'))!, /2-o\.jpg$/)
+  assert.deepEqual(readdirSync(dir).sort(), ['1.webp', '2-o.jpg'])
+})
