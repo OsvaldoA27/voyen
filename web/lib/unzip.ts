@@ -30,8 +30,12 @@ async function unzip(file: File, want: RegExp) {
 export async function readFiles(files: Iterable<File>, want: RegExp) {
   const texts: string[] = []
   for (const f of files)
-    if (/\.zip$/i.test(f.name)) texts.push(...(await unzip(f, want)).map(x => x.text))
-    else if (/\.gz$/i.test(f.name)) texts.push(await inflate(await f.arrayBuffer(), 'gzip'))
+    if (/\.zip$/i.test(f.name)) {
+      const all = await unzip(f, want),
+        // Lo mismo en dos formatos: con uno basta, y juntos no se podrían leer.
+        sheets = all.filter(x => /\.csv$/i.test(x.name))
+      texts.push(...(sheets.length ? sheets : all).map(x => x.text))
+    } else if (/\.gz$/i.test(f.name)) texts.push(await inflate(await f.arrayBuffer(), 'gzip'))
     else texts.push(await f.text())
   if (texts.length < 2) return texts[0] ?? ''
   try {

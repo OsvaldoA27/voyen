@@ -58,7 +58,7 @@ function start(db: DB, userId: number) {
     added: some('select 1 from entries where user_id=?'),
     logged: some('select 1 from events where user_id=?'),
     imported: some(
-      "select 1 from events where user_id=? and source in ('netflix','youtube','letterboxd','goodreads','myanimelist','trakt')",
+      "select 1 from events where user_id=? and source in ('netflix','youtube','letterboxd','goodreads','myanimelist','trakt','tvtime')",
     ),
     connected: some("select 1 from tokens where user_id=? and scope='app'"),
   }

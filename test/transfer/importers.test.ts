@@ -208,6 +208,74 @@ test('Trakt: historial, calificaciones y pendientes caen en la misma ficha', () 
   assert.throws(() => read({}), /Trakt/)
 })
 
+test('TV Time: las dos exportaciones, con hojas distintas juntas', () => {
+  const s = setup(),
+    read = (x: string) => parseImport('tvtime', x),
+    items = () =>
+      library(s.db, 1, {})
+        .items.map(i => [i.title, i.status, i.rating, i.progress.seen])
+        .sort()
+  // La de datos personales: las hojas llegan una tras otra.
+  const gdpr = read(
+    [
+      'created_at,user_id,type,entity_type,movie_name,series_name',
+      '2020-01-02 10:00:00,0,watch,movie,Ran,',
+      '2020-01-02 10:00:00,0,towatch,movie,Ran,',
+      '2020-01-03 10:00:00,0,towatch,movie,"Yo, robot",',
+      '2020-01-03 10:00:00,0,watch,episode,,Dark',
+      'created_at,user_id,key,is_archived,is_followed,s_id,is_for_later,series_name,season_number,episode_number',
+      '2021-11-12 17:11:33,0,tracking-stats,,,,,,,',
+      '2024-05-01 03:00:00,0,watch-episode-a-b,,,334824,,Dark,1,2',
+      '2024-04-30 03:00:00,0,watch-episode-a-c,,,334824,,Dark,1,1',
+      '2025-04-30 03:00:00,0,rewatch-episode-a-c,,,334824,,Dark,1,1',
+      '2018-12-09 00:22:02,0,watch-episode-d,,,349310,,Bodyguard (2018),1,6',
+      '2018-12-09 00:22:02,0,watch-episode-e,,,1,,,1,6',
+      '2018-12-01 00:22:02,0,user-series-d,true,true,349310,false,Bodyguard (2018),,',
+      '2020-03-22 00:18:25,0,user-series-f,false,true,320724,true,Legion,,',
+      'user_id,tv_show_id,tv_show_name,rating,created_at',
+      '0,334824,Dark,4,2024-05-02 03:00:00',
+    ].join('\n'),
+  )
+  assert.equal(gdpr.skipped, 1, 'la que perdió su nombre')
+  assert.equal(twice(s, gdpr.rows).events, 5)
+  assert.deepEqual(items(), [
+    ['Bodyguard', 'dropped', null, 1],
+    ['Dark', 'active', 4, 2],
+    ['Legion', 'planned', null, 0],
+    ['Ran', 'done', null, 1],
+    ['Yo, robot', 'planned', null, 0],
+  ])
+  assert.equal(history(s.db, 1, { q: 'Ran' }).items[0].at, '2020-01-02T10:00:00.000Z')
+
+  // La de la app dice lo mismo en CSV o JSON: lo repetido no se duplica.
+  const csv = read(
+    'series_tvdb_id,series_imdb_id,series_uuid,title,season,episode,tvdb_id,is_watched,watched_at,rewatch_count,special\n' +
+      '334824,,u,Dark,1,2,9,true,2024-05-01 03:00:00,0,false\n334824,,u,Dark,1,3,9,false,,0,false\n' +
+      'uuid,tvdb_id,imdb_id,title,year,created_at,watched_at,is_watched,rewatch_count\nu,1,tt9048786,L’immortale,2020,2022-03-18T00:03:26Z,2022-03-18T00:03:26Z,true,0\n' +
+      'uuid,tvdb_id,imdb_id,title,status,created_at\nu,355730,,The Wheel of Time,stopped,2022-01-06T03:35:26Z',
+  )
+  assert.deepEqual([csv.rows.length, runImport(s.db, 1, csv.rows).events], [3, 1])
+  const episodes = [
+      { number: 1, is_watched: true, watched_at: '2025-05-13T00:37:58Z' },
+      { number: 2, is_watched: false, watched_at: null },
+    ],
+    json = read(
+      JSON.stringify([
+        { id: { tvdb: 7 }, title: 'Blue Moment', status: 'up_to_date', seasons: [{ number: 1, episodes }] },
+        {
+          id: { imdb: 'tt9048786' },
+          title: 'L’immortale',
+          year: 2020,
+          is_watched: true,
+          watched_at: '2022-03-18T00:03:26Z',
+        },
+      ]),
+    )
+  assert.deepEqual([json.rows.length, runImport(s.db, 1, json.rows).events], [3, 1])
+  assert.throws(() => read('a,b,c\n1,2,3'), /TV Time/)
+  assert.throws(() => read('[]'), /TV Time/)
+})
+
 test('Jellyfin: lee por páginas el historial del usuario y no repite lo que llegó en vivo', async () => {
   const s = setup(),
     asked: string[] = []

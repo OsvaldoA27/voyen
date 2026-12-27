@@ -1,6 +1,6 @@
 import type { DB } from '../core/db.ts'
 import { addExternal, ensureEntry, entryRow, saveWork } from '../library/works.ts'
-import { kindOf } from '../library/kinds.ts'
+import { kindOf, type Status } from '../library/kinds.ts'
 import { logEvent } from '../library/events.ts'
 import { progressOf } from '../library/progress.ts'
 import { tzOf } from '../core/config.ts'
@@ -18,6 +18,7 @@ import { watched } from './formats/youtube.ts'
 import { letterboxd } from './formats/letterboxd.ts'
 import { goodreads } from './formats/goodreads.ts'
 import { myanimelist } from './formats/myanimelist.ts'
+import { tvtime } from './formats/tvtime.ts'
 
 /** Un formato nuevo es un archivo en `formats/` y una línea aquí. */
 const READERS = {
@@ -27,6 +28,7 @@ const READERS = {
   goodreads,
   myanimelist,
   trakt,
+  tvtime,
   jellyfin,
   spotify,
   listenbrainz: brainz,
@@ -75,6 +77,8 @@ export function previewImport(db: DB, userId: number, rows: ImportRow[]) {
 export function runImport(db: DB, userId: number, rows: ImportRow[]) {
   const tz = tzOf(db, userId),
     out = { events: 0, duplicates: 0, works: 0, created: [] as number[] }
+  // Abandonada o en pausa: registrar sus episodios la pondría en curso, así que se dice al final.
+  const stopped = new Map<number, Status>()
   db.tx(() => {
     for (const r of rows) {
       const ids = findExact(db, userId, r)
@@ -129,6 +133,8 @@ export function runImport(db: DB, userId: number, rows: ImportRow[]) {
         }
       }
       if (fresh && r.status) db.run('update entries set status=? where user_id=? and work_id=?', r.status, userId, id)
+      if (!r.event && (r.status === 'dropped' || r.status === 'paused') && out.created.includes(id))
+        stopped.set(id, r.status)
       // Nunca se pisa una calificación o nota escrita en Voyen.
       db.run(
         "update entries set rating=coalesce(rating,?), notes=case when notes='' then ? else notes end, tags=case when tags='[]' then ? else tags end where user_id=? and work_id=?",
@@ -139,6 +145,8 @@ export function runImport(db: DB, userId: number, rows: ImportRow[]) {
         id,
       )
     }
+    for (const [id, status] of stopped)
+      db.run('update entries set status=? where user_id=? and work_id=?', status, userId, id)
   })
   return out
 }

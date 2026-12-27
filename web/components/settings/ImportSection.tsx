@@ -47,6 +47,14 @@ const HELP: Record<string, () => [string, string, string]> = {
       'On Trakt: Settings, Data, Export. Upload the .zip as is: it has history, ratings and watchlist.',
     ),
   ],
+  tvtime: () => [
+    'TV Time',
+    '.json,.csv,.zip',
+    t(
+      'TV Time cerró en julio de 2026. Si alcanzaste a descargar tus datos, sube el .zip tal cual: sirven los de la app y los de datos personales.',
+      'TV Time shut down in July 2026. If you downloaded your data in time, upload the .zip as is: both the app export and the personal data one work.',
+    ),
+  ],
   jellyfin: () => [
     'Jellyfin',
     '',
@@ -103,6 +111,8 @@ const INSIDE: Record<string, RegExp> = {
   youtube: /(watch-history|historial de reproducciones)\.json$/i,
   // También trae `deleted/diary.csv`, con lo que borraste.
   letterboxd: /^(?!(.*\/)?(deleted|orphaned)\/)(.*\/)?diary\.csv$/i,
+  // De unas cincuenta hojas, las que dicen qué viste y cómo lo calificaste.
+  tvtime: /(tracking-prod-records(-v2)?|tv_show_rate|tvtime-(movies|series|series-episodes))\.(csv|json)$/i,
   trakt: /(history|ratings|watchlist)[^/]*\.json$/i,
 }
 type Prev = {
