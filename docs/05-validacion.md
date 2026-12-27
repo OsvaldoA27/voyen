@@ -11,7 +11,12 @@ Versión 0.2.0.
 | Reglas, API y asistente (`npm test`) | 110 de 110 |
 | Navegador (`npm run test:e2e`) | 39 de 39. Incluye perfiles, PIN, qué vemos hoy, listas, enlaces públicos, recibir y la extensión |
 | Firefox, Safari (WebKit), iPhone 15 y Pixel 7 emulados | El recorrido completo pasa en los cuatro: cuenta, registro, lista, enlace y perfiles |
-| Fuentes reales (`npm run test:live`) | 10 de 10. Wikipedia limita las peticiones si se repite varias veces seguidas |
+| Fuentes reales (`npm run test:live`) | 12 de 12, con TMDB (`TMDB_KEY=... npm run test:live`). La de juegos pasó aparte, porque Wikipedia limita las corridas seguidas |
+| TMDB con clave real | Reconoce las dos claves que entrega y rechaza una falsa. Trae títulos en español, episodios, sagas y dónde verla en México |
+| Safari 26 en el simulador de iPhone 17 Pro, por HTTPS | Seis pantallas sin desbordes, contexto seguro y copia sin conexión activa. El formulario se llenó por código: el simulador no dejó escribir |
+| Chrome 133 en el emulador de Android | Entrada y seis pantallas sin desbordes ni errores |
+| HTTPS con Caddy (`compose.https.yml`) | Redirige desde HTTP, cookie segura y certificado propio válido |
+| Dos servidores por internet | Uno leyó y guardó la lista del otro. La vista previa lleva imagen con dirección completa |
 | Jellyfin 12.4 real con su complemento Webhook 22 | A medias no anota y al terminar sí. Reparte entre dos usuarios e importa el historial anterior |
 | ntfy real | Recibe el aviso con acentos y saltos de línea |
 | Asistente real (Claude Code por MCP) | Consulta, anota el siguiente episodio y lo deshace |
@@ -77,10 +82,8 @@ No es una auditoría externa.
 
 | Qué | Por qué |
 |---|---|
-| TMDB con una clave real | Hace falta la clave de quien instala |
 | Plex real | Los avisos exigen Plex Pass. Se probó con mensajes de ejemplo |
-| Un teléfono físico y Safari de Apple | Se probó emulado y con WebKit, el motor de Safari |
+| Un teléfono físico | Se probó en simulador de iPhone y emulador de Android, no en un aparato |
 | La extensión en Netflix, Crunchyroll y sitios con verificación contra robots | Piden cuenta o bloquean navegadores automáticos |
 | La ventana de permisos de Chrome | No se puede pulsar desde una prueba. Se usa una copia con el permiso dado |
-| Un enlace compartido entre dos servidores en internet | Se probó en el mismo servidor y con archivo. Entre servidores hace falta publicar uno |
-| Disponibilidad legal del nombre Voyen y revisión de los textos legales | Es trabajo de un abogado |
+| Registro legal del nombre Voyen y revisión de los textos legales | Una búsqueda en la web no encontró otra app con ese nombre, pero no se consultaron los registros de marcas. Es trabajo de un abogado |

@@ -13,12 +13,16 @@
 - **Importar** de Trakt y lo ya visto en Jellyfin.
 - Plex y Jellyfin reparten lo visto según el usuario.
 - Orden por próximo estreno en la biblioteca.
+- **HTTPS incluido** con `compose.https.yml`, en este equipo o con dominio propio.
+- Botón de tema claro y oscuro en el encabezado de la presentación.
 - La extensión reconoce WEBTOON y abre enlaces compartidos en tu Voyen.
 
 ### Corregido
 
 - Un archivo sin metadatos en Jellyfin se perdía. Ahora se lee el episodio de su nombre.
 - El asistente estimaba la duración de los pendientes porque no la recibía.
+- La presentación entrega la dirección completa de su imagen, que WhatsApp y Discord necesitan.
+- En el teléfono, un toque lento sobre un botón seleccionaba su texto.
 - Corregir o unir una ficha ya no puede afectar a otra persona.
 
 ### Al actualizar
