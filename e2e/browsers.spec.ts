@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test'
-import { PASS, watcher } from './helpers.ts'
+import { PASS, check, skipGuides, watcher } from './helpers.ts'
 
 test('de punta a punta: cuenta, registro, perfiles, lista y enlace', async ({ page, isMobile }) => {
-  test.setTimeout(60_000)
+  test.setTimeout(90_000)
   const errors: string[] = []
   watcher(errors)(page)
   const fits = async (name: string) =>
@@ -16,7 +16,39 @@ test('de punta a punta: cuenta, registro, perfiles, lista y enlace', async ({ pa
   await page.getByLabel('Usuario').fill('ana')
   await page.getByLabel(/^Contraseña/).fill(PASS)
   await page.getByRole('button', { name: 'Crear cuenta' }).click()
+  // La guía señala algo visible en cada paso, no se repite y se puede volver a pedir.
+  const guide = page.getByRole('dialog', { name: 'Guía' }),
+    inView = async (step: string) => {
+      const s = (await page.locator('.spot').boundingBox())!,
+        c = (await page.locator('.guide-card').boundingBox())!,
+        v = page.viewportSize()!
+      expect.soft(c.x >= 0 && c.y >= 0 && c.x + c.width <= v.width && c.y + c.height <= v.height, step).toBe(true)
+      if (!s.width) return
+      expect.soft(s.x + s.width > 0 && s.x < v.width && s.y + s.height > 0 && s.y < v.height, step).toBe(true)
+      const apart = c.x >= s.x + s.width || s.x >= c.x + c.width || c.y >= s.y + s.height || s.y >= c.y + c.height
+      expect.soft(apart, `${step}: la tarjeta no tapa lo que señala`).toBe(true)
+    }
+  await expect(guide.getByRole('heading')).toHaveText('Voyen recuerda en qué vas')
+  await check('guía', page)
+  for (const title of ['Busca y agrega', 'Todo queda en tu biblioteca', 'Lo que llega solo', 'Tu cuenta']) {
+    await guide.getByRole('button', { name: 'Siguiente' }).click()
+    await expect(guide.getByRole('heading')).toHaveText(title)
+    await inView(title)
+  }
+  await guide.getByRole('button', { name: 'Entendido' }).click()
+  await expect(guide).toHaveCount(0)
+  await page.reload()
   await expect(page.getByRole('heading', { name: '¿En qué vas?' })).toBeVisible()
+  await page.waitForTimeout(300)
+  await expect(guide).toHaveCount(0)
+  await page.locator(isMobile ? '.topbar .menu > button' : '.whoami').click()
+  await page.getByRole('button', { name: 'Ver la guía' }).click()
+  await expect(guide).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(guide).toHaveCount(0)
+  const steps = page.getByRole('region', { name: 'Primeros pasos' })
+  await expect(steps).toContainText('0 de 4')
+  await skipGuides(page)
 
   // Registrar, con formulario y con un toque.
   await page.goto('/buscar')
@@ -53,6 +85,14 @@ test('de punta a punta: cuenta, registro, perfiles, lista y enlace', async ({ pa
   await page.goto(link)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Favoritos')
   await fits('enlace')
+
+  await page.goto('/')
+  await expect(steps).toContainText('2 de 4')
+  await steps.getByRole('button', { name: 'Quitar Primeros pasos' }).click()
+  await expect(steps).toHaveCount(0)
+  await page.reload()
+  await expect(page.locator('.lead')).toBeVisible()
+  await expect(steps).toHaveCount(0)
 
   // Perfiles.
   await page.goto('/ajustes?ver=perfil')

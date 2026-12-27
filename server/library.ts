@@ -717,6 +717,21 @@ export function home(db: DB, userId: number) {
     suggested: db.get('select count(*) n from suggestions where user_id=?', userId)!.n as number,
     recent: history(db, userId, { limit: 6 }).items,
     empty: !db.get('select 1 from entries where user_id=?', userId),
+    start: start(db, userId),
+  }
+}
+/** Qué ha probado un perfil nuevo. Pasado el primer mes ya no se ofrece. */
+function start(db: DB, userId: number) {
+  if (db.get('select created_at c from users where id=?', userId)!.c < new Date(Date.now() - 30 * 864e5).toISOString())
+    return null
+  const some = (sql: string) => !!db.get(sql, userId)
+  return {
+    added: some('select 1 from entries where user_id=?'),
+    logged: some('select 1 from events where user_id=?'),
+    imported: some(
+      "select 1 from events where user_id=? and source in ('netflix','youtube','letterboxd','goodreads','myanimelist','trakt')",
+    ),
+    connected: some("select 1 from tokens where user_id=? and scope='app'"),
   }
 }
 

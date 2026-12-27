@@ -6,12 +6,15 @@ export function Menu({
   className,
   face,
   up,
+  guide,
   children,
 }: {
   label: string
   className: string
   face: ReactNode
   up?: boolean
+  /** Ancla para las guías. */
+  guide?: string
   children: ReactNode
 }) {
   const [open, setOpen] = useState(false),
@@ -33,7 +36,7 @@ export function Menu({
     }
   }, [open])
   return (
-    <div className={`menu ${up ? 'up' : ''}`} ref={box}>
+    <div className={`menu ${up ? 'up' : ''}`} ref={box} data-guide={guide}>
       <button
         className={className}
         aria-label={label}
@@ -43,7 +46,16 @@ export function Menu({
       >
         {face}
       </button>
-      {open && <div onClick={() => setOpen(false)}>{children}</div>}
+      {open && (
+        <div
+          onClick={() => {
+            box.current?.querySelector('button')?.focus()
+            setOpen(false)
+          }}
+        >
+          {children}
+        </div>
+      )}
     </div>
   )
 }

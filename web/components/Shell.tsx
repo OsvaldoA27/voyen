@@ -10,6 +10,7 @@ import {
   House,
   MagnifyingGlass,
   SignOut,
+  Signpost,
   Tray,
   UserCircle,
   UsersThree,
@@ -19,6 +20,7 @@ import { Brand } from './Brand.tsx'
 import { Menu } from './Menu.tsx'
 import { Failed } from './states.tsx'
 import { api } from '../lib/api.ts'
+import { openGuide, useGuides } from '../lib/guides.ts'
 import { useAct } from '../lib/hooks.ts'
 import { t } from '../lib/i18n.ts'
 import { useAccount, useSession } from '../lib/session.ts'
@@ -60,6 +62,7 @@ export function Shell() {
   const link = ([h, l, I]: readonly [string, string, typeof House]) => (
     <Link
       key={h}
+      data-guide={h}
       href={h}
       aria-current={
         (h === '/' ? path === '/' : path.startsWith(h) || (h === '/biblioteca' && /^\/(lista|obra)\//.test(path)))
@@ -97,6 +100,7 @@ export function Shell() {
             <div className="row">
               <Link
                 href="/por-confirmar"
+                data-guide="/por-confirmar"
                 className="btn quiet icon"
                 aria-label={t(`Por confirmar: ${pend}`, `To confirm: ${pend}`)}
               >
@@ -153,10 +157,13 @@ export function Shell() {
 /** De quién es lo que ves, y la salida. En un equipo de la casa también cambia de perfil. */
 function Account({ me, small }: { me: Me; small?: boolean }) {
   const home = useSession().data?.home,
+    { here } = useGuides(),
+    [, go] = useLocation(),
     [busy, act] = useAct()
   return (
     <Menu
       up={!small}
+      guide="cuenta"
       label={t(`Cuenta de ${me.name}`, `${me.name}'s account`)}
       className={small ? 'btn quiet icon' : 'whoami'}
       face={
@@ -176,6 +183,16 @@ function Account({ me, small }: { me: Me; small?: boolean }) {
         <UserCircle size={20} aria-hidden />
         {t('Mi perfil', 'My profile')}
       </Link>
+      <button
+        className="btn quiet"
+        onClick={() => {
+          if (!here) go('/')
+          openGuide(here ?? 'inicio')
+        }}
+      >
+        <Signpost size={20} aria-hidden />
+        {t('Ver la guía', 'Show the guide')}
+      </button>
       <button className="btn quiet" disabled={busy} onClick={() => act(signOut)}>
         <SignOut size={20} aria-hidden />
         {t('Cerrar sesión', 'Sign out')}

@@ -5,6 +5,7 @@ import { DiceFive } from '@phosphor-icons/react'
 import type { Wish, tonight } from '../../server/together.ts'
 import { Cover } from '../components/Cover.tsx'
 import { People } from '../components/People.tsx'
+import { Tour } from '../components/Tour.tsx'
 import { Select } from '../components/Select.tsx'
 import { Failed, Loading } from '../components/states.tsx'
 import { api } from '../lib/api.ts'
@@ -63,12 +64,13 @@ export default function Tonight({ me }: { me: Me }) {
               : t('Sale de tus pendientes, según el tiempo que tengas.', 'Taken from your list, by the time you have.')}
           </p>
         </div>
-        <button className="btn main-action big" disabled={!items.length} onClick={roll}>
+        <button className="btn main-action big" data-guide="elegir" disabled={!items.length} onClick={roll}>
           <DiceFive size={20} aria-hidden />
           {pick ? t('Elegir otra', 'Pick another') : t('Elegir por mí', 'Pick for me')}
         </button>
       </header>
-      <div className="filters">
+      <Tour id="hoy" />
+      <div className="filters" data-guide="filtros">
         {!!people.length && (
           <People label={t('¿Con quién?', 'With whom?')} people={people} value={who} onChange={change(setWho)} />
         )}

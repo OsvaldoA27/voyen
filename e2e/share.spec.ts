@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { PASS, check as checkPage, watcher } from './helpers.ts'
+import { PASS, check as checkPage, skipGuides, watcher } from './helpers.ts'
 
 // Listas, enlaces públicos y lo que se recibe de otra persona.
 test.describe.configure({ mode: 'serial' })
@@ -8,6 +8,7 @@ const errors: string[] = []
 const watch = watcher(errors)
 test.beforeAll(async ({ browser }) => {
   page = await (await browser.newContext({ serviceWorkers: 'block', locale: 'es-MX' })).newPage()
+  await skipGuides(page)
   watch(page)
   await page.request.post('/api/setup', { data: { username: 'ana', password: PASS, tz: 'America/Mexico_City' } })
   await page.request.patch('/api/me/profile', { data: { name: 'Ana', pin: '2468' } })

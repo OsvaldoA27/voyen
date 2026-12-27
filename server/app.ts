@@ -113,6 +113,8 @@ const Settings = z
     shareHome: z.enum(['none', 'planned']),
     /** Si otro perfil puede anotar aquí lo que vieron juntos. */
     togetherLog: z.boolean(),
+    /** Guías y avisos de bienvenida que este perfil ya vio. */
+    guides: z.array(str(40)).max(100),
     /** Meta del año por tipo: cuántas obras quiero terminar. */
     goals: z
       .record(str(40), z.number().int().min(1).max(9999))
@@ -343,6 +345,7 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
         shareHome?: 'none' | 'planned'
         togetherLog?: boolean
         goals?: Record<string, number>
+        guides?: string[]
       },
       // Son direcciones con llave: un acceso externo no las necesita.
       private:

@@ -24,6 +24,9 @@ Registro corto: qué se decidió, por qué y qué la haría cambiar. Las del arr
 | D18 | Borrar una obra o una lista borra sus enlaces, desde la propia base | SQLite reutiliza números. Un disparador lo cubre venga de donde venga el borrado | No se prevé |
 | D19 | Un enlace público no lleva direcciones de podcasts ni portadas con parámetros | Pueden contener claves. Quien recibe un podcast lo enlaza a mano | Se distingue un canal público de uno privado |
 | D20 | Deshacer un registro conjunto lo quita de todos solo si lo anotaste tú, en los primeros 10 minutos | Después cada registro es de su dueño | No se prevé |
+| D21 | Las guías se declaran en un solo archivo y cada pantalla pone su `<Tour>` | Agregar la de un módulo no toca el mecanismo. Se abren solas solo en Inicio y en la ficha de obra: interrumpir en cada pantalla cansa. Las demás se piden en el menú de cuenta | No se prevé |
+| D22 | Los primeros pasos se marcan con datos reales y desaparecen al mes | Una casilla que se marca a mano no dice si funcionó | No se prevé |
+| D23 | "Mantener la sesión iniciada" en lugar de recordar la contraseña | La contraseña la guarda el gestor del navegador, que la cifra. Voyen nunca la escribe en el equipo | No se prevé |
 
 ## Cómo agregar algo
 
@@ -35,4 +38,5 @@ Registro corto: qué se decidió, por qué y qué la haría cambiar. Las del arr
 | Un cambio en la base | Una migración al final de la lista en `server/db.ts`. Nunca se edita una anterior |
 | Un sitio que la extensión no reconoce | Una regla en `extension/detect.js` y un caso en `test/detect.test.ts` |
 | Una herramienta del asistente | `server/mcp.ts`, con su permiso y su forma de deshacer |
+| Una guía | Sus pasos en `web/lib/guides.ts`, `data-guide` en lo que señala y `<Tour id="..." />` en la pantalla |
 | Una pantalla | `web/pages/`, cargada aparte, más la ruta en `Shell.tsx` y en la prueba de accesibilidad |

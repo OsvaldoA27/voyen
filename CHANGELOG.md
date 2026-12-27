@@ -14,6 +14,7 @@
 - Plex y Jellyfin reparten lo visto según el usuario.
 - Orden por próximo estreno en la biblioteca.
 - **HTTPS incluido** con `compose.https.yml`, en este equipo o con dominio propio.
+- Guía al entrar por primera vez, con recorrido por la pantalla y lista de primeros pasos. Se repite desde el menú de cuenta.
 - Menú de cuenta con perfil y cierre de sesión en todas las pantallas, y casilla para mantener la sesión iniciada.
 - La extensión se descarga desde Ajustes, con los pasos para instalarla.
 - Botón de tema claro y oscuro en el encabezado de la presentación.

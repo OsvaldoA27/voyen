@@ -18,6 +18,7 @@ import { Menu } from '../components/Menu.tsx'
 import { Confirm, Modal } from '../components/Modal.tsx'
 import { Ribbon } from '../components/Ribbon.tsx'
 import { SeasonList } from '../components/SeasonList.tsx'
+import { Tour } from '../components/Tour.tsx'
 import { Stars } from '../components/Stars.tsx'
 import { WorkHistory } from '../components/WorkHistory.tsx'
 import { WorkNotes } from '../components/WorkNotes.tsx'
@@ -89,6 +90,7 @@ export function Work({ id, me }: { id: number; me: Me }) {
                 <Heart size={22} weight={w.favorite ? 'fill' : 'regular'} />
               </button>
               <Menu
+                guide="opciones"
                 className="btn quiet icon"
                 label={t('Más opciones', 'More options')}
                 face={<DotsThree size={24} weight="bold" />}
@@ -151,7 +153,8 @@ export function Work({ id, me }: { id: number; me: Me }) {
               ))}
             </p>
           )}
-          <section className="panel" aria-label={t('Avance', 'Progress')}>
+          <Tour id="obra" />
+          <section className="panel" data-guide="avance" aria-label={t('Avance', 'Progress')}>
             <div className="row between wrap">
               <div>
                 <p className="where num">{whereAmI(w, true)}</p>
@@ -196,7 +199,7 @@ export function Work({ id, me }: { id: number; me: Me }) {
                   options={statusOptions()}
                   onPick={v => (v === 'dropped' ? setDlg('drop') : patch({ status: v }))}
                 />
-                <button className="btn" onClick={() => setDlg('log')}>
+                <button className="btn" data-guide="detalles" onClick={() => setDlg('log')}>
                   {t('Con detalles', 'With details')}
                 </button>
               </div>

@@ -9,6 +9,8 @@ export const watcher = (errors: string[]) => (p: Page) => {
     if (m.type() === 'error' && !/status of 4(0[1349]|22)/.test(m.text())) errors.push(m.text())
   })
 }
+/** Las guías se abren solas una vez por perfil. Las pruebas que no tratan de ellas las omiten al aparecer. */
+export const skipGuides = (p: Page) => p.addLocatorHandler(p.locator('.guide'), () => p.keyboard.press('Escape'))
 /** Accesibilidad en los dos temas y sin desbordar en un teléfono. */
 export const check = async (name: string, on: Page) => {
   await on.waitForTimeout(400)

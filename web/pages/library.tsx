@@ -9,6 +9,7 @@ import { ListsView } from '../components/ListsView.tsx'
 import { More } from '../components/More.tsx'
 import { Select } from '../components/Select.tsx'
 import { KindChips, SearchBox } from '../components/fields.tsx'
+import { Tour } from '../components/Tour.tsx'
 import { Failed, Loading } from '../components/states.tsx'
 import { api } from '../lib/api.ts'
 import { nf } from '../lib/format.ts'
@@ -64,7 +65,9 @@ export function Library() {
             t(total === 1 ? '1 obra' : `${nf(total)} obras`, total === 1 ? '1 title' : `${nf(total)} titles`)}
         </span>
       </header>
+      <Tour id="biblioteca" />
       <Chips
+        guide="vistas"
         label={t('Ver por', 'View by')}
         value={view}
         options={[
@@ -78,7 +81,7 @@ export function Library() {
       {view === 'listas' ? <ListsView /> : view && <LibraryGroups by={view} />}
       {!view && (
         <>
-          <div className="filters">
+          <div className="filters" data-guide="filtros">
             <SearchBox
               label={t('Buscar en tu biblioteca', 'Search your library')}
               value={text}

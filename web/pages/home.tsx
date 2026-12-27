@@ -3,7 +3,9 @@ import { Link } from 'wouter'
 import { Gift, Tray } from '@phosphor-icons/react'
 import type { home } from '../../server/library.ts'
 import { Featured } from '../components/Featured.tsx'
+import { FirstSteps, useFirstSteps } from '../components/FirstSteps.tsx'
 import { Shelf } from '../components/Shelf.tsx'
+import { Tour } from '../components/Tour.tsx'
 import { Continue, Tile } from '../components/cards.tsx'
 import { Failed, Loading } from '../components/states.tsx'
 import { api } from '../lib/api.ts'
@@ -14,6 +16,7 @@ import { eventLabel, posLabel } from '../lib/progress.ts'
 export function Home() {
   const q = useQuery<ReturnType<typeof home>>({ queryKey: ['home'], queryFn: () => api('/home') }),
     h = q.data
+  const steps = useFirstSteps(h?.start)
   if (q.error) return <Failed error={q.error} retry={() => q.refetch()} />
   if (!h) return <Loading />
   if (h.empty && !h.pending && !h.suggested)
@@ -32,11 +35,15 @@ export function Home() {
             <Link className="btn main-action big" href="/buscar">
               {t('Buscar algo', 'Find something')}
             </Link>
-            <Link className="btn big" href="/ajustes?ver=datos">
-              {t('Importar historial', 'Import history')}
-            </Link>
+            {!steps && (
+              <Link className="btn big" href="/ajustes?ver=datos">
+                {t('Importar historial', 'Import history')}
+              </Link>
+            )}
           </div>
         </div>
+        <FirstSteps start={h.start} />
+        <Tour id="inicio" />
       </div>
     )
   const rest = h.continue.filter(c => c.id !== h.featured[0]?.id)
@@ -58,6 +65,7 @@ export function Home() {
           </p>
         </div>
       )}
+      <FirstSteps start={h.start} />
       {h.pending > 0 && (
         <Link className="notice" href="/por-confirmar">
           <Tray size={22} aria-hidden />
@@ -155,6 +163,7 @@ export function Home() {
           </ul>
         </section>
       )}
+      <Tour id="inicio" />
     </div>
   )
 }

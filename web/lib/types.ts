@@ -15,6 +15,7 @@ export type Me = {
     shareHome?: 'none' | 'planned'
     togetherLog?: boolean
     goals?: Record<string, number>
+    guides?: string[]
   }
   hasTmdb: boolean
   private: {
