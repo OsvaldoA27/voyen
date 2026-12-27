@@ -5,7 +5,7 @@ import type { DB } from '../core/db.ts'
 import { AppError } from '../core/errors.ts'
 import type { Service } from './index.ts'
 import { safeGet } from '../core/net.ts'
-import { parseFeed } from '../sources/providers.ts'
+import { parseFeed } from '../sources/providers/podcast.ts'
 import { basic } from './kodi.ts'
 import { Server, lan } from './lan.ts'
 

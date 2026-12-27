@@ -6,11 +6,14 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { setup } from '../helpers.ts'
 import { noonOf } from '../../server/core/text.ts'
-import { netflixTitle, parseCsv, parseImport, previewImport, runImport } from '../../server/transfer/importers.ts'
+import { netflixTitle } from '../../server/transfer/formats/netflix.ts'
+import { parseCsv } from '../../server/transfer/formats/common.ts'
+import { parseImport, previewImport, runImport } from '../../server/transfer/importers.ts'
 import { library } from '../../server/library/browse.ts'
 
 import { history } from '../../server/library/history.ts'
-import { parseFeed, youtubeId } from '../../server/sources/providers.ts'
+import { parseFeed } from '../../server/sources/providers/podcast.ts'
+import { youtubeId } from '../../server/sources/providers/youtube.ts'
 import { exportAll, exportCsv, restoreAll } from '../../server/transfer/portability.ts'
 
 const twice = (s: ReturnType<typeof setup>, rows: any) => {

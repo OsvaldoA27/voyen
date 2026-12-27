@@ -51,8 +51,8 @@ Registro corto: qué se decidió, por qué y qué la haría cambiar. Las del arr
 
 | Quiero agregar | Dónde |
 |---|---|
-| Una fuente de datos | Una entrada en `PROVIDERS` (`server/sources/providers.ts`) y una prueba en `test/live` |
-| Un formato para importar | `FORMATS` y su lector en `server/transfer/importers.ts`, y su ayuda en `ImportSection.tsx` |
+| Una fuente de datos | Un archivo en `server/sources/providers/`, su línea en `PROVIDERS` (`server/sources/providers.ts`) y una prueba en `test/live` |
+| Un formato para importar | Su lector en `server/transfer/formats/`, su línea en `READERS` (`server/transfer/importers.ts`), y su ayuda en `ImportSection.tsx` |
 | Un tema de la API | Un archivo en `server/routes/` con sus reglas aparte, sin HTTP |
 | Un cambio en la base | Una migración al final de la lista en `server/core/db.ts`. Nunca se edita una anterior |
 | Una plataforma al permiso conjunto | Su dirección en `extension/sites.js` |

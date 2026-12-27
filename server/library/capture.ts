@@ -7,7 +7,7 @@ import { tzOf } from '../core/config.ts'
 import { relatedTo } from './groups.ts'
 import { AppError, notFound } from '../core/errors.ts'
 import { localDay, norm, similarity, instantOf } from '../core/text.ts'
-import { youtubeId } from '../sources/providers.ts'
+import { youtubeId } from '../sources/providers/youtube.ts'
 
 export type CaptureInput = LogInput & {
   kind: string

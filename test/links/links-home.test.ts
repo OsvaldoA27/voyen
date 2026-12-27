@@ -8,7 +8,7 @@ import { jellyfin } from '../../server/links/jellyfin.ts'
 import { kodi } from '../../server/links/kodi.ts'
 import { finished, gpodder, mediaKey, record } from '../../server/links/gpodder.ts'
 import { logEvent } from '../../server/library/events.ts'
-import { parseFeed } from '../../server/sources/providers.ts'
+import { parseFeed } from '../../server/sources/providers/podcast.ts'
 import { zoned } from '../../server/core/text.ts'
 
 test('hora local de una zona, también en el cambio de horario', () => {

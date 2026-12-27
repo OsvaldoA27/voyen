@@ -20,9 +20,9 @@ En la raíz solo están los puntos de entrada: `index.ts` arranca, `app.ts` arma
 |---|---|
 | `core/` | La base que usan todos: `db` (base y migraciones), `net` (salidas a internet, esperas y bloqueo de direcciones privadas), `auth`, `config`, `text` y `errors` |
 | `library/` | Tu registro. `works` guarda fichas, `edit` y `merge` las corrigen y unen, `events` anota, `progress` calcula el avance; `card`, `browse`, `home`, `history`, `detail` y `facets` son lo que se lee. `capture` decide qué hacer con lo que llega de fuera. Además `kinds`, `groups`, `lists`, `bulk`, `stats`, `notices` (calendario y avisos) y `music`. `index` es la puerta para quien usa casi todo |
-| `sources/` | De dónde salen los datos de una obra. `providers` tiene una entrada por fuente, todas con `search` y `details`; `places` dice dónde verla; `jobs` son las tareas de fondo e imágenes |
+| `sources/` | De dónde salen los datos de una obra. `providers/` tiene un archivo por fuente, todos con `search` y `details`; `providers` las reúne y busca en ellas; `places` dice dónde verla; `jobs` son las tareas de fondo e imágenes |
 | `links/` | Servidores y cuentas que se revisan cada 15 minutos, un archivo por servicio. `index` es lo común; `media`, los usuarios de Plex y Jellyfin |
-| `transfer/` | Entrar y salir con archivos: `importers` (un lector por formato), `sheet` (cualquier CSV) y `portability` (exportar y restaurar) |
+| `transfer/` | Entrar y salir con archivos: `formats/` tiene un lector por formato; `importers` los reúne, enseña qué traerán y los guarda; `sheet` lee cualquier CSV; `portability` exporta y restaura |
 | `social/` | `shares` son los enlaces públicos; `together`, lo que pasa entre perfiles |
 | `assistant/` | `mcp` son las herramientas del asistente; `assistant`, el registro de sus cambios para deshacerlos |
 | `routes/` | HTTP, un archivo por tema. `guard` pone cabeceras, límites y la exigencia de sesión; `http` es lo común: quién llama, permisos y validación; `schemas`, lo que varias rutas aceptan igual; `page`, la vista previa de los enlaces |
