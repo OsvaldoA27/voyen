@@ -5,6 +5,7 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { useLocation } from 'wouter'
 import { Shell } from './components/layout/Shell.tsx'
 import { Toasts } from './components/ui/Toasts.tsx'
+import { Guard } from './components/ui/Guard.tsx'
 import { Failed } from './components/ui/states.tsx'
 import { qc } from './lib/api.ts'
 import { useSession } from './lib/session.ts'
@@ -36,27 +37,29 @@ function App() {
   return (
     <>
       {s.data && (
-        <Suspense fallback={null}>
-          {path.startsWith('/c/') ? (
-            <Shared code={code ?? 'x'} signedIn={!!signedIn} />
-          ) : path.startsWith('/u/') ? (
-            <PublicPage handle={path.slice(3).replace(/\/$/, '')} signedIn={!!signedIn} />
-          ) : publicOnly ? (
-            <NoPage />
-          ) : LEGAL.includes(path) ? (
-            <Legal path={path} signedIn={!!signedIn} setup={!!setup} />
-          ) : signedIn ? (
-            <Shell />
-          ) : home ? (
-            <Who />
-          ) : front && path !== '/' ? (
-            <CloudGate create={path === '/crear'} />
-          ) : path === '/' && (front || !hosted) ? (
-            <Landing setup={!!setup} hosted={!!front} />
-          ) : (
-            <SignIn setup={!!setup} />
-          )}
-        </Suspense>
+        <Guard>
+          <Suspense fallback={null}>
+            {path.startsWith('/c/') ? (
+              <Shared code={code ?? 'x'} signedIn={!!signedIn} />
+            ) : path.startsWith('/u/') ? (
+              <PublicPage handle={path.slice(3).replace(/\/$/, '')} signedIn={!!signedIn} />
+            ) : publicOnly ? (
+              <NoPage />
+            ) : LEGAL.includes(path) ? (
+              <Legal path={path} signedIn={!!signedIn} setup={!!setup} />
+            ) : signedIn ? (
+              <Shell />
+            ) : home ? (
+              <Who />
+            ) : front && path !== '/' ? (
+              <CloudGate create={path === '/crear'} />
+            ) : path === '/' && (front || !hosted) ? (
+              <Landing setup={!!setup} hosted={!!front} />
+            ) : (
+              <SignIn setup={!!setup} />
+            )}
+          </Suspense>
+        </Guard>
       )}
       <Toasts />
     </>

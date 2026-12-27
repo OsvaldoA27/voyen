@@ -42,6 +42,8 @@ export function openRegistry(root: string) {
       return r ? home(r) : null
     },
     list: () => db.prepare('select * from homes where closed_at is null order by created_at').all().map(home),
+    /** Las que se cerraron: de ellas no debe quedar carpeta. */
+    gone: () => db.prepare('select * from homes where closed_at is not null').all().map(home),
     invite(days = 7) {
       const code = randomBytes(9).toString('base64url')
       db.prepare('insert into invites(code_hash,expires_at) values(?,?)').run(

@@ -252,14 +252,18 @@ test('las imágenes se guardan reducidas y lo que no es imagen no rompe nada', a
       .toBuffer(),
   )
   writeFileSync(join(dir, '2.jpg'), 'no soy una imagen')
+  // Empieza como un JPEG, pero está dañada: se guarda como vino, para no bajarla en cada visita.
+  writeFileSync(join(dir, '3.jpg'), Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]))
   for (const [id, f] of [
     [1, '1.png'],
     [2, '2.jpg'],
+    [3, '3.jpg'],
   ] as const)
     c.db.run("insert into works(id,kind,title,created_at,cover_file) values(?,'movie','x','2024-01-01',?)", id, f)
   const f = (await artFile(c.db, dir, 1, 'cover'))!
   assert.equal((await sharp(f).metadata()).width, 480)
   assert.ok(statSync(f).size < 20_000)
-  assert.match((await artFile(c.db, dir, 2, 'cover'))!, /2-o\.jpg$/)
-  assert.deepEqual(readdirSync(dir).sort(), ['1.webp', '2-o.jpg'])
+  assert.equal(await artFile(c.db, dir, 2, 'cover'), null)
+  assert.match((await artFile(c.db, dir, 3, 'cover'))!, /3-o\.jpg$/)
+  assert.deepEqual(readdirSync(dir).sort(), ['1.webp', '2.jpg', '3-o.jpg'])
 })

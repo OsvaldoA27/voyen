@@ -6,8 +6,14 @@ export const nf = (n: number, d = 0) => new Intl.NumberFormat(loc(), { maximumFr
 export const hours = (m: number) => (m < 60 ? `${nf(m)} min` : `${nf(m / 60, m < 600 ? 1 : 0)} h`)
 export const money = (n: number, c: string) =>
   new Intl.NumberFormat(loc(), { style: 'currency', currency: c }).format(n)
-export const dateOf = (d: string, o: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long', year: 'numeric' }) =>
-  new Intl.DateTimeFormat(loc(), { ...o, ...(d.length === 10 ? { timeZone: 'UTC' } : {}) }).format(new Date(d))
+/** Sin fecha, o con una que no existe, no se escribe nada. */
+export const dateOf = (
+  d: string,
+  o: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long', year: 'numeric' },
+) =>
+  Number.isNaN(Date.parse(d))
+    ? ''
+    : new Intl.DateTimeFormat(loc(), { ...o, ...(d.length === 10 ? { timeZone: 'UTC' } : {}) }).format(new Date(d))
 export const today = () => {
   const d = new Date()
   return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10)

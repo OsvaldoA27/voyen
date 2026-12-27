@@ -67,6 +67,9 @@ Registro corto: qué se decidió, por qué y qué la haría cambiar. Las del arr
 | D61 | En la nube no hay conexiones a servidores de la casa | Para la nube, la red local es la del servidor. Permitirlo dejaría explorarla | No se prevé |
 | D62 | Una cuenta cerrada se borra en el momento, con sus copias, y su nombre no se vuelve a dar | Quien seguía a esa persona no debe acabar leyendo a otra | No se prevé |
 | D63 | Voyen no cobra ni opera una nube propia por ahora | TMDB y MangaBaka limitan el uso comercial, y custodiar historiales ajenos trae obligaciones legales. El modo queda listo y probado | Hay personas que lo piden y permiso escrito de las fuentes |
+| D64 | Todo lo que llega de fuera tiene un tope de tamaño y de tiempo: páginas que se siguen, RSS, portadas y filas de espera | En la nube todas las cuentas comparten el proceso. La revisión de la 0.5 mostró que una sola podía detenerlo | No se prevé |
+| D65 | De una imagen se mira cómo empieza el archivo, no lo que dice el servidor. SVG no entra | Un SVG de 24 KB con nombre de PNG ocupaba los hilos por minutos y nadie podía entrar | No se prevé |
+| D66 | Un enlace a una sola obra sigue abierto aunque se oculte | Se hizo a propósito para esa obra. Se quita en Ajustes | Alguien lo espera de otra forma |
 
 ## Cómo agregar algo
 

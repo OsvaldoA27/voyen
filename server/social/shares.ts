@@ -27,21 +27,24 @@ export type Share = {
   createdAt: string
   expiresAt: string | null
 }
+/** Una fecha que existe. Al leer lo de otro Voyen, una inventada rompería la pantalla que la muestra. */
+export const Day = z.string().refine(d => /^\d{4}-\d\d-\d\d$/.test(d) && !Number.isNaN(Date.parse(d)))
+export const KindSlug = z.string().regex(/^[a-z0-9-]{1,40}$/)
 /** El resumen de un año. También va en el perfil público. */
 export const YearFigures = z.object({
   minutes: z.number(),
   finished: z.number(),
   activeDays: z.number(),
   streak: z.number(),
-  kinds: z.array(z.object({ kind: z.string().max(40), minutes: z.number(), works: z.number() })).max(40),
-  days: z.array(z.object({ day: z.string().max(10), minutes: z.number() })).max(366),
+  kinds: z.array(z.object({ kind: KindSlug, minutes: z.number(), works: z.number() })).max(40),
+  days: z.array(z.object({ day: Day, minutes: z.number() })).max(366),
 })
 export function yearFigures(db: DB, userId: number, year: number): z.output<typeof YearFigures> {
-  const y = stats(db, userId, year)
+  const y = stats(db, userId, year, true)
   return {
     minutes: y.minutes,
     finished: db.get(
-      "select count(distinct v.work_id) n from events v join entries e on e.work_id=v.work_id where v.user_id=? and e.status='done' and v.day between ? and ?",
+      "select count(distinct v.work_id) n from events v join entries e on e.work_id=v.work_id and e.user_id=v.user_id where v.user_id=? and e.status='done' and e.hidden=0 and v.day between ? and ?",
       userId,
       `${year}-01-01`,
       `${year}-12-31`,
@@ -64,6 +67,7 @@ export const Shared = z.object({
   items: z
     .array(
       Item.extend({
+        kind: KindSlug,
         /** Número de la obra en ese Voyen: solo sirve para pedir su portada. */
         n: z.number().int(),
         cover: z.boolean(),
@@ -166,7 +170,13 @@ const publicUrl = (url: string | null | undefined) => {
 }
 export const publicItem = (db: DB, id: number) => {
   const i = itemOf(db, id)
-  return { ...i, coverUrl: publicUrl(i.coverUrl), ids: i.ids.filter(x => x.provider !== 'rss') }
+  // Quien lo recibe rechaza la página entera por un año imposible.
+  return {
+    ...i,
+    year: i.year != null && i.year >= 0 && i.year <= 3000 ? i.year : null,
+    coverUrl: publicUrl(i.coverUrl),
+    ids: i.ids.filter(x => x.provider !== 'rss'),
+  }
 }
 export function shared(db: DB, code: string): Shared {
   const s = find(db, code),
@@ -229,7 +239,8 @@ export async function drawCard(db: DB, dataDir: string, works: number[]) {
   )
   const art = await Promise.all(
     files.map(async (f, i) => ({
-      input: await sharp(f)
+      input: await sharp(f, { limitInputPixels: 60e6 })
+        .timeout({ seconds: 10 })
         .resize(w, h, { fit: 'cover' })
         .composite([{ input: round, blend: 'dest-in' }])
         .png()

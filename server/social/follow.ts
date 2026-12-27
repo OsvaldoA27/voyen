@@ -25,16 +25,21 @@ const own = (db: DB, me: number, id: number) => {
 }
 const dataOf = (f: Row) => JSON.parse(f.data) as PublicProfile
 export const follows = (db: DB, me: number): Follow[] =>
-  db.all('select * from follows where user_id=? order by name collate nocase', me).map(f => ({
-    id: f.id,
-    name: f.name,
-    color: f.color,
-    bio: dataOf(f).bio,
-    url: f.url,
-    checkedAt: f.checked_at,
-    error: f.error,
-  }))
+  db
+    .all('select id,name,color,bio,url,checked_at,error from follows where user_id=? order by name collate nocase', me)
+    .map(f => ({
+      id: f.id,
+      name: f.name,
+      color: f.color,
+      bio: f.bio,
+      url: f.url,
+      checkedAt: f.checked_at,
+      error: f.error,
+    }))
 
+/** Lo que puede pesar la página de alguien, y lo que pueden ocupar todas las que sigue una persona. */
+const PAGE = 3e6,
+  TOTAL = 40e6
 const LOCAL = /^\/u\/([a-z0-9-]{3,30})$/i
 const PRIVATE = 'Dirección no permitida'
 const isAdmin = (db: DB, me: number) => db.get('select role from users where id=?', me)?.role === 'admin'
@@ -56,10 +61,13 @@ async function pull(db: DB, me: number, base: string, path: string, image: boole
     return Buffer.from(await near.arrayBuffer())
   }
   try {
-    const r = await safeGet(base + path, {
-      maxBytes: image ? 8e6 : 12e6,
-      accept: image ? /^image\/(jpeg|png|webp|gif|avif)$/ : /^application\/json$/,
-    })
+    // Sin insistir: un servidor que pide esperar no debe retrasar la lectura de los demás. Ya habrá otra vuelta.
+    const r = await patient.run(false, () =>
+      safeGet(base + path, {
+        maxBytes: image ? 8e6 : PAGE,
+        accept: image ? /^image\/(jpeg|png|webp|gif|avif)$/ : /^application\/json$/,
+      }),
+    )
     return r.body
   } catch (e) {
     if (!(e instanceof AppError && e.message === PRIVATE)) throw e
@@ -87,6 +95,24 @@ async function read(db: DB, me: number, url: string): Promise<PublicProfile> {
   return r.data
 }
 
+/** Guarda lo leído. Lo que usan las listas va en columnas aparte: abrir cada copia entera ocuparía toda la memoria. */
+function keep(db: DB, id: number, user: number, d: PublicProfile) {
+  const data = JSON.stringify(d),
+    others = db.get('select coalesce(sum(length(data)),0) n from follows where user_id=? and id<>?', user, id)!.n
+  if (others + data.length > TOTAL)
+    throw new AppError(422, 'Las páginas que sigues ya ocupan todo el espacio previsto. Deja de seguir alguna')
+  db.run(
+    'update follows set name=?,color=?,bio=?,data=?,news=?,checked_at=?,error=null where id=?',
+    d.name,
+    d.color,
+    d.bio,
+    data,
+    JSON.stringify(newsOf(d)),
+    now(),
+    id,
+  )
+}
+
 /** `mine` son los nombres con los que se llega a este servidor: alguien de casa se lee sin salir a la red. */
 export async function follow(db: DB, me: number, url: string, mine: string[]) {
   const { base, handle } = split(url),
@@ -99,18 +125,20 @@ export async function follow(db: DB, me: number, url: string, mine: string[]) {
     throw new AppError(422, 'Esa página es la tuya')
   const d = await read(db, me, at),
     t = now()
-  return Number(
-    db.run(
-      'insert or ignore into follows(user_id,url,name,color,data,created_at,checked_at) values(?,?,?,?,?,?,?)',
-      me,
-      at,
-      d.name,
-      d.color,
-      JSON.stringify(d),
-      t,
-      t,
-    ).lastInsertRowid,
-  )
+  return db.tx(() => {
+    const id = Number(
+      db.run(
+        "insert into follows(user_id,url,name,data,created_at,checked_at) values(?,?,?,'{}',?,?) on conflict do nothing",
+        me,
+        at,
+        d.name,
+        t,
+        t,
+      ).lastInsertRowid,
+    )
+    keep(db, id, me, d)
+    return id
+  })
 }
 export const unfollow = (db: DB, me: number, id: number) =>
   db.run('delete from follows where id=? and user_id=?', id, me)
@@ -119,21 +147,16 @@ export const unfollow = (db: DB, me: number, id: number) =>
 export const refreshFollows = (db: DB, me?: number) =>
   patient.run(true, async () => {
     const before = new Date(Date.now() - (me ? 60e3 : 3600e3)).toISOString()
+    // Una lista de servidores lentos no se queda con el turno: lo que falte sigue en la próxima vuelta.
+    const until = Date.now() + 120e3
     for (const f of db.all(
       `select id,user_id,url from follows where checked_at<? ${me ? 'and user_id=?' : ''} order by checked_at limit 200`,
       before,
       ...(me ? [me] : []),
-    ))
+    )) {
+      if (Date.now() > until) break
       try {
-        const d = await read(db, f.user_id, f.url)
-        db.run(
-          'update follows set name=?,color=?,data=?,checked_at=?,error=null where id=?',
-          d.name,
-          d.color,
-          JSON.stringify(d),
-          now(),
-          f.id,
-        )
+        keep(db, f.id, f.user_id, await read(db, f.user_id, f.url))
       } catch (e) {
         const why = e instanceof AppError ? e.message : 'No se pudo leer'
         // Si apagó su página, su copia también se va: dejó de querer enseñarlo.
@@ -141,7 +164,7 @@ export const refreshFollows = (db: DB, me?: number) =>
           const d = dataOf(db.get('select data from follows where id=?', f.id) ?? { data: '{}' }),
             none = { works: [], favorites: [], now: [], reviews: [], history: [], ratings: [], planned: [], lists: [] }
           db.run(
-            'update follows set data=?,checked_at=?,error=? where id=?',
+            "update follows set bio='',news='[]',data=?,checked_at=?,error=? where id=?",
             JSON.stringify({ ...d, ...none, bio: '', links: [], numbers: null }),
             now(),
             why,
@@ -149,6 +172,7 @@ export const refreshFollows = (db: DB, me?: number) =>
           )
         } else db.run('update follows set checked_at=?,error=? where id=?', now(), why, f.id)
       }
+    }
   })
 
 export async function followCover(db: DB, dataDir: string, me: number, id: number, work: number) {
@@ -192,35 +216,30 @@ export type News = {
   review: { text: string; spoiler: boolean } | null
   at: { season: number | null; from: number | null; number: number | null } | null
 }
+type Recent = Pick<News, 'day' | 'review' | 'at'> & { w: Work }
+const latest = <T extends { day: string }>(l: T[]) => l.sort((a, b) => b.day.localeCompare(a.day)).slice(0, 60)
+/** Lo último de una página, listo para mezclarse con lo de los demás sin volver a abrirla. */
+function newsOf(d: PublicProfile): Recent[] {
+  const by = new Map(d.works.map(w => [w.n, w])),
+    w = (n: number) => by.get(n)!
+  return latest([
+    ...d.reviews
+      .filter(r => by.has(r.n))
+      .map(r => ({ day: r.day, w: w(r.n), review: { text: r.text, spoiler: r.spoiler }, at: null })),
+    ...d.history
+      .filter(h => by.has(h.n))
+      .map(h => ({ day: h.day, w: w(h.n), review: null, at: { season: h.season, from: h.from, number: h.number } })),
+  ])
+}
 export function news(db: DB, me: number): News[] {
-  return db
-    .all('select * from follows where user_id=?', me)
-    .flatMap(f => {
-      const d = dataOf(f),
-        by = new Map(d.works.map(w => [w.n, w])),
-        who = { id: f.id as number, name: f.name as string, color: f.color as number }
-      return [
-        ...d.reviews.map(r => ({
-          who,
-          f,
-          day: r.day,
-          w: by.get(r.n),
-          review: { text: r.text, spoiler: r.spoiler },
-          at: null,
-        })),
-        ...d.history.map(h => ({ who, f, day: h.day, w: by.get(h.n), review: null, at: h })),
-      ]
-    })
-    .filter(x => x.w)
-    .sort((a, b) => b.day.localeCompare(a.day))
-    .slice(0, 60)
-    .map(({ who, f, day, w, review, at }) => ({
-      who,
-      day,
-      work: theirs(db, me, f.id, w!),
-      review,
-      at: at && { season: at.season, from: at.from, number: at.number },
-    }))
+  let all: (Recent & { who: News['who'] })[] = []
+  // De una en una, quedándose solo con lo más nuevo.
+  for (const { id } of db.all('select id from follows where user_id=?', me)) {
+    const f = db.get('select name,color,news from follows where id=?', id)!,
+      who = { id: id as number, name: f.name as string, color: f.color as number }
+    all = latest([...all, ...(JSON.parse(f.news) as Recent[]).map(x => ({ ...x, who }))])
+  }
+  return all.map(({ who, day, w, review, at }) => ({ who, day, work: theirs(db, me, who.id, w), review, at }))
 }
 
 /** Media estrella de diferencia cuenta como coincidir. */

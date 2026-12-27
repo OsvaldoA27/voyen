@@ -1,12 +1,25 @@
 import type { Unit } from '../../library/works.ts'
 import { AppError } from '../../core/errors.ts'
-import { fetchJson, safeGet } from '../../core/net.ts'
+import { fetchJson, hosted, safeGet } from '../../core/net.ts'
 import { stripHtml } from '../../core/text.ts'
 import { type Provider, some, enc } from './common.ts'
 
+// El RSS lo escribe cualquiera y puede pesar megas. Se busca con `indexOf`, que avanza una vez por el texto: una
+// expresión regular vuelve atrás por cada etiqueta sin cerrar y puede detener el proceso.
+/** Dónde abre la primera etiqueta con ese nombre: sus atributos y la posición de lo que sigue. */
+function openTag(s: string, tag: string) {
+  for (let i = s.indexOf(`<${tag}`); i >= 0; i = s.indexOf(`<${tag}`, i + 1)) {
+    const from = i + tag.length + 1
+    if (!/[\s/>]/.test(s[from] ?? '')) continue
+    const end = s.indexOf('>', from)
+    return end < 0 ? null : { attrs: s.slice(from, Math.min(end, from + 4000)), end: end + 1 }
+  }
+  return null
+}
 const xml = (s: string, tag: string) => {
-  const m = new RegExp(`<${tag}(?:\\s[^>]*)?>([\\s\\S]*?)</${tag}>`).exec(s)?.[1]
-  return m == null ? null : stripHtml(m.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1'))
+  const o = openTag(s, tag),
+    close = o ? s.indexOf(`</${tag}>`, o.end) : -1
+  return close < 0 ? null : stripHtml(s.slice(o!.end, close).replaceAll('<![CDATA[', '').replaceAll(']]>', ''))
 }
 
 export function parseFeed(body: string) {
@@ -39,7 +52,7 @@ export function parseFeed(body: string) {
   /** Título de cada episodio por la dirección de su audio, sin protocolo ni parámetros. */
   const media: Record<string, string> = {}
   for (const i of items) {
-    const url = /<enclosure[^>]*\burl=["']([^"']+)/.exec(i)?.[1],
+    const url = /\burl=["']([^"']+)/.exec(openTag(i, 'enclosure')?.attrs ?? '')?.[1],
       name = xml(i, 'title')
     if (url && name)
       media[
@@ -55,7 +68,7 @@ export function parseFeed(body: string) {
     author: xml(head, 'itunes:author'),
     summary: xml(head, 'description'),
     image:
-      /<itunes:image[^>]*href="([^"]+)"/.exec(head)?.[1]?.replace(/&amp;/g, '&') ??
+      /\bhref="([^"]+)"/.exec(openTag(head, 'itunes:image')?.attrs ?? '')?.[1]?.replace(/&amp;/g, '&') ??
       xml(xml(head, 'image') ?? '', 'url'),
     link: xml(head, 'link'),
     units,
@@ -80,7 +93,7 @@ export const podcast: Provider = {
     }))
   },
   async details(id) {
-    const f = parseFeed((await safeGet(id, { maxBytes: 40e6 })).body.toString('utf8'))
+    const f = parseFeed((await safeGet(id, { maxBytes: hosted() ? 15e6 : 40e6 })).body.toString('utf8'))
     return {
       provider: 'rss',
       externalId: id,

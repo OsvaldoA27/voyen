@@ -42,7 +42,15 @@ const KIND: Record<string, () => [one: string, many: string, unit: string, short
 /** Nombre, plural, unidad, prefijo corto y verbo de cada tipo. */
 export const kindWords = (s: string) => {
   const c = customKinds.find(k => k.slug === s && k.label)
-  return KIND[s]?.() ?? [c?.label ?? s, c?.plural ?? s, c?.unit ?? '', '', t('Registrar', 'Log')]
+  return (
+    (Object.hasOwn(KIND, s) ? KIND[s]() : null) ?? [
+      c?.label ?? s,
+      c?.plural ?? s,
+      c?.unit ?? '',
+      '',
+      t('Registrar', 'Log'),
+    ]
+  )
 }
 export const kindName = (s: string) => kindWords(s)[0]
 export const kindPlural = (s: string) => kindWords(s)[1]

@@ -19,6 +19,7 @@ import {
 } from '@phosphor-icons/react'
 import { Avatar } from '../ui/Avatar.tsx'
 import { Brand } from './Brand.tsx'
+import { Guard } from '../ui/Guard.tsx'
 import { Menu } from '../ui/Menu.tsx'
 import { Failed } from '../ui/states.tsx'
 import { api } from '../../lib/api.ts'
@@ -121,42 +122,44 @@ export function Shell() {
             </div>
           </header>
           <main className="main" key={path}>
-            <Suspense fallback={null}>
-              <Switch>
-                <Route path="/" component={Home} />
-                <Route path="/buscar" component={Search} />
-                <Route path="/biblioteca" component={Library} />
-                <Route path="/obra/:id">{p => <Work id={+p.id} me={me.data} />}</Route>
-                <Route path="/lista/:id">{p => <ListPage id={+p.id} me={me.data} />}</Route>
-                <Route path="/hoy">
-                  <Tonight me={me.data} />
-                </Route>
-                <Route path="/recibir">
-                  <Receive />
-                </Route>
-                <Route path="/gente" component={People} />
-                <Route path="/gente/:id">{p => <Person id={+p.id} />}</Route>
-                <Route path="/musica">
-                  <Music />
-                </Route>
-                <Route path="/diario" component={Diary} />
-                <Route path="/numeros">
-                  <Numbers me={me.data} />
-                </Route>
-                <Route path="/por-confirmar" component={Inbox} />
-                <Route path="/ajustes">
-                  <Settings me={me.data} />
-                </Route>
-                <Route>
-                  <div className="empty">
-                    <h1>{t('Esta página no existe', 'This page does not exist')}</h1>
-                    <Link className="btn" href="/">
-                      {t('Ir al inicio', 'Go home')}
-                    </Link>
-                  </div>
-                </Route>
-              </Switch>
-            </Suspense>
+            <Guard>
+              <Suspense fallback={null}>
+                <Switch>
+                  <Route path="/" component={Home} />
+                  <Route path="/buscar" component={Search} />
+                  <Route path="/biblioteca" component={Library} />
+                  <Route path="/obra/:id">{p => <Work id={+p.id} me={me.data} />}</Route>
+                  <Route path="/lista/:id">{p => <ListPage id={+p.id} me={me.data} />}</Route>
+                  <Route path="/hoy">
+                    <Tonight me={me.data} />
+                  </Route>
+                  <Route path="/recibir">
+                    <Receive />
+                  </Route>
+                  <Route path="/gente" component={People} />
+                  <Route path="/gente/:id">{p => <Person id={+p.id} />}</Route>
+                  <Route path="/musica">
+                    <Music />
+                  </Route>
+                  <Route path="/diario" component={Diary} />
+                  <Route path="/numeros">
+                    <Numbers me={me.data} />
+                  </Route>
+                  <Route path="/por-confirmar" component={Inbox} />
+                  <Route path="/ajustes">
+                    <Settings me={me.data} />
+                  </Route>
+                  <Route>
+                    <div className="empty">
+                      <h1>{t('Esta página no existe', 'This page does not exist')}</h1>
+                      <Link className="btn" href="/">
+                        {t('Ir al inicio', 'Go home')}
+                      </Link>
+                    </div>
+                  </Route>
+                </Switch>
+              </Suspense>
+            </Guard>
           </main>
         </div>
         <nav className="tabs" aria-label={t('Principal', 'Main')}>

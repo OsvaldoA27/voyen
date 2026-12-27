@@ -104,6 +104,10 @@ export function removeLink(db: DB, userId: number, id: number) {
   // Aunque el servicio no conteste, aquí ya se quitó.
   if (l) SERVICES[l.kind].close?.(JSON.parse(l.config)).catch(() => {})
 }
+/** Al cerrar una cuenta de la nube: no se dejan sesiones abiertas en otros servicios. */
+export const closeLinks = (db: DB) => {
+  for (const l of db.all('select id,user_id from links')) removeLink(db, l.user_id, l.id)
+}
 
 export async function syncLink(db: DB, dir: string, id: number) {
   const l = db.get('select * from links where id=?', id)

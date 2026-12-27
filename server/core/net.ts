@@ -31,11 +31,13 @@ const GAP: Record<string, number> = {
   'ws.audioscrobbler.com': 250,
 }
 const nextSlot = new Map<string, number>()
-async function slot(host: string) {
-  const t = Math.max(Date.now(), nextSlot.get(host) ?? 0)
-  if (t - Date.now() > 8000 && !patient.getStore())
+/** `lane` separa lo que apuntan las personas de lo que Voyen consulta: mil portadas no deben tapar la búsqueda. */
+async function slot(host: string, lane = host) {
+  const t = Math.max(Date.now(), nextSlot.get(lane) ?? 0)
+  // En la nube nadie forma una fila sin fin: la espera es de todas las cuentas.
+  if (t - Date.now() > (patient.getStore() ? (hosted() ? 60_000 : Infinity) : 8000))
     throw new AppError(502, `${host} pidió esperar ${Math.ceil((t - Date.now()) / 1000)} segundos`)
-  nextSlot.set(host, t + (GAP[host] ?? 50))
+  nextSlot.set(lane, t + (GAP[host] ?? 50))
   if (t > Date.now()) await new Promise(r => setTimeout(r, t - Date.now()))
 }
 
@@ -132,7 +134,8 @@ export async function safeGet(
       if (!list.length || list.some(a => isPrivate(a.address))) return cb(new AppError(422, 'Dirección no permitida'))
       o.all ? cb(null, list) : cb(null, list[0].address, list[0].family)
     })
-  await slot(host)
+  const lane = `fuera:${host}`
+  await slot(host, lane)
   const res = await new Promise<http.IncomingMessage>((ok, no) => {
     const req = (u.protocol === 'https:' ? https : http).request(
       u,
@@ -161,7 +164,7 @@ export async function safeGet(
   const type = (res.headers['content-type'] ?? '').split(';')[0].trim().toLowerCase()
   if (opts.post ? code < 200 || code >= 300 : code !== 200) {
     res.destroy()
-    if (code === 429) nextSlot.set(host, Date.now() + Math.min(120, Number(res.headers['retry-after']) || 10) * 1000)
+    if (code === 429) nextSlot.set(lane, Date.now() + Math.min(120, Number(res.headers['retry-after']) || 10) * 1000)
     if (code === 429 && patient.getStore() && hops < 5) return safeGet(url, opts, hops + 1)
     throw new AppError(502, `${host} respondió ${code}`)
   }

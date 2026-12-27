@@ -184,3 +184,22 @@ test('crear cuentas sin parar desde un mismo lugar se frena', async () => {
   for (let i = 0; i < 10; i++) assert.equal((await create('ana', 'inventada')).status, 403)
   assert.equal((await create('ana', 'inventada')).status, 429)
 })
+
+test('equivocarse en una cuenta no bloquea a las demás de la misma red, pero probar en todas sí se frena', async () => {
+  const { create, at } = cloud()
+  await create('ana')
+  await create('beto')
+  const bad = (h: string) => at(h)('POST', '/api/login', { username: h, password: 'otra-cosa' })
+  for (let i = 0; i < 8; i++) assert.equal((await bad('ana')).status, 401)
+  assert.equal((await bad('ana')).status, 429)
+  assert.equal((await at('beto')('POST', '/api/login', { username: 'beto', password: PASS })).status, 200)
+})
+test('cerrar dos veces a la vez cierra una', async () => {
+  const { create, enter, root, c } = cloud()
+  await create('ana')
+  const ana = await enter('ana'),
+    dir = c.registry.find('ana')!.dir
+  const r = await Promise.all([1, 2].map(() => ana('POST', '/api/cloud/close', { password: PASS })))
+  assert.ok(r.every(x => x.status === 200))
+  assert.ok(!existsSync(join(root, 'homes', dir)))
+})

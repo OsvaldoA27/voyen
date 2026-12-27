@@ -35,12 +35,15 @@ export function attempt(key: string, max: number, minutes: number) {
   return () => void now.n--
 }
 export async function login(db: DB, username: string, password: string, ip: string, keep = true) {
-  const forgive = attempt(ip, 8, 15),
+  // En la nube, equivocarse en una cuenta no bloquea las demás de la misma red; el segundo tope frena a quien prueba en todas.
+  const all = attempt(`entrar:${ip}`, 40, 15),
+    forgive = attempt(`entrar:${where(db)}:${ip}`, 8, 15),
     u = db.get('select id,password_hash from users where username=?', username)
   // Se calcula siempre el hash para no revelar si el usuario existe o no tiene contraseña.
   const ok = await verify(password, u?.password_hash || NOBODY)
   if (!u?.password_hash || !ok) throw new AppError(401, 'Usuario o contraseña incorrectos')
   forgive()
+  all()
   return openSession(db, u.id, false, keep)
 }
 /** `home` marca un equipo de la casa: ahí se elige perfil, y `userId` nulo es que nadie ha elegido. */

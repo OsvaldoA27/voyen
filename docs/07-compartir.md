@@ -54,7 +54,7 @@ Abrir `/recibir` nunca agrega nada por sí solo.
 | Calificaciones, historial por día, pendientes, listas y números del año | Apagado |
 
 - **Reseña y nota son distintas.** La nota nunca sale. La reseña se escribe en la ficha y puede avisar que tiene spoilers: entonces no se lee sin pedirlo, ni viaja en el canal Atom.
-- **Ocultar una obra** la quita de todos los apartados, de tus listas compartidas y de tu año.
+- **Ocultar una obra** la quita de todos los apartados, de tus listas compartidas y de los números del año, sin dejar rastro de su tipo ni de sus minutos. Un enlace que hiciste solo para esa obra sigue abierto hasta que lo quites en Ajustes.
 - Las listas salen una por una, no todas de golpe.
 - A los buscadores se les pide no mostrarla, salvo que lo permitas.
 - Un perfil infantil no puede tener página.
@@ -65,6 +65,7 @@ En Gente se pega la dirección de su página, o se pulsa "Seguir en mi Voyen" de
 
 - **Novedades:** sus reseñas y lo que anotó, si publica su historial.
 - **Comparar:** en cuántas obras coinciden de las que calificaron los dos, lo que le gustó y no has visto, lo que ambos tienen pendiente y en qué no coinciden. Hace falta que publique sus calificaciones.
+- Hay un límite: 3 MB por página, 3000 obras y 40 MB entre todas las que sigues. Una página con más obras enseña las primeras 3000.
 - Si apaga su página, tu copia se vacía en la siguiente lectura.
 - Solo quien administra puede seguir una dirección de una red privada.
 

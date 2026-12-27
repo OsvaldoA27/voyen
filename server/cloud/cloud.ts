@@ -1,7 +1,7 @@
 import type { Context } from 'hono'
 import { getCookie } from 'hono/cookie'
 import { readdirSync, rmSync, statSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, relative, sep } from 'node:path'
 import { z } from 'zod'
 import { base, createApp, nothing } from '../app.ts'
 import { attempt } from '../core/auth.ts'
@@ -12,6 +12,7 @@ import { inside } from '../core/net.ts'
 import { Settings } from '../routes/account.ts'
 import { type App, COOKIE, Password, body, str, urlOf } from '../routes/http.ts'
 import { webRoutes } from '../routes/web.ts'
+import { closeLinks } from '../links/index.ts'
 import type { Place } from '../schedule.ts'
 import { PROVIDERS } from '../sources/providers.ts'
 import { type Home, openRegistry } from './registry.ts'
@@ -34,7 +35,7 @@ type Open = { app: App; db: DB; dataDir: string; seen: number }
 
 const sizeOf = (dir: string): number =>
   readdirSync(dir, { withFileTypes: true, recursive: true })
-    .filter(f => f.isFile() && !f.parentPath.includes('/backups'))
+    .filter(f => f.isFile() && relative(dir, f.parentPath).split(sep)[0] !== 'backups')
     .reduce((n, f) => n + (statSync(join(f.parentPath, f.name), { throwIfNoEntry: false })?.size ?? 0), 0)
 
 export function createCloud({ root, host, ip = () => 'local', max = 200, quotaMb = 500 }: CloudOptions) {
@@ -44,6 +45,22 @@ export function createCloud({ root, host, ip = () => 'local', max = 200, quotaMb
     // ponytail: las cuentas abiertas no se cierran hasta reiniciar; `max` limita cuántas pueden ser.
     open = new Map<string, Open>(),
     folder = (h: Home) => join(root, 'homes', h.dir)
+
+  // Un corte de luz puede dejar una cuenta a medio borrar o a medio crear. Solo se toca lo que consta como cerrado y
+  // lo que nadie llegó a abrir: una carpeta que no aparece en el directorio puede ser de un respaldo mal restaurado.
+  for (const h of registry.gone()) rmSync(folder(h), { recursive: true, force: true })
+  for (const h of registry.list())
+    if (h.seenAt === h.createdAt)
+      try {
+        const { db } = start(h)
+        if (db.get('select 1 from users limit 1')) continue
+        open.delete(h.handle)
+        db.close()
+        rmSync(folder(h), { recursive: true, force: true })
+        registry.release(h.handle)
+      } catch (e) {
+        console.error('No se pudo abrir una cuenta:', e)
+      }
 
   function start(h: Home): Open {
     const cur = open.get(h.handle)
@@ -60,6 +77,9 @@ export function createCloud({ root, host, ip = () => 'local', max = 200, quotaMb
           return size.full
         },
         close() {
+          // Dos solicitudes juntas: la segunda ya no tiene qué cerrar.
+          if (open.get(h.handle)?.db !== db) return
+          closeLinks(db)
           registry.closed(h.handle)
           open.delete(h.handle)
           db.close()
@@ -165,8 +185,14 @@ export function createCloud({ root, host, ip = () => 'local', max = 200, quotaMb
       const month = new Date(Date.now() - 30 * 864e5).toISOString()
       for (const h of registry.list())
         if (!h.suspended && h.seenAt > month && registry.find(h.handle)) {
-          const { db, dataDir } = start(h)
-          yield { db, dataDir, keep: 3 }
+          let o: Open
+          try {
+            o = start(h)
+          } catch (e) {
+            console.error('No se pudo abrir una cuenta:', e)
+            continue
+          }
+          yield { db: o.db, dataDir: o.dataDir, keep: 3 }
         }
     },
     close() {

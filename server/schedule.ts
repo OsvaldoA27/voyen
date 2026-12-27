@@ -14,13 +14,18 @@ export function schedule(places: () => Iterable<Place>) {
     const run = async () => {
       if (busy) return
       busy = true
-      for (const p of places())
-        try {
-          await task(p)
-        } catch (e) {
-          console.error('Tarea de fondo:', e)
-        }
-      busy = false
+      try {
+        for (const p of places())
+          try {
+            await task(p)
+          } catch (e) {
+            console.error('Tarea de fondo:', e)
+          }
+      } catch (e) {
+        console.error('Tarea de fondo:', e)
+      } finally {
+        busy = false
+      }
     }
     setTimeout(run, first * 1000).unref()
     setInterval(run, minutes * 60e3).unref()

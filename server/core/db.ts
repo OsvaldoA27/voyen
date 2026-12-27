@@ -192,8 +192,9 @@ create table public_profiles (
 );
 create table follows (
   id integer primary key autoincrement, user_id integer not null references users on delete cascade, url text not null,
-  name text not null, color integer not null default 0, data text not null, created_at text not null,
-  checked_at text not null, error text, unique (user_id, url)
+  name text not null, color integer not null default 0, bio text not null default '', data text not null,
+  news text not null default '[]', created_at text not null, checked_at text not null, error text,
+  unique (user_id, url)
 );
 `,
 ]

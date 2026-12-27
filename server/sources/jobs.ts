@@ -261,17 +261,47 @@ const EXT: Record<string, string> = {
 type Art = 'cover' | 'backdrop'
 sharp.cache(false)
 sharp.concurrency(1)
+/**
+ * Lo que dice el servidor sobre el tipo no basta: un SVG con nombre de PNG se dibujaría, y sus filtros pueden
+ * tardar minutos. Se mira cómo empieza el archivo.
+ */
+export function isPicture(b: Uint8Array) {
+  const h = Buffer.from(b.subarray(0, 12)).toString('latin1')
+  return (
+    h.startsWith('\xff\xd8\xff') ||
+    h.startsWith('\x89PNG\r\n\x1a\n') ||
+    /^GIF8[79]a/.test(h) ||
+    (h.startsWith('RIFF') && h.slice(8) === 'WEBP') ||
+    (h[0] === '\0' && /^ftyp(avif|avis|mif1)$/.test(h.slice(4)))
+  )
+}
+// Convertir ocupa los mismos hilos que comprobar contraseñas y leer archivos: de dos en dos siempre queda lugar.
+let busy = 0
+const waiting: (() => void)[] = []
 /** Las fuentes mandan originales de más de 1 MB. Se guardan al doble de lo que se ve en pantalla, y no más. */
-export const shrink = (body: Uint8Array, art: Art) =>
-  sharp(body, { limitInputPixels: 60e6 })
-    .rotate()
-    .resize({ width: art === 'cover' ? 480 : 1920, withoutEnlargement: true })
-    .webp({ quality: art === 'cover' ? 80 : 72 })
-    .toBuffer()
+export async function shrink(body: Uint8Array, art: Art) {
+  if (!isPicture(body)) throw new AppError(422, 'Eso no es una imagen')
+  if (busy < 2) busy++
+  else await new Promise<void>(ok => waiting.push(ok))
+  try {
+    return await sharp(body, { limitInputPixels: 60e6 })
+      .rotate()
+      .resize({ width: art === 'cover' ? 480 : 1920, withoutEnlargement: true })
+      .webp({ quality: art === 'cover' ? 80 : 72 })
+      .timeout({ seconds: 10 })
+      .toBuffer()
+  } finally {
+    // El turno pasa directo a quien espera; solo se libera si no hay nadie.
+    const next = waiting.shift()
+    if (next) next()
+    else busy--
+  }
+}
 
 /** Guarda una portada que ya se tiene en la mano, sin dirección de dónde volver a bajarla. */
 export async function keepCover(db: DB, dir: string, workId: number, body: Uint8Array) {
   const small = await shrink(body, 'cover')
+  if (!db.get('select 1 from works where id=?', workId)) return
   mkdirSync(dir, { recursive: true })
   writeFileSync(join(dir, `${workId}.webp`), small)
   db.run('update works set cover_file=? where id=?', `${workId}.webp`, workId)
@@ -292,7 +322,10 @@ export function artFile(db: DB, dir: string, workId: number, art: Art): Promise<
     const { body, type } = old
       ? { body: readFileSync(old), type: '' }
       : await patient.run(true, () => safeGet(w!.url, { maxBytes: 8e6, accept: /^image\/(jpeg|png|webp|gif|avif)$/ }))
+    if (!isPicture(body)) return null
     const small = await shrink(body, art).catch(() => null)
+    // La obra o la cuenta entera pudieron borrarse mientras bajaba: no debe quedar nada escrito.
+    if (!db.get('select 1 from works where id=?', workId)) return null
     mkdirSync(dir, { recursive: true })
     const ext = small ? '.webp' : `-o.${EXT[type] ?? old!.split('.').pop()}`,
       f = `${workId}${art === 'cover' ? '' : '-ancha'}${ext}`

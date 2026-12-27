@@ -5,7 +5,7 @@ import { AppError, notFound } from '../core/errors.ts'
 import { norm } from '../core/text.ts'
 import { SELECT, card } from '../library/card.ts'
 import { Item, artFile } from '../sources/jobs.ts'
-import { YearFigures, drawCard, publicItem, yearFigures } from './shares.ts'
+import { Day, KindSlug, YearFigures, drawCard, publicItem, yearFigures } from './shares.ts'
 
 /** Lo que una persona puede enseñar en su página. Cada apartado se enciende aparte. */
 export const SECTIONS = ['favorites', 'now', 'reviews', 'history', 'ratings', 'planned', 'lists', 'numbers'] as const
@@ -35,6 +35,10 @@ export const ProfileInput = z.object({
 })
 export type ProfileInput = z.output<typeof ProfileInput>
 
+/** Obras por página. Cada visita la arma y quien sigue la guarda: sin tope, una sola detendría a los demás. */
+const WORKS = 3000
+/** Letras de reseñas por página, por lo mismo. */
+const LETTERS = 300_000
 const n = z.number().int()
 const Place = z.object({ season: z.number().nullable(), number: z.number().nullable() })
 /** Lo que sale a internet. Se arma campo por campo, y así mismo se revisa lo que llega de otro Voyen. */
@@ -51,18 +55,19 @@ export const PublicProfile = z.object({
   works: z
     .array(
       Item.omit({ summary: true }).extend({
+        kind: KindSlug,
         n,
         cover: z.boolean(),
         rating: z.number().min(0).max(5).nullable(),
       }),
     )
-    .max(8000),
+    .max(WORKS),
   favorites: z.array(n).max(100),
   now: z.array(Place.extend({ n, seen: z.number(), total: z.number().nullable() })).max(100),
   reviews: z
-    .array(z.object({ n, text: z.string().max(10000), spoiler: z.boolean(), day: z.string().max(10) }))
+    .array(z.object({ n, text: z.string().max(10000), spoiler: z.boolean(), day: Day.or(z.literal('')) }))
     .max(500),
-  history: z.array(Place.extend({ n, day: z.string().max(10), from: z.number().nullable() })).max(200),
+  history: z.array(Place.extend({ n, day: Day, from: z.number().nullable() })).max(200),
   ratings: z.array(n).max(5000),
   planned: z.array(n).max(2000),
   lists: z
@@ -125,20 +130,23 @@ export function publicProfile(db: DB, handle: string, full = false): PublicProfi
     o = optionsOf(p),
     on = (s: Section) => o.sections.includes(s),
     used = new Set<number>(),
-    use = (id: number) => (used.add(id), id),
+    use = (id: number) => (used.has(id) || used.size < WORKS) && (used.add(id), true),
     ids = (s: Section, where: string, max: number) =>
       on(s)
         ? db
             .all(`select work_id w from entries where user_id=? and hidden=0 and ${where} limit ${max}`, me)
-            .map(r => use(r.w))
+            .flatMap(r => (use(r.w) ? [r.w as number] : []))
         : []
+  let letters = 0
   const favorites = ids('favorites', 'favorite=1 order by rating desc nulls last,updated_at desc', 12),
     ratings = ids('ratings', 'rating is not null order by rating desc,updated_at desc', full ? 5000 : 24),
     planned = ids('planned', "status='planned' order by created_at desc", full ? 2000 : 12),
     now = on('now')
-      ? db.all(`${SELECT} and e.status='active' and e.hidden=0 order by e.updated_at desc limit 12`, me).map(r => {
+      ? db.all(`${SELECT} and e.status='active' and e.hidden=0 order by e.updated_at desc limit 12`, me).flatMap(r => {
           const { season, number, seen, total } = card(db, r).progress
-          return { n: use(r.work_id), season: season ?? null, number: number ?? null, seen, total: total ?? null }
+          return use(r.work_id)
+            ? [{ n: r.work_id as number, season: season ?? null, number: number ?? null, seen, total: total ?? null }]
+            : []
         })
       : [],
     reviews = on('reviews')
@@ -147,7 +155,13 @@ export function publicProfile(db: DB, handle: string, full = false): PublicProfi
             "select work_id w,review,review_spoiler s,reviewed_at at from entries where user_id=? and hidden=0 and review<>'' order by reviewed_at desc limit 200",
             me,
           )
-          .map(r => ({ n: use(r.w), text: r.review as string, spoiler: !!r.s, day: (r.at ?? '').slice(0, 10) }))
+          .filter(r => (letters += r.review.length) <= LETTERS && use(r.w))
+          .map(r => ({
+            n: r.w as number,
+            text: r.review as string,
+            spoiler: !!r.s,
+            day: Day.safeParse((r.at ?? '').slice(0, 10)).data ?? '',
+          }))
       : [],
     // Un día y no una hora: a qué hora ves algo no le toca saberlo a nadie.
     history = on('history')
@@ -159,7 +173,8 @@ export function publicProfile(db: DB, handle: string, full = false): PublicProfi
             me,
             full ? 100 : 30,
           )
-          .map(r => ({ n: use(r.w), day: r.day, season: r.season, from: r.a, number: r.b }))
+          .filter(r => Day.safeParse(r.day).success && use(r.w))
+          .map(r => ({ n: r.w as number, day: r.day as string, season: r.season, from: r.a, number: r.b }))
       : [],
     lists = on('lists')
       ? db
@@ -172,11 +187,11 @@ export function publicProfile(db: DB, handle: string, full = false): PublicProfi
             description: l.description,
             items: db
               .all(
-                'select i.work_id w from list_items i join entries e on e.work_id=i.work_id where i.list_id=? and e.user_id=? and e.hidden=0 order by i.position',
+                'select i.work_id w from list_items i join entries e on e.work_id=i.work_id where i.list_id=? and e.user_id=? and e.hidden=0 order by i.position limit 1000',
                 l.id,
                 me,
               )
-              .map(r => use(r.w)),
+              .flatMap(r => (use(r.w) ? [r.w as number] : [])),
           }))
       : [],
     year = new Date().getUTCFullYear()

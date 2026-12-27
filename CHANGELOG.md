@@ -16,6 +16,8 @@
 
 - Las notas ahora se llaman "Notas privadas", para no confundirlas con una reseña.
 - Fuera de la sesión, el avance de una serie no decía la temporada.
+- El año compartido contaba como terminadas obras que terminó otra persona de la familia.
+- Una portada que en realidad era un SVG o un podcast mal formado podían detener el servidor. Más en la [validación](docs/05-validacion.md#seguridad).
 
 ## 0.4.0 - 27 de diciembre de 2026
 

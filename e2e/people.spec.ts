@@ -116,3 +116,16 @@ test('apagar la página la quita de todos lados', async () => {
   await luis.getByRole('dialog').getByRole('button', { name: 'Dejar de seguir' }).click()
   await expect(luis.getByRole('heading', { name: 'Sigue a alguien que use Voyen' })).toBeVisible()
 })
+
+test('si algo de una pantalla no se puede dibujar, el menú sigue ahí', async () => {
+  // Página aparte: aquí el error de consola es lo que se busca.
+  const p = await ana.context().newPage()
+  await skipGuides(p)
+  await p.route('**/api/follows', r => r.fulfill({ json: [{ id: 1, name: 'Vera', color: 1, bio: '', error: null }] }))
+  await p.route('**/api/follows/news', r => r.fulfill({ json: [{ who: null, day: null, work: null }] }))
+  await p.goto('/gente')
+  await expect(p.getByRole('heading', { name: 'No se pudo cargar' })).toBeVisible()
+  await p.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Diario' }).click()
+  await expect(p.getByRole('heading', { name: 'Diario', level: 1 })).toBeVisible()
+  await p.close()
+})

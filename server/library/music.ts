@@ -324,10 +324,13 @@ export function albumArt(db: DB, dir: string, userId: number, id: number): Promi
   const p = patient
     .run(true, async () => {
       const { body } = await safeGet(a.url, { maxBytes: 8e6, accept: /^image\/(jpeg|png|webp|gif|avif)$/ })
+      const small = await shrink(body, 'cover')
+      // El disco o la cuenta pudieron borrarse mientras bajaba.
+      if (!db.get('select 1 from albums where id=?', id)) return null
       mkdirSync(dir, { recursive: true })
       // El número se reutiliza al borrar: la fecha evita enseñar la portada de otro disco.
       const f = `disco-${id}-${Date.now().toString(36)}.webp`
-      writeFileSync(join(dir, f), await shrink(body, 'cover'))
+      writeFileSync(join(dir, f), small)
       db.run('update albums set cover_file=? where id=?', f, id)
       return join(dir, f)
     })
@@ -336,6 +339,8 @@ export function albumArt(db: DB, dir: string, userId: number, id: number): Promi
       db.run('update albums set cover_url=null, tried_at=? where id=?', now(), id)
       return null
     })
+    // Con la cuenta cerrada tampoco hay dónde anotarlo.
+    .catch(() => null)
     .finally(() => inflight(db).delete(id))
   inflight(db).set(id, p)
   return p
