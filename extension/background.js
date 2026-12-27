@@ -4,10 +4,10 @@ const badge = (text, color, tabId) => {
   chrome.action.setBadgeText({ text, tabId })
 }
 
-async function send(data) {
+async function send(data, path = '/api/captures') {
   const { server, token } = await get()
   if (!server || !token) throw new Error('Falta conectar con Voyen')
-  const r = await fetch(`${server}/api/captures`, {
+  const r = await fetch(server + path, {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
     body: JSON.stringify({ ...data, source: 'extension' }),
@@ -99,6 +99,11 @@ chrome.runtime.onMessage.addListener((m, sender, reply) => {
   if (sender.id !== chrome.runtime.id) return
   if (m.type === 'capture') {
     capture(m.data, sender.tab?.id ?? m.tabId).then(reply, e => reply({ error: e.message }))
+    return true
+  }
+  if (m.type === 'pages') {
+    // Si falla no se guarda para después: la próxima visita a la serie lo manda otra vez.
+    send(m.data, '/api/captures/pages').then(reply, () => reply({ saved: 0 }))
     return true
   }
   if (m.type === 'connected') {

@@ -1,4 +1,4 @@
-// Vigila la página y avisa cuando ya se vio o leyó lo suficiente. No envía nada más.
+// Vigila la página y avisa cuando ya se vio o leyó lo suficiente. De la página de una serie manda a dónde lleva cada episodio.
 ;(() => {
   if (globalThis.voyenWatching) return
   globalThis.voyenWatching = true
@@ -7,7 +7,8 @@
     sent = false,
     seen = 0,
     watched = 0,
-    found = null
+    found = null,
+    listed = ''
   const timer = setInterval(() => {
     if (!chrome.runtime?.id) return clearInterval(timer) // la extensión se actualizó
     if (location.href !== url) {
@@ -31,6 +32,12 @@
       if (!found && seen % 8 === 0) {
         const s = voyenSeries({ ...p, ...voyenEpisodes() })
         if (s) voyenMemory.save(s)
+        const pages = s && voyenPages(s),
+          key = pages && JSON.stringify(pages)
+        if (pages && key !== listed) {
+          listed = key
+          chrome.runtime.sendMessage({ type: 'pages', data: pages })
+        }
       }
     }
     if (!found) return

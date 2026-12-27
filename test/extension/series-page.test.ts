@@ -30,6 +30,24 @@ test('una lista numerada cualquiera no es una serie', () => {
   assert.equal(series({ url: 'https://recetas.example/pan', title: 'Pan', episodes: steps }), null)
   assert.equal(series({ ...cr, episodes: [] }), null)
 })
+test('dice a dónde lleva cada episodio, salvo que todos lleven al mismo lugar', () => {
+  const { voyenPages: pages } = globalThis as any,
+    of = (path: (n: number) => string | null) =>
+      pages(series({ ...cr, h1: 'Black Clover', episodes: list(171, 173).map(e => ({ ...e, path: path(e.number) })) }))
+  assert.deepEqual(of(n => `/watch/${n}`).episodes[0], {
+    season: 2,
+    number: 171,
+    url: 'https://www.crunchyroll.com/watch/171',
+  })
+  assert.equal(
+    of(() => '/watch/1'),
+    null,
+  )
+  assert.equal(
+    of(() => null),
+    null,
+  )
+})
 test('el reproductor sin título usa lo que decía la lista', () => {
   const known = { kind: 'tv', title: 'Georgie & Mandy', season: 3, number: 8, label: 'Un nuevo organista' }
   const d = detect({ url: 'https://www.hbomax.com/video/watch/1', title: 'HBO Max', video: true, known })

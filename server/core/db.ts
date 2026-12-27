@@ -172,6 +172,13 @@ create table links (
 );
 create index links_user on links(user_id);
 `,
+  // A dónde lleva cada episodio en cada servicio, según la lista del propio sitio.
+  `
+create table pages (
+  work_id integer not null references works on delete cascade, season integer not null, number real not null,
+  name text not null, url text not null, primary key (work_id, season, number, name)
+) without rowid;
+`,
 ]
 
 export type DB = ReturnType<typeof openDb>

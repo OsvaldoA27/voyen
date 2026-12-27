@@ -203,6 +203,10 @@ test('en la página de una serie sabe dónde vas y anota juntos los que faltan',
     await f.getByRole('button', { name: 'Registrar' }).click()
     await expect(hbo.popup.locator('#status')).toContainText('Anotados 4 en Georgie')
 
+    // De la misma lista aprendió a dónde lleva cada episodio: el botón de seguir va directo al 10.
+    const work = async () => (await (await c.request.get(`${base}/api/library?q=Georgie`)).json()).items[0]
+    await expect.poll(async () => (await work()).open).toEqual({ name: 'HBO Max', url: `${url}/video/watch/h10` })
+
     // El reproductor no dice qué se ve: lo sabe por la lista desde la que se abrió.
     await hbo.p.locator('main a').last().click()
     await hbo.p.waitForURL('**/video/watch/h10')

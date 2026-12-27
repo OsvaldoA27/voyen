@@ -2,11 +2,12 @@ import { z } from 'zod'
 import { readFileSync } from 'node:fs'
 import * as lib from '../library/index.ts'
 import * as cap from '../library/capture.ts'
+import { savePages } from '../library/pages.ts'
 import * as jobs from '../sources/jobs.ts'
 import { ctxFor } from '../sources/providers.ts'
 import { AppError } from '../core/errors.ts'
 
-import { type Kit, U, body, id, num, type App } from './http.ts'
+import { type Kit, U, body, id, num, httpUrl, type App } from './http.ts'
 import { FromSource, Capture } from './schemas.ts'
 
 /** La extensión se instala a mano: así sabe que hay otra más nueva. Llevan el mismo número. */
@@ -17,7 +18,6 @@ const validRange = [
   'El tramo no es válido',
 ] as const
 const Episode = z.object({ season: num.int().nullish(), number: num })
-
 export function captureRoutes(app: App, { db }: Kit) {
   app.post('/api/captures', async c => {
     const b = await body(c, Capture.refine(...validRange))
@@ -29,6 +29,19 @@ export function captureRoutes(app: App, { db }: Kit) {
       extension: VERSION,
     }),
   )
+  app.post('/api/captures/pages', async c => {
+    const b = await body(
+      c,
+      Capture.pick({ kind: true, title: true, platform: true, season: true }).extend({
+        url: httpUrl,
+        episodes: z
+          .array(Episode.extend({ url: httpUrl }))
+          .min(1)
+          .max(3000),
+      }),
+    )
+    return c.json({ saved: savePages(db, U(c), b) })
+  })
   app.get('/api/captures', c => c.json(cap.pending(db, U(c))))
   app.post('/api/captures/:id/resolve', async c => {
     const cid = id(c),

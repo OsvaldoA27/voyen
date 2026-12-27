@@ -151,7 +151,7 @@ function seasonOf(db: DB, userId: number, workId: number, c: CaptureInput) {
  * Pasa la numeración del sitio a la de tu ficha. Crunchyroll sigue contando entre temporadas: su T2 empieza en el
  * E171, y en tu ficha es el 1.
  */
-function placer(db: DB, userId: number, workId: number) {
+export function placer(db: DB, userId: number, workId: number) {
   const row = entryRow(db, userId, workId),
     mode = kindOf(db, row.kind).mode
   if (mode === 'episodes') {

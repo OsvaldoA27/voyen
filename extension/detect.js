@@ -271,6 +271,17 @@ globalThis.voyenEpisodes = () => {
   return { resume, episodes: [...out.values()].slice(0, 3000) }
 }
 
+/** A dónde lleva cada episodio de la lista, para que Voyen los abra directo. Nulo si no trae enlaces. */
+globalThis.voyenPages = s => {
+  const { origin } = new URL(s.url),
+    episodes = s.episodes
+      .filter(e => e.path)
+      .map(e => ({ season: e.season ?? undefined, number: e.number, url: origin + e.path }))
+  // Si todos llevan al mismo lugar no es la página de cada uno, sino un botón repetido.
+  if (!episodes.length || (episodes.length > 1 && new Set(episodes.map(e => e.url)).size === 1)) return null
+  return { kind: s.kind, title: s.title, platform: s.platform, season: s.season ?? undefined, url: s.url, episodes }
+}
+
 /** Lo que decía la lista de la serie sobre la dirección actual. Vive en la pestaña y se borra al cerrarla. */
 globalThis.voyenMemory = {
   get(path) {

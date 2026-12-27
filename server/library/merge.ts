@@ -24,6 +24,7 @@ export function mergeWorks(db: DB, userId: number, from: number, into: number) {
       into,
     )
     db.run('update or ignore external_ids set work_id=? where work_id=?', into, from)
+    db.run('update or ignore pages set work_id=? where work_id=?', into, from)
     db.run('update or ignore list_items set work_id=? where work_id=?', into, from)
     db.run("update shares set ref=? where kind='work' and ref=?", into, from)
     const g = kindOf(db, b.kind).group

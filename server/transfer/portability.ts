@@ -29,6 +29,7 @@ export function exportAll(db: DB, userId: number) {
           : db.all(`select * from ${t} where user_id=?`, userId)
   out.lists = db.all('select * from lists where user_id=?', userId)
   out.list_items = db.all('select i.* from list_items i join lists l on l.id=i.list_id where l.user_id=?', userId)
+  out.pages = db.all(`select * from pages where work_id in (${MINE})`, userId)
   for (const t of MUSIC) out[t] = db.all(`select * from ${t} where user_id=?`, userId)
   return out
 }
@@ -38,7 +39,7 @@ export function restoreAll(db: DB, userId: number, d: any) {
   if (d?.app !== 'voyen' || d.version !== 1 || TABLES.some(t => !Array.isArray(d[t])))
     throw new AppError(422, 'No es un respaldo de Voyen')
   const cols = Object.fromEntries(
-    ['kinds', ...TABLES, ...LISTS, ...MUSIC].map(t => [
+    ['kinds', 'pages', ...TABLES, ...LISTS, ...MUSIC].map(t => [
       t,
       new Set(db.all(`pragma table_info(${t})`).map(c => c.name as string)),
     ]),
@@ -70,6 +71,8 @@ export function restoreAll(db: DB, userId: number, d: any) {
       }
       for (const t of ['external_ids', 'aliases', 'units'])
         for (const r of d[t]) insert(t, { ...r, work_id: at(r) }, 'insert or ignore')
+      for (const r of d.pages ?? [])
+        if (/^https?:\/\//i.test(r.url)) insert('pages', { ...r, work_id: at(r) }, 'insert or ignore')
       for (const r of d.entries) insert('entries', { ...r, user_id: userId, work_id: at(r) })
       for (const { id, ...r } of d.events) insert('events', { ...r, user_id: userId, work_id: at(r) })
       for (const { id, ...r } of d.captures) insert('captures', { ...r, user_id: userId })

@@ -11,6 +11,7 @@ const RESULT = {
 }
 let found = {},
   episodes = [],
+  pages = null,
   tab
 const at = (season, number) => (season != null ? `T${season} E${number}` : `E${number}`)
 /** De una lista de episodios a tramos seguidos: 1, 2, 3 y 7 son "1 a 3" y "7". */
@@ -51,6 +52,11 @@ async function compare() {
   } catch {
     return // Sin conexión el registro a mano sigue sirviendo.
   }
+  if (r.work && pages)
+    void chrome.runtime.sendMessage({
+      type: 'pages',
+      data: { ...pages, kind: r.work.kind, title: f.title.value.trim() },
+    })
   if (r.work) {
     f.kind.value = r.work.kind
     $('#hint').textContent = r.work.number
@@ -150,7 +156,7 @@ async function start() {
           d = voyenDetect(p),
           s = d ? null : voyenSeries({ ...p, ...voyenEpisodes() })
         if (s) voyenMemory.save(s)
-        return { d: d ?? s, title: p.h1 || p.title, siteName: p.siteName }
+        return { d: d ?? s, pages: s && voyenPages(s), title: p.h1 || p.title, siteName: p.siteName }
       },
     })
   } catch {
@@ -158,6 +164,7 @@ async function start() {
     return say('Esta página no se puede leer')
   }
   ;({ episodes = [], ...found } = r.d ?? {})
+  pages = r.pages
   const f = $('#log'),
     u = new URL(tab.url),
     origins = [`${u.protocol}//${u.hostname}/*`]
