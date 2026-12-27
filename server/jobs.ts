@@ -190,17 +190,18 @@ export type Job = { running: boolean; done: number; total: number; matched: numb
 const jobs = new Map<number, Job>()
 export const jobOf = (userId: number) => jobs.get(userId) ?? null
 const LINKABLE = "('movie','tv','anime','manga','novel','book','audiobook','game')"
-export const unlinked = (db: DB, userId: number) =>
+export const unlinked = (db: DB, userId: number, since = '') =>
   db.all(
-    `select w.id,w.title,w.kind,w.year from works w join entries e on e.work_id=w.id where e.user_id=? and w.refreshed_at is null and w.kind in ${LINKABLE} order by e.updated_at desc`,
+    `select w.id,w.title,w.kind,w.year from works w join entries e on e.work_id=w.id where e.user_id=? and w.refreshed_at is null and w.kind in ${LINKABLE} and e.created_at>=? order by e.updated_at desc`,
     userId,
+    since,
   )
 
 /** Busca cada ficha sin fuente y solo la enlaza si hay una única coincidencia exacta. */
-export const linkAll = (db: DB, userId: number) =>
+export const linkAll = (db: DB, userId: number, since?: string) =>
   patient.run(true, async () => {
     if (jobs.get(userId)?.running) return
-    const list = unlinked(db, userId),
+    const list = unlinked(db, userId, since),
       job: Job = { running: true, done: 0, total: list.length, matched: 0 },
       c = ctxFor(db, userId)
     jobs.set(userId, job)

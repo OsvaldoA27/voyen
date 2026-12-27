@@ -10,13 +10,22 @@ export type Bulk =
   | { do: 'tag' | 'untag'; tag: string }
   | { do: 'list'; list: number }
   | { do: 'remove' }
-/** Cómo estaba cada obra antes, para poder deshacer. */
-export type Before = { id: number; status: Status; favorite: boolean; tags: string[] }[]
+/** Cómo estaba lo que cambió de cada obra. Solo eso: deshacer no debe pisar lo que se editó después. */
+export type Before = { id: number; status?: Status; favorite?: boolean; tags?: string[] }[]
 export const MAX_BULK = 1000
 
 /** Lo mismo sobre muchas obras. O se hace todo en todas, o nada. Devuelve cómo estaban. */
 export const bulk = (db: DB, userId: number, ids: number[], actions: Bulk[]) =>
-  db.tx(() => actions.map(a => apply(db, userId, ids, a))[0])
+  db.tx(() => {
+    const did = (...d: Bulk['do'][]) => actions.some(a => d.includes(a.do)),
+      before = actions.map(a => apply(db, userId, ids, a))[0]
+    return before.map(b => ({
+      id: b.id,
+      ...(did('status') && { status: b.status }),
+      ...(did('favorite') && { favorite: b.favorite }),
+      ...(did('tag', 'untag') && { tags: b.tags }),
+    })) as Before
+  })
 function apply(db: DB, userId: number, ids: number[], a: Bulk): Before {
   const before: Before = []
   for (const id of new Set(ids)) {
@@ -41,10 +50,10 @@ export function restoreBulk(db: DB, userId: number, before: Before) {
   db.tx(() => {
     for (const b of before)
       db.run(
-        'update entries set status=?, favorite=?, tags=? where user_id=? and work_id=?',
-        b.status,
-        +b.favorite,
-        JSON.stringify(b.tags),
+        'update entries set status=coalesce(?,status), favorite=coalesce(?,favorite), tags=coalesce(?,tags) where user_id=? and work_id=?',
+        b.status ?? null,
+        b.favorite == null ? null : +b.favorite,
+        b.tags ? JSON.stringify(b.tags) : null,
         userId,
         b.id,
       )

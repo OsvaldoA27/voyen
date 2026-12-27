@@ -40,5 +40,9 @@ export async function readFiles(files: Iterable<File>, want: RegExp) {
   } catch {
     /* no son listas JSON */
   }
-  return texts.join('\n')
+  // Varias hojas iguales: el encabezado va una sola vez.
+  const head = texts[0].split('\n', 1)[0]
+  return texts
+    .map((x, i) => (i && !head.startsWith('{') && x.startsWith(head) ? x.slice(head.length + 1) : x))
+    .join('\n')
 }

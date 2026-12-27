@@ -24,14 +24,14 @@ export const FIELDS = [
 export type SheetField = (typeof FIELDS)[number]
 export type ColumnMap = Partial<Record<SheetField, string>>
 export type DateOrder = 'dmy' | 'mdy'
-export type SheetInfo = { columns: string[]; map: ColumnMap; kind: string; needsKind: boolean }
+export type SheetInfo = { columns: string[]; map: ColumnMap; kind: string; needsKind: boolean; badDates: number }
 
 // En orden de preferencia. Cubre IMDb, StoryGraph, Simkl, Serializd, Bookmory y hojas hechas a mano.
 const NAMES: Record<SheetField, string> = {
   title: 'title|titulo|name|nombre|obra|book title|movie|pelicula|serie|libro|juego|game',
   kind: 'title type|type|tipo|media type|kind|category|categoria|medio|format|formato',
   date: 'date watched|watched date|last date read|date read|date finished|finished|end date|completed at|last watched|watched at|fecha|visto|leido|terminado|date rated|date',
-  status: 'read status|status|estado|shelf|exclusive shelf|watchlist',
+  status: 'read status|status|estado|shelf|exclusive shelf|watchlist|visto|leido|terminado|finished|watched',
   rating: 'your rating|my rating|star rating|rating|calificacion|puntuacion|nota|score|estrellas',
   creator: 'author|authors|autor|autores|autora|directors|director|creator|developer|estudio',
   year: 'year|ano|release year|original publication year|publicado',
@@ -88,20 +88,36 @@ export function guessColumns(columns: string[]): ColumnMap {
 const ISO = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?!\d)/,
   LOCAL = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})(?!\d)/
 const day = (y: number, m: number, d: number) => {
-  const t = new Date(Date.UTC(y < 100 ? 2000 + y : y, m - 1, d))
+  // Con dos cifras, el siglo que no quede en el futuro.
+  if (y < 100) y += 2000 + y > new Date().getFullYear() ? 1900 : 2000
+  const t = new Date(Date.UTC(y, m - 1, d))
   return t.getUTCMonth() === m - 1 && t.getUTCDate() === d ? t.toISOString().slice(0, 10) : null
 }
+const MONTHS =
+  'enero january|febrero february|marzo march|abril april|mayo may|junio june|julio july|agosto august|septiembre september sept|octubre october|noviembre november|diciembre december'
+    .split('|')
+    .map(m => m.split(' ').flatMap(n => [n, n.slice(0, 3)]))
 function dayOf(s: string, order: DateOrder) {
   let m = ISO.exec(s)
   if (m) return day(+m[1], +m[2], +m[3])
   if ((m = LOCAL.exec(s))) return order === 'dmy' ? day(+m[3], +m[2], +m[1]) : day(+m[3], +m[1], +m[2])
-  // "Jan 5, 2024". Sin un año a la vista, el motor lo inventaría.
-  const t = /\b(19|20)\d\d\b/.test(s) && /[a-z]{3}/i.test(s) ? new Date(s) : null
-  return t && !Number.isNaN(+t) ? day(t.getFullYear(), t.getMonth() + 1, t.getDate()) : null
+  // "5 de marzo de 2024", "Jan 5, 2024". "mar" también es martes: el mes es la última palabra que lo parece.
+  const words = norm(s).split(' '),
+    month = words.map(w => MONTHS.findIndex(n => n.includes(w)) + 1).findLast(n => n > 0),
+    year = words.find(w => /^(19|20)\d\d$/.test(w)),
+    d = words.map(w => /^(\d{1,2})(st|nd|rd|th)?$/.exec(w)?.[1]).find(Boolean)
+  return month && year && d ? day(+year, month, +d) : null
 }
 const num = (s?: string) => {
   const n = parseFloat((s ?? '').replace(',', '.'))
   return Number.isFinite(n) && n >= 0 ? n : null
+}
+/** Páginas, capítulos y minutos: en "1,138" la coma separa miles. */
+const count = (s: string) => num(/^\d{1,3}([.,]\d{3})+(?!\d)/.test(s) ? s.replace(/[.,](?=\d{3})/g, '') : s)
+/** "2h 35min", "1:45" o los minutos sin más. */
+function minutesOf(s: string) {
+  const m = /^(\d+)\s*(?::\s*(\d{2})\b|h[a-z]*\.?\s*(?:y\s*)?(\d{1,2})?)/i.exec(s)
+  return m ? +m[1] * 60 + +(m[2] ?? m[3] ?? 0) : count(s)
 }
 
 export function readSheet(
@@ -109,18 +125,24 @@ export function readSheet(
   o: { map?: ColumnMap; kind?: string; dateOrder?: DateOrder },
 ): { rows: ImportRow[]; skipped: number; dateOrder?: DateOrder; ambiguous?: boolean; sheet: SheetInfo } {
   if (!src.length) throw new AppError(422, 'El archivo está vacío o no es una hoja CSV')
-  const columns = Object.keys(src[0]).filter(Boolean),
-    // Sin un nombre conocido se propone la primera: la persona la ve y la corrige.
+  const columns = Object.keys(src[0]).filter(Boolean)
+  let // Sin un nombre conocido se propone la primera: la persona la ve y la corrige.
     map = o.map ?? { title: columns[0], ...guessColumns(columns) }
+  // "Visto" puede traer la fecha o un sí: lo dicen los valores, no el nombre.
+  const col = map.date,
+    said = col ? src.map(r => norm(r[col] ?? '')).filter(Boolean) : []
+  if (!o.map && col && said.filter(v => STATUS_OF.has(v)).length > said.length / 2)
+    map = { title: columns[0], status: col, ...guessColumns(columns.filter(c => c !== col)) }
   for (const c of Object.values(map)) if (!columns.includes(c)) throw new AppError(422, `No existe la columna ${c}`)
   const get = (r: Record<string, string>, f: SheetField) => (map[f] ? (r[map[f]] ?? '').trim() : ''),
     dates = src.map(r => LOCAL.exec(get(r, 'date'))).filter(m => !!m),
     dmy = dates.some(m => +m[1] > 12),
     mdy = dates.some(m => +m[2] > 12),
     order = o.dateOrder ?? (mdy && !dmy ? 'mdy' : 'dmy'),
-    top = Math.max(0, ...src.map(r => num(get(r, 'rating')) ?? 0)),
+    top = src.reduce((m, r) => Math.max(m, num(get(r, 'rating')) ?? 0), 0),
     // Cada sitio califica distinto: sobre 5, 10 o 100.
-    scale = top > 10 ? 20 : top > 5 ? 2 : 1,
+    // En la de IMDb siempre es sobre 10, aunque nada pase de 5.
+    scale = top > 10 ? 20 : top > 5 || columns.includes('Const') ? 2 : 1,
     kind =
       o.kind ??
       (/author|autor|page|pagin|isbn/.test(norm(columns.join(' ')))
@@ -129,7 +151,8 @@ export function readSheet(
           ? 'tv'
           : 'movie')
   let skipped = 0,
-    guessed = 0
+    guessed = 0,
+    badDates = 0
   const rows = src.flatMap((r): ImportRow[] => {
     const title = get(r, 'title'),
       type = norm(get(r, 'kind'))
@@ -141,17 +164,21 @@ export function readSheet(
     const known = KIND_OF.get(type),
       k = known ?? kind,
       mode = BUILTIN.find(b => b.slug === k)?.mode,
-      date = dayOf(get(r, 'date'), order),
-      number = num(get(r, 'number')),
-      total = num(get(r, 'total')),
+      rawDate = get(r, 'date'),
+      date = dayOf(rawDate, order),
+      number = count(get(r, 'number')),
+      total = count(get(r, 'total')),
       season = num(get(r, 'season')),
-      minutes = num(get(r, 'minutes')),
+      minutes = minutesOf(get(r, 'minutes')),
       stars = num(get(r, 'rating')),
       imdb = /^tt\d+$/.exec(get(r, 'imdb'))?.[0]
     if (!known) guessed++
+    // Algo que parecía fecha y no se entendió: se vio, pero no se inventa cuándo.
+    const unread = !date && /\d/.test(rawDate)
+    if (unread) badDates++
     const status =
       STATUS_OF.get(norm(get(r, 'status'))) ??
-      (date || (stars && mode === 'once') ? 'done' : number ? 'active' : 'planned')
+      (date || unread || (stars && mode === 'once') ? 'done' : number ? 'active' : 'planned')
     // Qué se anota depende de cómo avanza cada tipo. Sin saber hasta dónde llegó, solo se guarda el estado.
     const upTo =
         mode === 'once' ? null : (number ?? (status === 'done' ? (mode === 'position' ? (total ?? 1) : total) : null)),
@@ -197,6 +224,6 @@ export function readSheet(
     rows,
     skipped,
     ...(dates.length && { dateOrder: order, ambiguous: !dmy && !mdy }),
-    sheet: { columns, map, kind, needsKind: guessed > 0 },
+    sheet: { columns, map, kind, needsKind: guessed > 0, badDates },
   }
 }

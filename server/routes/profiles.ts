@@ -6,6 +6,7 @@ import { type DB, now } from '../db.ts'
 import { AppError } from '../errors.ts'
 import { type App, COOKIE, type Kit, Password, U, admin, body, id, owner, str } from '../http.ts'
 import { backup } from '../jobs.ts'
+import { trimLinks } from '../links.ts'
 import { forgetProfile } from '../media.ts'
 import { norm } from '../text.ts'
 
@@ -141,6 +142,7 @@ export function profileRoutes(app: App, { db, dataDir }: Kit) {
       if (b.color !== undefined) set('color', b.color)
       if (b.username) set('username', b.username)
       if (b.role) set('role', b.role)
+      trimLinks(db, uid, role)
       if (pass) set('password_hash', pass)
       if (b.pin !== undefined) set('pin_hash', pin || null)
       // Al volverse infantil pierde los accesos que ya no le tocan; con contraseña nueva se cierra lo abierto.

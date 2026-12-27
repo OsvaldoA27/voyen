@@ -3,6 +3,7 @@ import { AppError } from '../errors.ts'
 import type { Service } from '../links.ts'
 import { type Listen, addListens } from '../music.ts'
 import { fetchJson } from '../net.ts'
+import { recentCursor } from './recent.ts'
 
 const API = 'https://api.listenbrainz.org/1'
 const PAGE = 1000,
@@ -17,7 +18,7 @@ export function fromListen(x: any): Listen | null {
   if (typeof m?.track_name !== 'string' || typeof m?.artist_name !== 'string') return null
   const secs = Number(i.duration_ms) / 1000 || Number(i.duration) || null
   return {
-    at: Number.isFinite(x.listened_at) ? new Date(x.listened_at * 1000).toISOString() : '',
+    at: x.listened_at > 0 && x.listened_at < 1e11 ? new Date(x.listened_at * 1000).toISOString() : '',
     title: m.track_name,
     artist: m.artist_name,
     album: typeof m.release_name === 'string' ? m.release_name : null,
@@ -42,34 +43,40 @@ export const listenbrainz: Service<{ user: string }> = {
     return user
   },
   async sync({ db, user, config, cursor, save }) {
-    const put = (l: any[]) =>
+    const c = recentCursor(cursor),
+      at = (x: any) => Number(x.listened_at) || 0
+    const put = (l: any[]) => {
+      save(cursor)
       addListens(
         db,
         user,
-        l.map(fromListen).filter(x => x !== null),
+        l
+          .filter(x => c.fresh(at(x)))
+          .map(fromListen)
+          .filter(x => x !== null),
         'listenbrainz',
       )
-    const newest = (l: any[]) => Math.max(...l.map(x => Number(x.listened_at) || 0))
+      return c.add(l.map(at))
+    }
     if (!cursor) {
-      let top = 0,
-        max = ''
+      let max = '',
+        done = ''
       for (let i = 0; i < FIRST; i++) {
         const l = await page(config.user, max)
         if (!l.length) break
-        put(l)
-        top = Math.max(top, newest(l))
-        max = `&max_ts=${Math.min(...l.map(x => Number(x.listened_at)))}`
+        done = put(l)
+        max = `&max_ts=${Math.min(...l.map(at))}`
         if (l.length < PAGE) break
       }
-      if (top) save(String(top))
+      // Van de lo nuevo a lo viejo: guardar antes daría por leído lo que falta.
+      if (done) save(done)
       return
     }
-    for (let i = 0, at = +cursor; i < 20; i++) {
-      const l = await page(config.user, `&min_ts=${at}`)
+    for (let i = 0, from = c.from; i < 20; i++) {
+      const l = await page(config.user, `&min_ts=${from}`)
       if (!l.length) return
-      put(l)
-      at = newest(l)
-      save(String(at))
+      save((cursor = put(l)))
+      from = Math.max(...l.map(at))
       if (l.length < PAGE) return
     }
   },

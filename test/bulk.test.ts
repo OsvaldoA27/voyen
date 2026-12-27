@@ -16,7 +16,14 @@ test('acciones en lote: estado, etiquetas, lista, deshacer y nada a medias', asy
   await run([a, b], { do: 'tag', tag: 'Seinen' })
   assert.equal((await all('&tag=Seinen')).length, 2)
   assert.equal((await ana('POST', '/api/bulk/undo', before)).status, 200)
-  assert.deepEqual([await all(), await all('&tag=Seinen')], [['active', 'planned'], []])
+  assert.deepEqual(
+    [await all(), await all('&tag=Seinen')],
+    [
+      ['active', 'planned'],
+      ['active', 'planned'],
+    ],
+    'la etiqueta puesta después se queda',
+  )
   assert.equal((await run([a, other], { do: 'status', status: 'dropped' })).status, 404)
   assert.deepEqual(await all(), ['active', 'planned'], 'si una falla no cambia ninguna')
   const list = (await ana('POST', '/api/lists', { name: 'Clásicos' })).json.id

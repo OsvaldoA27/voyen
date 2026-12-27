@@ -2,25 +2,28 @@
 
 Fecha: 27 de diciembre de 2026.
 
-Versión 0.2.0.
+Versión 0.3.0. Lo marcado con (0.2.0) se comprobó en esa versión y no se repitió.
 
 ## Verificado
 
 | Prueba | Resultado |
 |---|---|
-| Reglas, API y asistente (`npm test`) | 110 de 110 |
-| Navegador (`npm run test:e2e`) | 39 de 39. Incluye perfiles, PIN, qué vemos hoy, listas, enlaces públicos, recibir y la extensión |
+| Reglas, API y asistente (`npm test`) | 141 de 141 |
+| Navegador (`npm run test:e2e`) | 50 de 50. Incluye perfiles, PIN, listas, enlaces públicos, la extensión, música, hojas CSV, acciones en lote y vistas guardadas |
 | Firefox, Safari (WebKit), iPhone 15 y Pixel 7 emulados | El recorrido completo pasa en los cuatro: cuenta, registro, lista, enlace y perfiles |
-| Fuentes reales (`npm run test:live`) | 12 de 12, con TMDB (`TMDB_KEY=... npm run test:live`). La de juegos pasó aparte, porque Wikipedia limita las corridas seguidas |
-| TMDB con clave real | Reconoce las dos claves que entrega y rechaza una falsa. Trae títulos en español, episodios, sagas y dónde verla en México |
-| Safari 26 en el simulador de iPhone 17 Pro, por HTTPS | Seis pantallas sin desbordes, contexto seguro y copia sin conexión activa. El formulario se llenó por código: el simulador no dejó escribir |
-| Chrome 133 en el emulador de Android | Entrada y seis pantallas sin desbordes ni errores |
-| HTTPS con Caddy (`compose.https.yml`) | Redirige desde HTTP, cookie segura y certificado propio válido |
-| Dos servidores por internet | Uno leyó y guardó la lista del otro. La vista previa lleva imagen con dirección completa |
-| Jellyfin 12.4 real con su complemento Webhook 22 | A medias no anota y al terminar sí. Reparte entre dos usuarios e importa el historial anterior |
-| ntfy real | Recibe el aviso con acentos y saltos de línea |
-| Asistente real (Claude Code por MCP) | Consulta, anota el siguiente episodio y lo deshace |
-| Extensión, detección en sitios reales | YouTube y WEBTOON reconocen obra y número. Wikipedia, xkcd y Gutenberg no generan registros falsos |
+| Fuentes reales (`npm run test:live`) | 10 de 10 sin clave. Las 2 de TMDB pasaron con clave en la 0.2.0 |
+| TMDB con clave real (0.2.0) | Reconoce las dos claves que entrega y rechaza una falsa. Trae títulos en español, episodios, sagas y dónde verla en México |
+| Safari 26 en el simulador de iPhone 17 Pro, por HTTPS (0.2.0) | Seis pantallas sin desbordes, contexto seguro y copia sin conexión activa. El formulario se llenó por código: el simulador no dejó escribir |
+| Chrome 133 en el emulador de Android (0.2.0) | Entrada y seis pantallas sin desbordes ni errores |
+| HTTPS con Caddy (`compose.https.yml`) (0.2.0) | Redirige desde HTTP, cookie segura y certificado propio válido |
+| Dos servidores por internet (0.2.0) | Uno leyó y guardó la lista del otro. La vista previa lleva imagen con dirección completa |
+| Jellyfin 12.4 real con su complemento Webhook 22 (0.2.0) | A medias no anota y al terminar sí. Reparte entre dos usuarios e importa el historial anterior |
+| ntfy real (0.2.0) | Recibe el aviso con acentos y saltos de línea |
+| Asistente real (Claude Code por MCP) (0.2.0) | Consulta, anota el siguiente episodio y lo deshace |
+| Extensión, detección en sitios reales (0.2.0) | YouTube y WEBTOON reconocen obra y número. Wikipedia, xkcd y Gutenberg no generan registros falsos |
+| ListenBrainz real | 10,000 escuchas en 14 s. Repetir no duplica y lo borrado no vuelve. Un usuario que no existe da un error claro |
+| MusicBrainz y Cover Art Archive | Encuentran portadas. MusicBrainz a veces pide esperar y se reintenta después |
+| Audiobookshelf 3.0.1 y Komga reales | Sesiones, terminados, tomos y portadas. Leer dos veces no duplica. Rechaza claves malas |
 | Accesibilidad con axe, WCAG A y AA | Sin faltas, en claro y oscuro |
 | Desbordes horizontales | Ninguno a 360, 375, 768, 1440 y 2340 px |
 | Dependencias (`npm audit`) | 0 vulnerabilidades conocidas |
@@ -31,20 +34,24 @@ axe no evalúa el contraste del texto sobre imágenes. Eso se revisó a ojo en c
 
 ## Velocidad
 
-Con 3,000 obras, 63,750 registros y dos perfiles, en el equipo de desarrollo:
+En el equipo de desarrollo, con 3,000 obras y unos 63,000 registros. Inicio, biblioteca, números, acciones en lote y CSV se midieron en la 0.3.0; plataforma, diario, qué vemos hoy, listas y enlaces, en la 0.2.0.
 
 | Vista | Tiempo |
 |---|---|
-| Inicio | 45 ms |
-| Biblioteca | 9 ms |
+| Inicio | 82 ms |
+| Biblioteca | 11 ms |
 | Por plataforma | 136 ms |
 | Diario | 1 ms |
-| Números, todo el tiempo | 201 ms |
+| Números, todo el tiempo | 186 ms |
 | ¿Qué vemos hoy?, dos personas | 92 ms |
 | Lista de 400 obras | 46 ms |
 | Enlace público de 400 obras | 8 ms |
+| Cambiar 1000 obras a la vez | 21 ms |
+| Importar 5000 filas de una hoja CSV | 0.8 s |
+| Importar 200,000 escuchas | 5.6 s |
+| Música, con 200,000 escuchas | 176 a 603 ms |
 
-La página principal pesa 131 KB de JavaScript comprimido.
+La página principal pesa 140 KB de JavaScript comprimido.
 
 ## Fallos encontrados al ampliar las pruebas
 
@@ -54,6 +61,7 @@ La página principal pesa 131 KB de JavaScript comprimido.
 
 - Guardar el servidor o el perfil en Ajustes se quedaba colgado: dos definiciones de la misma consulta.
 - Un archivo sin metadatos en Jellyfin se perdía.
+- Una fecha enviada por la API sin hora se guardaba en el día anterior en América.
 - El asistente no recibía la duración de los pendientes y la inventaba.
 
 ## Seguridad
@@ -76,12 +84,28 @@ Antes de la 0.2.0, una segunda revisión independiente (un agente de IA que no e
 - El calendario seguía activo al convertir un perfil en infantil.
 - Las listas muy grandes y algunos enlaces mal escritos daban error.
 
+Antes de la 0.3.0 se repitió la revisión sobre lo nuevo. No encontró forma de ver o cambiar datos de otro perfil. Encontró doce fallos, todos corregidos y casi todos con prueba en `test/hardening-0.3.test.ts`:
+
+- Una edición más larga que la registrada detenía para siempre la lectura de Audiobookshelf, y rechazaba una hoja entera.
+- Una conexión nueva podía heredar el avance de la que se acababa de quitar.
+- El archivo corto de Spotify y el completo contaban dos veces la misma canción.
+- Las canciones que el teléfono entrega tarde no llegaban nunca.
+- Lo que ninguna fuente reconoce se buscaba otra vez cada 15 minutos.
+- Quien dejaba de administrar conservaba sus servidores conectados.
+- Las hojas leían mal "Visto: Sí", las fechas escritas con el mes en español, "2h 35min" y "1,138".
+- El .zip de Letterboxd podía traer también lo borrado. Esto se probó con un archivo de ejemplo, no con uno real.
+- Un nombre de artista enorme congelaba el servidor, y una hoja de 200,000 filas daba error.
+- Deshacer un cambio en lote pisaba lo editado después.
+- La portada de un disco podía quedar cambiada tras vaciar la música.
+
 No es una auditoría externa.
 
 ## Sin verificar
 
 | Qué | Por qué |
 |---|---|
+| Last.fm con una clave válida | Se probó con respuestas de ejemplo y con una clave falsa |
+| La verificación automática en GitHub con las reglas nuevas | Corre con el primer envío de la rama |
 | Plex real | Los avisos exigen Plex Pass. Se probó con mensajes de ejemplo |
 | Un teléfono físico | Se probó en simulador de iPhone y emulador de Android, no en un aparato |
 | La extensión en Netflix, Crunchyroll y sitios con verificación contra robots | Piden cuenta o bloquean navegadores automáticos |

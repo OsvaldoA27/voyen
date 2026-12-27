@@ -101,7 +101,8 @@ const INSIDE: Record<string, RegExp> = {
   spotify: /streaming_?history[^/]*\.json$/i,
   listenbrainz: /listens\/.*\.jsonl$/i,
   youtube: /(watch-history|historial de reproducciones)\.json$/i,
-  letterboxd: /(^|\/)diary\.csv$/i,
+  // También trae `deleted/diary.csv`, con lo que borraste.
+  letterboxd: /^(?!(.*\/)?(deleted|orphaned)\/)(.*\/)?diary\.csv$/i,
   trakt: /(history|ratings|watchlist)[^/]*\.json$/i,
 }
 type Prev = {

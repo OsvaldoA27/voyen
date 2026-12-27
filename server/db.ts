@@ -149,7 +149,7 @@ delete from shares where (kind='work' and ref not in (select id from works)) or 
   // Música: aparte de las obras. Miles de canciones no son miles de fichas (docs/09-decisiones.md, D24).
   `
 create table albums (
-  id integer primary key, user_id integer not null references users on delete cascade, key text not null, title text not null,
+  id integer primary key autoincrement, user_id integer not null references users on delete cascade, key text not null, title text not null,
   artist text not null, cover_url text, cover_file text, tried_at text, unique (user_id, key)
 );
 create table songs (
@@ -167,7 +167,7 @@ create table listens (
 create index listens_day on listens(user_id, day, song_id, seconds);
 create index listens_at on listens(user_id, at);
 create table links (
-  id integer primary key, user_id integer not null references users on delete cascade, kind text not null, name text not null,
+  id integer primary key autoincrement, user_id integer not null references users on delete cascade, kind text not null, name text not null,
   config text not null, cursor text not null default '', created_at text not null, synced_at text, error text
 );
 create index links_user on links(user_id);

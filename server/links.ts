@@ -23,7 +23,7 @@ export type Service<C = any> = {
   check: (c: C) => Promise<string>
   /** La portada de una obra por su número en ese servidor. Se usa si ninguna fuente la tiene. */
   cover?: (c: C, externalId: string) => Promise<Uint8Array>
-  /** Trae lo nuevo. Guarda el avance con `save` para no repetir trabajo si se corta. */
+  /** Trae lo nuevo. Guarda el avance con `save` para no repetir trabajo si se corta; falla si ya quitaron la conexión. */
   sync: (o: { db: DB; user: number; config: C; cursor: string; save: (cursor: string) => void }) => Promise<void>
 }
 export const SERVICES: Record<string, Service> = { listenbrainz, lastfm, audiobookshelf, komga }
@@ -65,6 +65,11 @@ export async function addLink(db: DB, dir: string, userId: number, kind: string,
   void syncLink(db, dir, Number(lastInsertRowid))
   return Number(lastInsertRowid)
 }
+/** Al cambiar de papel: quien deja de administrar pierde los servidores de la red, y un perfil infantil, todo. */
+export function trimLinks(db: DB, userId: number, role: string) {
+  for (const l of db.all('select id,kind from links where user_id=?', userId))
+    if (role === 'child' || (role !== 'admin' && SERVICES[l.kind].local)) removeLink(db, userId, l.id)
+}
 export const removeLink = (db: DB, userId: number, id: number) =>
   db.run('delete from links where id=? and user_id=?', id, userId)
 
@@ -73,9 +78,13 @@ export async function syncLink(db: DB, dir: string, id: number) {
   if (!l || running.has(id)) return
   running.add(id)
   const s = SERVICES[l.kind],
-    config = JSON.parse(l.config)
+    config = JSON.parse(l.config),
+    start = now()
   let error: string | null = null
   try {
+    // Pudo dejar de administrar después de conectarla.
+    if (s.local && db.get('select role from users where id=?', l.user_id)?.role !== 'admin')
+      throw new AppError(403, 'Solo quien administra puede hacer esto')
     await patient.run(true, () =>
       s.sync({
         db,
@@ -107,7 +116,8 @@ export async function syncLink(db: DB, dir: string, id: number) {
   db.run('update links set synced_at=?, error=? where id=?', now(), error, id)
   running.delete(id)
   // Estos servidores dan poco más que el título: sinopsis, año y demás se buscan en las fuentes de siempre.
-  if (s.local && process.env.NO_JOBS !== '1') void linkAll(db, l.user_id)
+  // Solo lo recién llegado: insistir cada 15 minutos con lo que no se encuentra molesta a las fuentes.
+  if (s.local && process.env.NO_JOBS !== '1') void linkAll(db, l.user_id, start)
 }
 let all: Promise<void> | null = null
 /** Una tras otra: son tareas de fondo y no deben competir con lo que hay en pantalla. */

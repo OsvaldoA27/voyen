@@ -15,6 +15,8 @@ export type Listen = {
   /** Lo que sonó de verdad; si no se sabe, lo que dura; si tampoco, una estimación. */
   seconds?: number | null
   coverUrl?: string | null
+  /** Cuando un mismo envío trae más de una fuente. */
+  source?: string
 }
 /** Una canción sin duración conocida cuenta como tres minutos y medio. */
 const TYPICAL = 210
@@ -26,13 +28,14 @@ export const mainArtist = (a: string) => a.split(/\s+[([]?(?:feat|ft|featuring)\
 const tidy = (s: string, max = 300) => s.trim().slice(0, max)
 
 /** Anota reproducciones. Repetir el envío, o traer lo mismo de otra fuente, no duplica. */
-export function addListens(db: DB, userId: number, rows: Listen[], source: string) {
+export function addListens(db: DB, userId: number, rows: Listen[], from: string) {
   const tz = tzOf(db, userId),
     out = { added: 0, duplicates: 0, skipped: 0 },
     limit = Date.now() + 864e5
   db.tx(() => {
     for (const r of rows) {
-      const t = Date.parse(r.at),
+      const source = r.source ?? from,
+        t = Date.parse(r.at),
         title = tidy(r.title ?? ''),
         artist = tidy(r.artist ?? '')
       if (!title || !artist || Number.isNaN(t) || t > limit || t < 0) {
@@ -115,7 +118,7 @@ export function previewListens(db: DB, userId: number, rows: Listen[]) {
     to = '',
     seconds = 0
   for (const r of rows) {
-    artists.add(norm(mainArtist(r.artist)))
+    artists.add(norm(mainArtist(tidy(r.artist))))
     const d = r.at.slice(0, 10)
     if (!from || d < from) from = d
     if (d > to) to = d

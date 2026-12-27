@@ -316,7 +316,15 @@ function spotify(text: string): { rows: ImportRow[]; listens: Listen[]; skipped:
     }
     const at = new Date(end - ms).toISOString()
     if (track && artist)
-      listens.push({ at, title: track, artist, album: x.master_metadata_album_album_name ?? null, seconds: ms / 1000 })
+      listens.push({
+        at,
+        title: track,
+        artist,
+        album: x.master_metadata_album_album_name ?? null,
+        seconds: ms / 1000,
+        // El archivo corto solo da el minuto: como fuente aparte, no se cuenta otra vez al traer el completo.
+        ...(!x.ts && { source: 'spotify-year' }),
+      })
     else
       rows.push({
         kind: 'podcast',
@@ -527,8 +535,18 @@ export function runImport(db: DB, userId: number, rows: ImportRow[]) {
               id,
               r.source!,
             )
-          const e = logEvent(db, userId, id, { ...r, at, dedupeKey: dedupeKeyOf(db, userId, { ...r, at }) })
-          e.duplicate ? out.duplicates++ : out.events++
+          try {
+            const e = logEvent(db, userId, id, {
+              ...r,
+              at,
+              total: r.total ?? null,
+              dedupeKey: dedupeKeyOf(db, userId, { ...r, at }),
+            })
+            e.duplicate ? out.duplicates++ : out.events++
+          } catch (e) {
+            // Entre miles de filas, hay que decir cuál.
+            throw e instanceof AppError ? new AppError(e.status, `${r.title}: ${e.message}`) : e
+          }
         }
       }
       if (fresh && r.status) db.run('update entries set status=? where user_id=? and work_id=?', r.status, userId, id)

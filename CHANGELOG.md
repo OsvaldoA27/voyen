@@ -19,6 +19,11 @@
 
 - Lo de YouTube Music en Google Takeout va a Música. Antes se anotaba como canal.
 
+### Corregido
+
+- Una fecha enviada por la API sin hora se guardaba en el día anterior en América.
+- Una fuente que responde con una página de aviso da un error claro.
+
 ## 0.2.0 - 27 de diciembre de 2026
 
 ### Nuevo

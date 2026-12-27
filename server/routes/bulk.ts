@@ -19,7 +19,13 @@ export function bulkRoutes(app: App, { db }: Kit) {
     return c.json({ before: bulk(db, U(c), b.ids, b.actions as Bulk[]) })
   })
   app.post('/api/bulk/undo', async c => {
-    const Before = z.object({ id: Id, status: z.enum(STATUSES), favorite: z.boolean(), tags: z.array(Tag).max(30) })
+    // Unir fichas puede dejar más etiquetas de las que se aceptan al escribirlas.
+    const Before = z.object({
+      id: Id,
+      status: z.enum(STATUSES).optional(),
+      favorite: z.boolean().optional(),
+      tags: z.array(str(200)).max(500).optional(),
+    })
     restoreBulk(db, U(c), await body(c, z.array(Before).min(1).max(MAX_BULK)))
     return c.json({ ok: true })
   })

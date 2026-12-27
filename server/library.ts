@@ -49,6 +49,8 @@ export type LogInput = {
   rating?: number | null
   source?: string
   dedupeKey?: string | null
+  /** Cuánto dura según la fuente, o nulo si no lo dice. Puede ser otra edición: se ajusta a la tuya en vez de rechazarlo. */
+  total?: number | null
 }
 
 export function kindOf(db: DB, slug: string): Kind {
@@ -372,15 +374,19 @@ export function logEvent(db: DB, userId: number, workId: number, i: LogInput): {
       if (dup) return { id: dup.id, duplicate: true }
     }
     const season = kind.mode === 'episodes' ? (i.season ?? 1) : null
-    const number = kind.mode === 'once' || kind.mode === 'time' ? null : (i.number ?? null)
+    let number = kind.mode === 'once' || kind.mode === 'time' ? null : (i.number ?? null)
     let from = number == null ? null : (i.numberFrom ?? null)
     if (kind.mode === 'position') {
       if (number == null) throw new AppError(422, 'Indica hasta dónde llegaste')
-      if (row.total && number > row.total) throw new AppError(422, `Solo llega a ${row.total}`)
+      if (row.total && i.total !== undefined) {
+        // Llegar al final de su edición es llegar al final de la tuya, sea más larga o más corta.
+        number = i.total && number >= i.total ? row.total : Math.min(number, row.total)
+        if (from != null) from = Math.min(from, number!)
+      } else if (row.total && number > row.total) throw new AppError(422, `Solo llega a ${row.total}`)
       const prev =
         db.get('select max(number) m from events where user_id=? and work_id=? and run=?', userId, workId, row.run)
           ?.m ?? 0
-      if (from == null) from = number > prev ? prev + 1 : number
+      if (from == null) from = number! > prev ? prev + 1 : number
     }
     if (from != null && from > number!) throw new AppError(422, 'El inicio del rango es mayor que el final')
     if (kind.mode === 'time' && !(i.minutes! > 0)) throw new AppError(422, 'Indica cuánto tiempo jugaste')

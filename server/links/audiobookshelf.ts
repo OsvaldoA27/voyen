@@ -15,6 +15,15 @@ const connect = (c: Config) => lan('Audiobookshelf', c.url, { authorization: `Be
 const minutes = (s: number) => Math.max(1, Math.round(s / 60))
 const base = { platform: 'Audiobookshelf', source: 'audiobookshelf', sure: true }
 
+/** Un libro que no se puede anotar no debe detener a los demás. */
+function one(put: () => unknown) {
+  try {
+    put()
+  } catch (e) {
+    if (!(e instanceof AppError)) throw e
+    console.warn('Audiobookshelf:', e.message)
+  }
+}
 /** Una sesión de escucha. De un audiolibro anota en qué minuto quedó; de un podcast, el episodio cuando se terminó. */
 export function putSession(db: DB, user: number, s: any) {
   const m = s.mediaMetadata ?? {},
@@ -79,7 +88,7 @@ export const audiobookshelf: Service<Config> = {
       found.push(...sessions.filter((s: any) => s.updatedAt > since && s.updatedAt <= until && !known.has(s.id)))
       if (sessions.length < PAGE || sessions.at(-1).updatedAt <= since) break
     }
-    for (const s of found.sort((a, b) => a.updatedAt - b.updatedAt)) putSession(db, user, s)
+    for (const s of found.sort((a, b) => a.updatedAt - b.updatedAt)) one(() => putSession(db, user, s))
     if (found.length) {
       const last = Math.max(top, found.at(-1).updatedAt)
       save(
@@ -106,19 +115,21 @@ export const audiobookshelf: Service<Config> = {
       if (seen) continue
       const { media } = await get(`/api/items/${encodeURIComponent(p.libraryItemId)}`)
       if (!media?.metadata?.title) continue
-      capture(db, user, {
-        ...base,
-        externalIds: [{ provider: 'audiobookshelf', externalId: p.libraryItemId }],
-        kind: 'audiobook',
-        title: media.metadata.title,
-        creator: media.metadata.authorName || null,
-        total,
-        number: total,
-        at: new Date(p.finishedAt ?? p.lastUpdate).toISOString(),
-        // Se sabe que lo terminó, no cuánto tiempo pasó oyéndolo.
-        minutes: 0,
-        dedupeKey,
-      })
+      one(() =>
+        capture(db, user, {
+          ...base,
+          externalIds: [{ provider: 'audiobookshelf', externalId: p.libraryItemId }],
+          kind: 'audiobook',
+          title: media.metadata.title,
+          creator: media.metadata.authorName || null,
+          total,
+          number: total,
+          at: new Date(p.finishedAt ?? p.lastUpdate).toISOString(),
+          // Se sabe que lo terminó, no cuánto tiempo pasó oyéndolo.
+          minutes: 0,
+          dedupeKey,
+        }),
+      )
     }
   },
 }

@@ -61,6 +61,18 @@ export function SheetColumns({
           />
         )}
       </div>
+      {s.badDates > 0 && (
+        <p>
+          {t(
+            s.badDates === 1
+              ? 'Hay 1 fecha que no se entiende. Se importa sin fecha.'
+              : `Hay ${s.badDates} fechas que no se entienden. Se importan sin fecha.`,
+            s.badDates === 1
+              ? '1 date cannot be read. It is imported without a date.'
+              : `${s.badDates} dates cannot be read. They are imported without a date.`,
+          )}
+        </p>
+      )}
       <details className="fold">
         <summary>
           <CaretRight size={16} className="caret" aria-hidden />
