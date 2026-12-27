@@ -1,6 +1,6 @@
 # Comparación con los similares
 
-Fecha: 27 de diciembre de 2026. Fuentes: código y propuestas más votadas de [Yamtrack](https://github.com/FuzzyGrim/Yamtrack/issues), [Ryot](https://github.com/IgnisDa/ryot/issues) y [MediaTracker](https://github.com/bonukai/MediaTracker/issues). Los números entre paréntesis son votos. De Trakt, Letterboxd, StoryGraph, NeoDB y BookWyrm se tomó su idea central, sin revisar su código.
+Fecha: 27 de diciembre de 2026. Fuentes: código y propuestas más votadas de [Yamtrack](https://github.com/FuzzyGrim/Yamtrack/issues), [Ryot](https://github.com/IgnisDa/ryot/issues) y [MediaTracker](https://github.com/bonukai/MediaTracker/issues). Los números entre paréntesis son votos. [Floppy](https://github.com/dannyvfilms/Floppy) se revisó por su documentación. De Trakt, Letterboxd, StoryGraph, NeoDB y BookWyrm se tomó su idea central, sin revisar su código.
 
 ## Lo que la gente pide y cómo está en Voyen
 
@@ -20,12 +20,16 @@ Fecha: 27 de diciembre de 2026. Fuentes: código y propuestas más votadas de [Y
 | Resumen del año | Yamtrack 11 | Sí, y se puede compartir |
 | Importar de Trakt | MediaTracker 7, Ryot 4 | **Se trajo** |
 | Idiomas | Ryot 7 | Español e inglés |
-| Importar CSV | MediaTracker 5 | Netflix, Letterboxd y Goodreads. No un CSV libre |
+| Importar CSV | MediaTracker 5 | **Se trajo.** Cualquier hoja: reconoce las columnas y se corrigen antes de importar |
+| Audiobookshelf | Yamtrack 26 | **Se trajo.** Probado contra la 3.0.1 |
+| Música | Yamtrack 21 | **Se trajo:** ListenBrainz, Last.fm, Spotify y YouTube Music |
+| Komga | Yamtrack 20 | **Se trajo.** Probado contra un servidor real |
+| Acciones sobre varias obras a la vez | Yamtrack 12 | **Se trajo,** con deshacer |
 | App instalable | MediaTracker 4 | Sí, con consulta sin conexión |
 | Elegir el usuario de Plex | MediaTracker 2 | **Se trajo,** también para Jellyfin |
 | Pendientes con varias cuentas | MediaTracker 1 | **Se trajo** y se amplió: "¿Qué vemos hoy?" |
 
-## Donde Voyen aporta algo que no se vio en los tres
+## Donde Voyen aporta algo que no se vio en Yamtrack, Ryot ni MediaTracker
 
 - Registro automático de **lectura** en la web, no solo de video, con permiso sitio por sitio.
 - Bandeja "Por confirmar" en vez de adivinar.
@@ -39,8 +43,10 @@ Fecha: 27 de diciembre de 2026. Fuentes: código y propuestas más votadas de [Y
 
 | Tema | Quién | Decisión |
 |---|---|---|
-| Música | Ryot, petición en Yamtrack (21) | No. Miles de canciones cambian el producto, y Last.fm y ListenBrainz ya lo hacen |
-| Más importadores | Ryot tiene más de 20 | Se agregan cuando alguien los pida con un archivo de ejemplo |
+| Más importadores | Ryot y Floppy | La hoja CSV libre cubre los que exportan CSV. Los demás, con un archivo de ejemplo |
+| Pocket Casts y GPodder | Floppy | Se agregan cuando se puedan probar con un servidor o cuenta real |
+| Entrar con OIDC | Floppy, Ryot | No por ahora. Es una casa, no una empresa. Un proxy con acceso propio lo cubre |
+| Listas que se llenan solas | Floppy | Las vistas guardadas cubren el caso dentro de la app |
 | Comunidad y tiempo de uso | Los tres | Solo se gana publicando |
 | Ejercicio | Ryot | No. Otro producto |
 | Juegos de mesa | Yamtrack | Se cubre con un tipo propio, sin catálogo |
@@ -50,9 +56,11 @@ Fecha: 27 de diciembre de 2026. Fuentes: código y propuestas más votadas de [Y
 | Función | Votos | Por qué todavía no |
 |---|---|---|
 | Kodi | Yamtrack 26 | Se puede con la API actual. Falta probarlo con un Kodi real |
-| Audiobookshelf | Yamtrack 26 | Tiene API de progreso. Falta decidir cómo contar minutos y capítulos |
 | Mandar lo visto a Jellyfin | Yamtrack 17 | Escribir en otro servidor pide guardar una clave y resolver conflictos |
-| Komga | Yamtrack 20 | Mismo caso que Audiobookshelf, para manga propio |
-| Acciones sobre varias obras a la vez | Yamtrack 12 | Útil tras importar mucho. Es lo siguiente en la interfaz |
 | Mandar a Sonarr y Radarr | Yamtrack 24 | Roza la descarga de contenido, que Voyen deja fuera |
 | Complemento de Stremio | Yamtrack 37, Ryot 10 | Stremio no avisa cuándo terminas; habría que suponerlo. La extensión cubre su versión web solo si el sitio muestra título y episodio |
+| Steam | Sin votos contados | Pide una clave de desarrollador y el perfil público |
+
+## Floppy, el más cercano
+
+Nació de Yamtrack, también con licencia AGPL, y ya cubre música, audiolibros, podcasts y asistente por MCP. Tiene unas 1,200 estrellas en GitHub y más integraciones. Voyen se distingue en que registra la lectura en la web, abre la página exacta donde ibas, lleva perfiles de casa con "¿Qué vemos hoy?", calcula el costo por hora y corre en un solo proceso con un solo archivo. La instalación de Floppy con Docker incluye además Redis. Lo que se dice aquí de Floppy sale de su documentación del 27 de diciembre de 2026; no se instaló.

@@ -30,8 +30,8 @@ export function useFirstSteps(start: Start | undefined) {
           {
             title: t('Trae tu historial', 'Bring your history'),
             text: t(
-              'Netflix, YouTube, Letterboxd, Goodreads, MyAnimeList o Trakt.',
-              'Netflix, YouTube, Letterboxd, Goodreads, MyAnimeList or Trakt.',
+              'Netflix, YouTube, Spotify, Letterboxd, Goodreads, Trakt o una hoja CSV.',
+              'Netflix, YouTube, Spotify, Letterboxd, Goodreads, Trakt or a CSV sheet.',
             ),
             href: '/ajustes?ver=datos',
             done: start.imported,
@@ -39,8 +39,8 @@ export function useFirstSteps(start: Start | undefined) {
           {
             title: t('Deja que se anote solo', 'Let it log on its own'),
             text: t(
-              'Conecta la extensión del navegador, Plex o Jellyfin.',
-              'Connect the browser extension, Plex or Jellyfin.',
+              'Conecta la extensión, tus servidores o tu música.',
+              'Connect the extension, your servers or your music.',
             ),
             href: '/ajustes?ver=conexiones',
             done: start.connected,

@@ -25,6 +25,9 @@ Base: `/api`. JSON en ambos sentidos. Los errores responden `{ "error": "mensaje
 | `GET /home` | En qué vas, próximos, pendientes y lo último |
 | `GET /search?q=&kind=` | Busca en tu biblioteca y en las fuentes |
 | `GET /library?kind=&status=&q=&tag=&platform=&sort=&offset=` | Biblioteca |
+| `GET /library/ids` | Solo los números de obra, con los mismos filtros. Hasta 1000 |
+| `POST /bulk` | `{ ids, actions }`: lo mismo en varias obras. Responde `before` |
+| `POST /bulk/undo` | Recibe `before` y deja todo como estaba |
 | `GET /groups?by=platform\|saga` | Biblioteca agrupada |
 | `GET /facets` | Valores para filtros |
 | `POST /works` | Agrega desde una fuente o con `manual` |
@@ -48,7 +51,18 @@ curl -X POST http://localhost:4747/api/works/12/events \
   -d '{"season":2,"number":4,"platform":"Netflix","clientId":"6f1c2c1e-2d0b-4b5a-9a3e-0c8f6f7b2a11"}'
 ```
 
-`clientId` es opcional. Repetirlo devuelve el registro ya existente con `duplicate: true`.
+`clientId` es opcional. Repetirlo devuelve el registro ya existente con `duplicate: true`. `at` acepta fecha y hora, o solo la fecha, que se toma en la zona horaria de la cuenta.
+
+## Música
+
+| Ruta | Uso |
+|---|---|
+| `GET /music` | Artistas, discos, canciones y tiempo del periodo |
+| `GET /music/listens` | Historial |
+| `DELETE /music/listens/:id` * · `DELETE /music` * | Quitar una escucha o todas |
+| `GET /albums/:id/cover` | Portada |
+| `GET /listenbrainz/1/validate-token` · `POST /listenbrainz/1/submit-listens` | Compatibles con ListenBrainz. Los usa cualquier scrobbler que deje cambiar la dirección, con `Authorization: Token <acceso>` |
+| `GET · POST /links` * · `POST /links/:id/sync` * · `DELETE /links/:id` * | Servicios conectados. Nunca devuelven la clave |
 
 ## Listas y casa
 
@@ -87,4 +101,5 @@ La web manda `x-voyen-profile` con el perfil que cree usar. Si ya no es ese, la 
 | `history` · `stats` · `groups` | Leer | Diario, números y agrupaciones |
 | `find_titles` | Leer | Buscar en las fuentes externas |
 | `add_work` · `log_progress` · `update_work` | Anotar | Agregar, registrar y cambiar estado o notas |
+| `music` | Leer | Lo que más oyes y lo último |
 | `undo_change` | Anotar | Deshacer un cambio del asistente |

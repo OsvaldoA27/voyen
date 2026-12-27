@@ -70,11 +70,19 @@ No son los primeros ni los últimos, sino lo más útil de retomar, sin repetir 
 - [x] Metas del año y tiempo restante
 - [x] Importar de Trakt y de Jellyfin
 
+## Versión 0.3.0
+
+- [x] Música: ListenBrainz, Last.fm, Spotify y YouTube Music
+- [x] Audiobookshelf, Komga y audiolibros
+- [x] Importar cualquier hoja CSV
+- [x] Acciones sobre varias obras y vistas guardadas
+- [x] Un día como hoy, títulos ocultos y comparación entre años
+
 Lo que sigue y lo descartado, con motivos, está en [Comparación](10-comparacion.md).
 
 ## Fuera de la versión 1, a propósito
 
-Red social, recomendaciones generadas por Voyen (un asistente conectado sí puede sugerir a partir de tu lista), música, app nativa (sus bases están en `06-movil-y-nube.md`), descarga o reproducción de contenido.
+Red social, recomendaciones generadas por Voyen (un asistente conectado sí puede sugerir a partir de tu lista), app nativa (sus bases están en `06-movil-y-nube.md`), descarga o reproducción de contenido. La música también quedó fuera de la versión 1 y entró en la 0.3.0 (D24).
 
 ## Fases
 

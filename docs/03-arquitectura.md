@@ -3,7 +3,7 @@
 Un proceso de Node sirve la API y la web compilada. Los datos viven en un archivo SQLite dentro de `DATA_DIR`, junto con las portadas y los respaldos.
 
 ```
-web, extensión, Plex, Jellyfin, app futura     asistente de IA
+web, extensión, Plex, Jellyfin, scrobblers     asistente de IA
                   |                                  |
               API REST (Hono)                   MCP (/api/mcp)
                   |
@@ -17,11 +17,15 @@ web, extensión, Plex, Jellyfin, app futura     asistente de IA
 | Archivo | Responsabilidad |
 |---|---|
 | `app.ts` | Rutas, validación con zod, permisos y cabeceras de seguridad |
-| `routes/` | Rutas por tema: perfiles, y lo que se comparte (listas, enlaces, casa) |
+| `routes/` | Rutas por tema: perfiles, música, acciones en lote, y lo que se comparte (listas, enlaces, casa) |
 | `http.ts` | Lo común a las rutas: quién llama, permisos y validación |
 | `library.ts` | Obras, eventos, avance y vistas |
 | `capture.ts` | Decide qué hacer con lo que llega de fuera |
-| `importers.ts` | Netflix, YouTube, Letterboxd, Goodreads, MyAnimeList, Trakt, Jellyfin |
+| `importers.ts` | Netflix, YouTube, Spotify, ListenBrainz, Letterboxd, Goodreads, MyAnimeList, Trakt, Jellyfin |
+| `sheet.ts` | Cualquier hoja CSV: qué es cada columna, escalas y fechas |
+| `music.ts` | Artistas, discos, canciones y escuchas, con sus portadas |
+| `links.ts` · `links/` | Servicios que se leen cada 15 minutos. Un archivo por servicio |
+| `bulk.ts` | Cambios sobre varias obras, todo o nada, y cómo deshacerlos |
 | `providers.ts` | Una entrada por fuente, todas con la misma forma: `search` y `details` |
 | `places.ts` | Servicios donde ver la obra y a dónde lleva el botón |
 | `groups.ts` | Biblioteca por plataforma y por saga |

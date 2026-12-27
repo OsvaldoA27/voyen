@@ -72,6 +72,17 @@ const privacy = (): Block[] => [
     ),
   ],
   [
+    t('Música y servidores conectados', 'Music and connected servers'),
+    t(
+      'Es opcional. Si conectas ListenBrainz o Last.fm, Voyen les pide tu historial con tu usuario de ese servicio. Si conectas Audiobookshelf o Komga, lee tu avance con la clave que le diste. Solo lee, no les envía nada de tu registro.',
+      'This is optional. If you connect ListenBrainz or Last.fm, Voyen asks them for your history with your username there. If you connect Audiobookshelf or Komga, it reads your progress with the key you gave it. It only reads and sends them nothing from your log.',
+    ),
+    t(
+      'Para encontrar portadas de discos, envía el nombre del disco y del artista a MusicBrainz. Las claves se guardan en esta instalación, no se vuelven a mostrar y no se incluyen al descargar tus datos.',
+      'To find album covers, it sends the album and artist name to MusicBrainz. Keys are stored in this installation, are never shown again and are left out when you download your data.',
+    ),
+  ],
+  [
     t('Calendario, avisos y enlaces', 'Calendar, notices and links'),
     t(
       'Si activas los avisos, Voyen envía cada mañana los títulos que se estrenan al servicio que elijas. El calendario se lee con una dirección secreta que puedes cambiar o desactivar.',
@@ -185,6 +196,15 @@ const credits = (sources: { text: string; url: string }[]): Block[] => [
         </li>
       ))}
     </ul>,
+  ],
+  [
+    t('Datos de música', 'Music data'),
+    <p key="m">
+      <External href="https://musicbrainz.org">MusicBrainz</External>,{' '}
+      <External href="https://coverartarchive.org">Cover Art Archive</External>,{' '}
+      <External href="https://listenbrainz.org">ListenBrainz</External> {t('y', 'and')}{' '}
+      <External href="https://www.last.fm">Last.fm</External>.
+    </p>,
   ],
   [
     t('Imágenes de la portada', 'Home page images'),
