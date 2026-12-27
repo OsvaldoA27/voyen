@@ -24,7 +24,9 @@ export default function Numbers() {
   if (!s) return <Loading />
   const units = (k: S['byKind'][number]) =>
     kindMode(k.kind) === 'once' || kindMode(k.kind) === 'time'
-      ? t(`${nf(k.works)} obras`, `${nf(k.works)} titles`)
+      ? k.works === 1
+        ? t('1 obra', '1 title')
+        : t(`${nf(k.works)} obras`, `${nf(k.works)} titles`)
       : `${nf(k.units)} ${kindUnit(k.kind)}${k.units === 1 ? '' : 's'}`
   return (
     <div className="page">
