@@ -1,8 +1,10 @@
+import { Link } from 'wouter'
+
 export const BarList = ({
   rows,
   lead,
 }: {
-  rows: { key: string; name: string; value: number; text: string; sub?: string }[]
+  rows: { key: string; name: string; value: number; text: string; sub?: string; href?: string }[]
   lead?: boolean
 }) => {
   const max = Math.max(...rows.map(r => r.value), 1)
@@ -12,7 +14,7 @@ export const BarList = ({
         <li key={r.key}>
           <div className="row between">
             <span>
-              {r.name}
+              {r.href ? <Link href={r.href}>{r.name}</Link> : r.name}
               {r.sub && <span className="muted small"> {r.sub}</span>}
             </span>
             <span className="num soft">{r.text}</span>

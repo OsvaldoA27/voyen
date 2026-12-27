@@ -1,0 +1,97 @@
+import { z } from 'zod'
+import { type DB, now } from './db.ts'
+import { AppError } from './errors.ts'
+import { patient } from './net.ts'
+import { lastfm } from './links/lastfm.ts'
+import { listenbrainz } from './links/listenbrainz.ts'
+
+/**
+ * Una cuenta o un servidor que Voyen lee cada cierto tiempo. Cada servicio es un archivo en `links/`:
+ * qué datos pide, cómo se comprueban y cómo se trae lo nuevo. Lo demás es igual para todos.
+ */
+export type Service<C = any> = {
+  /** Los datos que pide. Lo que está en `secret` nunca vuelve a salir del servidor. */
+  config: z.ZodType<C>
+  secret?: string[]
+  /** Va a una dirección que escribe la persona, casi siempre de su red local: solo quien administra. */
+  local?: boolean
+  /** Comprueba los datos y devuelve cómo llamarla en la lista. */
+  check: (c: C) => Promise<string>
+  /** Trae lo nuevo. Guarda el avance con `save` para no repetir trabajo si se corta. */
+  sync: (o: { db: DB; user: number; config: C; cursor: string; save: (cursor: string) => void }) => Promise<void>
+}
+export const SERVICES: Record<string, Service> = { listenbrainz, lastfm }
+
+export type LinkInfo = {
+  id: number
+  kind: string
+  name: string
+  syncedAt: string | null
+  error: string | null
+  running: boolean
+}
+const running = new Set<number>()
+export const links = (db: DB, userId: number): LinkInfo[] =>
+  db.all('select id,kind,name,synced_at syncedAt,error from links where user_id=? order by id', userId).map(r => ({
+    ...(r as Omit<LinkInfo, 'running'>),
+    running: running.has(r.id),
+  }))
+
+export async function addLink(db: DB, userId: number, kind: string, raw: unknown, isAdmin: boolean) {
+  const s = Object.hasOwn(SERVICES, kind) ? SERVICES[kind] : null
+  if (!s) throw new AppError(404, 'No existe')
+  if (s.local && !isAdmin) throw new AppError(403, 'Solo quien administra puede hacer esto')
+  const r = s.config.safeParse(raw)
+  if (!r.success) throw new AppError(422, `${r.error.issues[0].path.join('.')}: ${r.error.issues[0].message}`)
+  const name = await s.check(r.data)
+  if (db.get('select 1 from links where user_id=? and kind=? and name=?', userId, kind, name))
+    throw new AppError(409, 'Esa conexión ya existe')
+  if (db.get('select count(*) n from links where user_id=?', userId)!.n >= 20)
+    throw new AppError(409, 'Ya hay 20 conexiones')
+  const { lastInsertRowid } = db.run(
+    'insert into links(user_id,kind,name,config,created_at) values(?,?,?,?,?)',
+    userId,
+    kind,
+    name,
+    JSON.stringify(r.data),
+    now(),
+  )
+  void syncLink(db, Number(lastInsertRowid))
+  return Number(lastInsertRowid)
+}
+export const removeLink = (db: DB, userId: number, id: number) =>
+  db.run('delete from links where id=? and user_id=?', id, userId)
+
+export async function syncLink(db: DB, id: number) {
+  const l = db.get('select * from links where id=?', id)
+  if (!l || running.has(id)) return
+  running.add(id)
+  let error: string | null = null
+  try {
+    await patient.run(true, () =>
+      SERVICES[l.kind].sync({
+        db,
+        user: l.user_id,
+        config: JSON.parse(l.config),
+        cursor: l.cursor,
+        save: c => {
+          // Se pudo quitar a medio camino: no se sigue escribiendo.
+          if (!db.run('update links set cursor=? where id=?', c, id).changes)
+            throw new AppError(404, 'Conexión quitada')
+        },
+      }),
+    )
+  } catch (e) {
+    error = e instanceof AppError ? e.message : 'No se pudo leer'
+    if (!(e instanceof AppError)) console.error(`Conexión ${l.kind}:`, e)
+  } finally {
+    running.delete(id)
+  }
+  db.run('update links set synced_at=?, error=? where id=?', now(), error, id)
+}
+let all: Promise<void> | null = null
+/** Una tras otra: son tareas de fondo y no deben competir con lo que hay en pantalla. */
+export const syncAll = (db: DB) =>
+  (all ??= (async () => {
+    for (const { id } of db.all('select id from links order by synced_at')) await syncLink(db, id)
+  })().finally(() => (all = null)))

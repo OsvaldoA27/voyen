@@ -27,6 +27,12 @@ Registro corto: qué se decidió, por qué y qué la haría cambiar. Las del arr
 | D21 | Las guías se declaran en un solo archivo y cada pantalla pone su `<Tour>` | Agregar la de un módulo no toca el mecanismo. Se abren solas solo en Inicio y en la ficha de obra: interrumpir en cada pantalla cansa. Las demás se piden en el menú de cuenta | No se prevé |
 | D22 | Los primeros pasos se marcan con datos reales y desaparecen al mes | Una casilla que se marca a mano no dice si funcionó | No se prevé |
 | D23 | "Mantener la sesión iniciada" en lugar de recordar la contraseña | La contraseña la guarda el gestor del navegador, que la cifra. Voyen nunca la escribe en el equipo | No se prevé |
+| D24 | La música va aparte de las obras | Una canción se oye cientos de veces y no tiene avance. Como fichas llenarían la biblioteca y los números | No se prevé |
+| D25 | No se usa la API de Spotify. Se lee tu archivo de datos o lo que envía tu reproductor | Sus condiciones prohíben sacar métricas de lo escuchado y pasarlo a una IA, y limita a 5 personas con dueño Premium. Tu exportación es tuya | Cambian sus condiciones |
+| D26 | Voyen habla el idioma de ListenBrainz para recibir | Es abierto y ya lo entienden decenas de reproductores. Hacer uno propio obligaba a escribir un complemento por app | No se prevé |
+| D27 | La misma canción de dos fuentes a menos de 10 minutos cuenta una vez | Un servicio anota al empezar y otro al acabar. De la misma fuente sí cuenta: es alguien repitiéndola | Alguien reporta pérdidas |
+| D28 | Cada servicio conectado es un archivo en `server/links/` y todos se leen cada 15 minutos | Agregar uno no toca rutas, tareas ni pantallas | No se prevé |
+| D29 | Todo cambio llega a `master` por solicitud, con verificación obligatoria y sin excepción para quien administra | El repositorio es público. Cero aprobaciones porque hoy hay una sola persona | Se suma otra persona: se exige una aprobación |
 
 ## Cómo agregar algo
 
@@ -38,5 +44,6 @@ Registro corto: qué se decidió, por qué y qué la haría cambiar. Las del arr
 | Un cambio en la base | Una migración al final de la lista en `server/db.ts`. Nunca se edita una anterior |
 | Un sitio que la extensión no reconoce | Una regla en `extension/detect.js` y un caso en `test/detect.test.ts` |
 | Una herramienta del asistente | `server/mcp.ts`, con su permiso y su forma de deshacer |
+| Un servicio que se lee solo | Un archivo en `server/links/`, su entrada en `SERVICES` y cómo se presenta en `LinksSection.tsx` |
 | Una guía | Sus pasos en `web/lib/guides.ts`, `data-guide` en lo que señala y `<Tour id="..." />` en la pantalla |
 | Una pantalla | `web/pages/`, cargada aparte, más la ruta en `Shell.tsx` y en la prueba de accesibilidad |

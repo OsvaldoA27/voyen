@@ -22,6 +22,9 @@ const GAP: Record<string, number> = {
   'kitsu.app': 300,
   'www.wikidata.org': 200,
   'upload.wikimedia.org': 400,
+  'musicbrainz.org': 1100,
+  'api.listenbrainz.org': 1000,
+  'ws.audioscrobbler.com': 250,
 }
 const nextSlot = new Map<string, number>()
 async function slot(host: string) {

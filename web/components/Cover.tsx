@@ -6,6 +6,7 @@ import {
   FilmSlate,
   GameController,
   Microphone,
+  VinylRecord,
   Star,
   Television,
   YoutubeLogo,
@@ -23,6 +24,7 @@ const ICON: Record<string, typeof Star> = {
   video: YoutubeLogo,
   podcast: Microphone,
   game: GameController,
+  music: VinylRecord,
 }
 export function Cover({ src, kind, size = '' }: { src?: string | null; kind: string; size?: string }) {
   const [bad, setBad] = useState(false),

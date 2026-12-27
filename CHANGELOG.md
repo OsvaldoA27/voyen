@@ -1,5 +1,16 @@
 # Cambios
 
+## 0.3.0 - sin publicar
+
+### Nuevo
+
+- **Música.** Artistas, discos y canciones por periodo, con portada, tiempo, lo que suena ahora y tu historial. Se anota sola desde cualquier app que envíe a ListenBrainz (Web Scrobbler, Pano Scrobbler), desde tu cuenta de ListenBrainz o Last.fm, o trayendo tu historial de Spotify, YouTube Music y ListenBrainz.
+- Los importadores aceptan el .zip o .gz tal como lo entrega cada servicio, y varios archivos a la vez.
+
+### Cambia
+
+- Lo de YouTube Music en Google Takeout va a Música. Antes se anotaba como canal.
+
 ## 0.2.0 - 27 de diciembre de 2026
 
 ### Nuevo

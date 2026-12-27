@@ -9,6 +9,7 @@ import {
   GearSix,
   House,
   MagnifyingGlass,
+  MusicNotes,
   SignOut,
   Signpost,
   Tray,
@@ -37,6 +38,7 @@ const Numbers = lazy(() => import('../pages/numbers.tsx')),
   Settings = lazy(() => import('../pages/settings.tsx')),
   Tonight = lazy(() => import('../pages/tonight.tsx')),
   ListPage = lazy(() => import('../pages/list.tsx')),
+  Music = lazy(() => import('../pages/music.tsx')),
   Receive = lazy(() => import('../pages/receive.tsx'))
 
 export function Shell() {
@@ -84,6 +86,7 @@ export function Shell() {
           </Link>
           <nav className="nav" aria-label={t('Principal', 'Main')}>
             {nav.map(link)}
+            {me.data.music && link(['/musica', t('Música', 'Music'), MusicNotes])}
             {link(['/hoy', family ? t('Qué vemos hoy', 'Tonight') : t('Qué ver hoy', 'Tonight'), DiceFive])}
             {link(['/por-confirmar', t('Por confirmar', 'To confirm'), Tray])}
           </nav>
@@ -126,6 +129,9 @@ export function Shell() {
                 </Route>
                 <Route path="/recibir">
                   <Receive />
+                </Route>
+                <Route path="/musica">
+                  <Music />
                 </Route>
                 <Route path="/diario" component={Diary} />
                 <Route path="/numeros">

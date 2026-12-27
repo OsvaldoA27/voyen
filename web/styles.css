@@ -580,6 +580,19 @@ textarea.input {
 .cover.md {
   width: 64px;
 }
+.disc span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sound {
+  max-width: 22ch;
+  text-wrap: balance;
+}
+.accent {
+  color: var(--accent-ink);
+}
 .cover.wide {
   aspect-ratio: 1;
 }

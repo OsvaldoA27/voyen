@@ -2,6 +2,7 @@ import type { Context } from 'hono'
 import { z } from 'zod'
 import { type DB, now } from './db.ts'
 import { type Access } from './auth.ts'
+import { music, recent } from './music.ts'
 import * as lib from './library.ts'
 import * as jobs from './jobs.ts'
 import { changes, record, undo } from './assistant.ts'
@@ -230,6 +231,40 @@ export const TOOLS: Record<string, Tool> = {
         months: Record<string, number> = {}
       for (const d of days) months[d.day.slice(0, 7)] = Math.round((months[d.day.slice(0, 7)] ?? 0) + d.minutes)
       return { ...s, minutesByMonth: months }
+    },
+  }),
+  music: tool({
+    title: 'My music',
+    about:
+      'What the user listens to: top artists, albums and songs, hours and latest plays. By period, or for one artist. Songs are not works: they have no id for other tools.',
+    input: z.object({
+      period: z
+        .string()
+        .regex(/^(all|7|30|365|\d{4})$/)
+        .default('30')
+        .describe('Last 7, 30 or 365 days, a year like 2025, or all'),
+      artist: text(300).optional(),
+    }),
+    run: ({ db, user }, a) => {
+      const m = music(db, user, { period: a.period === 'all' ? '' : a.period, artist: a.artist }),
+        r1 = (n: number) => Math.round(n)
+      return {
+        minutes: r1(m.minutes),
+        estimatedMinutes: r1(m.guess),
+        plays: m.plays,
+        songs: m.songs,
+        artists: m.artists,
+        newArtists: m.fresh,
+        topArtists: m.topArtists.map(x => ({ ...x, minutes: r1(x.minutes) })),
+        topAlbums: m.topAlbums.map(({ title, artist, plays }) => ({ title, artist, plays })),
+        topSongs: m.topSongs.map(({ title, artist, plays }) => ({ title, artist, plays })),
+        latest: recent(db, user, { artist: a.artist, limit: 20 }).items.map(({ at, title, artist, album }) => ({
+          at,
+          title,
+          artist,
+          album,
+        })),
+      }
     },
   }),
   groups: tool({

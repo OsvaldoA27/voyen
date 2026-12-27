@@ -18,6 +18,7 @@ import { type Me } from '../lib/types.ts'
 import { formData } from '../lib/form.ts'
 import { AssistantChanges, AssistantSection } from '../components/AssistantSection.tsx'
 import { Chips } from '../components/Chips.tsx'
+import { MusicSection } from '../components/MusicSection.tsx'
 import { ConnectionsSection } from '../components/ConnectionsSection.tsx'
 import { Household, MyProfile, SharingAtHome } from '../components/ProfilesSection.tsx'
 import { MediaUsers } from '../components/MediaUsers.tsx'
@@ -45,7 +46,7 @@ export default function Settings({ me }: { me: Me }) {
     tab = (tabs.find(([k]) => k === sp.get('ver'))?.[0] ?? '') as Tab
   useEffect(() => {
     if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView()
-  }, [])
+  }, [tab])
   return (
     <div className="page">
       <h1>{t('Ajustes', 'Settings')}</h1>
@@ -79,6 +80,7 @@ export default function Settings({ me }: { me: Me }) {
             <Tmdb me={me} />
             <NoticesSection me={me} />
             <ConnectionsSection />
+            <MusicSection />
             {me.role === 'admin' && me.profiles > 1 && <MediaUsers meId={me.id} />}
           </>
         )}

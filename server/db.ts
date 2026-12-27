@@ -146,6 +146,32 @@ create trigger works_shares after delete on works begin delete from shares where
 create trigger lists_shares after delete on lists begin delete from shares where kind='list' and ref=old.id; end;
 delete from shares where (kind='work' and ref not in (select id from works)) or (kind='list' and ref not in (select id from lists));
 `,
+  // Música: aparte de las obras. Miles de canciones no son miles de fichas (docs/09-decisiones.md, D24).
+  `
+create table albums (
+  id integer primary key, user_id integer not null references users on delete cascade, key text not null, title text not null,
+  artist text not null, cover_url text, cover_file text, tried_at text, unique (user_id, key)
+);
+create table songs (
+  id integer primary key, user_id integer not null references users on delete cascade, key text not null, title text not null,
+  artist text not null, artist_key text not null, album_id integer references albums on delete set null, seconds real,
+  unique (user_id, key)
+);
+create index songs_artist on songs(user_id, artist_key);
+create index songs_album on songs(album_id);
+create table listens (
+  id integer primary key, user_id integer not null references users on delete cascade,
+  song_id integer not null references songs on delete cascade, at text not null, day text not null, seconds real not null,
+  estimated integer not null default 0, source text not null, unique (user_id, song_id, at)
+);
+create index listens_day on listens(user_id, day, song_id, seconds);
+create index listens_at on listens(user_id, at);
+create table links (
+  id integer primary key, user_id integer not null references users on delete cascade, kind text not null, name text not null,
+  config text not null, cursor text not null default '', created_at text not null, synced_at text, error text
+);
+create index links_user on links(user_id);
+`,
 ]
 
 export type DB = ReturnType<typeof openDb>

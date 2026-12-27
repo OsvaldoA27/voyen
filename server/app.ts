@@ -11,6 +11,9 @@ import { type DB, now } from './db.ts'
 import * as auth from './auth.ts'
 import * as lib from './library.ts'
 import * as cap from './capture.ts'
+import { linkRoutes, musicRoutes, scrobbleRoutes } from './routes/music.ts'
+import { sendFile } from './routes/files.ts'
+import { hasMusic, addListens, previewListens } from './music.ts'
 import * as imp from './importers.ts'
 import * as jobs from './jobs.ts'
 import { stats } from './stats.ts'
@@ -160,10 +163,14 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
     },
   })
   app.use('/api/*', (c, next) =>
-    (/^\/api\/(import|restore)/.test(c.req.path) ? big : /^\/api\/receive/.test(c.req.path) ? list : small)(c, next),
+    (/^\/api\/(import|restore)/.test(c.req.path)
+      ? big
+      : /^\/api\/(receive|listenbrainz)/.test(c.req.path)
+        ? list
+        : small)(c, next),
   )
   app.use('/api/*', async (c, next) => {
-    if (!/^\/api\/(covers|backdrops)\//.test(c.req.path)) c.header('cache-control', 'no-store')
+    if (!/^\/api\/(covers|backdrops|albums)\//.test(c.req.path)) c.header('cache-control', 'no-store')
     // Protección CSRF: con cookie, un cambio solo se acepta desde el mismo sitio.
     if (
       !['GET', 'HEAD'].includes(c.req.method) &&
@@ -296,6 +303,7 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
     return mcp(c, db, a)
   })
 
+  scrobbleRoutes(app, kit)
   pickerRoutes(app, kit)
   publicRoutes(app, kit)
 
@@ -318,6 +326,8 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
   })
   profileRoutes(app, kit)
   socialRoutes(app, kit)
+  musicRoutes(app, kit)
+  linkRoutes(app, kit)
 
   app.post('/api/logout', owner, c => {
     auth.closeSession(db, getCookie(c, COOKIE)!)
@@ -356,6 +366,8 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
               server: u.role === 'admin' ? config(db) : null,
             }
           : null,
+      /** Sin nada escuchado, la app no enseña la sección. */
+      music: hasMusic(db, U(c)),
       hasTmdb: !!ctxFor(db, U(c)).tmdbKey,
       kinds: lib.allKinds(db),
       credits: Object.values(PROVIDERS).map(p => p.credit),
@@ -669,14 +681,7 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
   ] as const)
     app.get(`/api/${path}/:id`, async c => {
       lib.entryRow(db, U(c), id(c))
-      const f = await jobs.artFile(db, join(opts.dataDir, 'covers'), id(c), art)
-      if (!f) return c.body(null, 404)
-      const ext = f.split('.').pop()!
-      return c.body(Readable.toWeb(createReadStream(f)) as ReadableStream, 200, {
-        'content-type': `image/${ext === 'jpg' ? 'jpeg' : ext}`,
-        'content-length': String(statSync(f).size),
-        'cache-control': 'private, max-age=2592000',
-      })
+      return sendFile(c, await jobs.artFile(db, join(opts.dataDir, 'covers'), id(c), art), 'private, max-age=2592000')
     })
 
   app.patch('/api/events/:id', async c =>
@@ -763,6 +768,7 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
       r = imp.parseImport(b.format, b.text, b)
     return c.json({
       ...imp.previewImport(db, U(c), r.rows),
+      music: r.listens?.length ? previewListens(db, U(c), r.listens) : null,
       skipped: r.skipped,
       dateOrder: r.dateOrder ?? null,
       ambiguous: !!r.ambiguous,
@@ -770,8 +776,13 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
   })
   app.post('/api/import/run', adult, async c => {
     const b = await body(c, Import),
-      r = imp.runImport(db, U(c), imp.parseImport(b.format, b.text, b).rows)
-    return c.json({ events: r.events, duplicates: r.duplicates, works: r.works })
+      p = imp.parseImport(b.format, b.text, b)
+    return c.json(
+      db.tx(() => {
+        const { created, ...r } = imp.runImport(db, U(c), p.rows)
+        return { ...r, listens: p.listens?.length ? addListens(db, U(c), p.listens, b.format).added : 0 }
+      }),
+    )
   })
   app.post('/api/import/jellyfin', admin, async c => {
     const b = await body(

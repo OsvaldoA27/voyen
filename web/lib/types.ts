@@ -18,6 +18,7 @@ export type Me = {
     guides?: string[]
   }
   hasTmdb: boolean
+  music: boolean
   private: {
     notifyUrl: string
     calendarKey: string | null

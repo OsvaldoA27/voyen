@@ -246,7 +246,7 @@ type Art = 'cover' | 'backdrop'
 sharp.cache(false)
 sharp.concurrency(1)
 /** Las fuentes mandan originales de más de 1 MB. Se guardan al doble de lo que se ve en pantalla, y no más. */
-const shrink = (body: Uint8Array, art: Art) =>
+export const shrink = (body: Uint8Array, art: Art) =>
   sharp(body, { limitInputPixels: 60e6 })
     .rotate()
     .resize({ width: art === 'cover' ? 480 : 1920, withoutEnlargement: true })

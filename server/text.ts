@@ -26,11 +26,17 @@ export function similarity(a: string, b: string) {
   return (2 * n) / (x.size + y.size)
 }
 
+// Crear el formato cuesta mucho más que usarlo, y una importación lo pide cien mil veces.
+const days = new Map<string, Intl.DateTimeFormat>()
 // Día local (AAAA-MM-DD) de un instante en la zona del usuario.
 export function localDay(iso: string, tz: string) {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(
-    new Date(iso),
-  )
+  let f = days.get(tz)
+  if (!f)
+    days.set(
+      tz,
+      (f = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' })),
+    )
+  return f.format(new Date(iso))
 }
 export const validTz = (tz: string) => {
   try {
