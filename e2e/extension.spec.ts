@@ -33,7 +33,9 @@ test('la extensión registra un capítulo al leerlo y permite hacerlo a mano', a
   test.setTimeout(90_000)
   const site = createServer((q, r) => {
     r.setHeader('content-type', 'text/html; charset=utf-8')
-    r.end(`<title>Berserk - Capítulo ${q.url!.slice(1)}</title><h1>Berserk</h1><div style="height:3000px"></div>`)
+    r.end(
+      `<title>Berserk - Capítulo ${Number(q.url!.slice(1))}</title><h1>Berserk</h1><div style="height:3000px"></div>`,
+    )
   })
   await new Promise<void>(ok => site.listen(0, '127.0.0.1', ok))
   const url = `http://127.0.0.1:${(site.address() as AddressInfo).port}`

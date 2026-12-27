@@ -154,7 +154,10 @@ test('historial largo por partes, episodio calificado y saga', async () => {
   await expect(page.locator('.log')).toHaveCount(12)
   await page.getByRole('button', { name: 'Ver más, quedan 18' }).click()
   await expect(page.locator('.log')).toHaveCount(30)
-  await expect(page.getByRole('link', { name: 'Abrir en Netflix' })).toHaveAttribute('href', /netflix\.com\/search/)
+  await expect(page.getByRole('link', { name: 'Abrir en Netflix' })).toHaveAttribute(
+    'href',
+    /^https:\/\/www\.netflix\.com\/search/,
+  )
   await page.getByRole('button', { name: 'Con detalles' }).click()
   const d = page.getByRole('dialog')
   await d.getByText('Más detalles').click()

@@ -141,7 +141,10 @@ test('episodios: abren en el servicio elegido, y el enlace exacto si ya se conoc
   await expect(go('Ir a Netflix para ver el episodio 2')).toHaveAttribute('href', 'https://www.netflix.com/title/1')
   await check('episodios', page)
   await page.getByRole('group', { name: 'Abrir los episodios en' }).getByRole('button', { name: 'Prime Video' }).click()
-  await expect(go('Buscar en Prime Video para ver el episodio 1')).toHaveAttribute('href', /primevideo\.com\/search/)
+  await expect(go('Buscar en Prime Video para ver el episodio 1')).toHaveAttribute(
+    'href',
+    /^https:\/\/www\.primevideo\.com\/search/,
+  )
 })
 test('historial de Netflix: se corrige qué es serie, se repara lo viejo y se elige la ficha a mano', async () => {
   const day = (i: number) => `2026-03-0${i + 1}`,
