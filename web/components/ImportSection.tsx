@@ -35,6 +35,14 @@ const HELP: Record<string, () => [string, string, string]> = {
       'On Letterboxd: Settings, Data, Export. Upload diary.csv and then watched.csv.',
     ),
   ],
+  trakt: () => [
+    'Trakt',
+    '.json',
+    t(
+      'En Trakt: Settings, Data, Export. Descomprime el archivo y sube primero el historial; luego las calificaciones y la lista de pendientes.',
+      'On Trakt: Settings, Data, Export. Unzip the file and upload the history first, then the ratings and the watchlist.',
+    ),
+  ],
   goodreads: () => [
     'Goodreads',
     '.csv',

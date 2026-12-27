@@ -528,17 +528,19 @@ export function mergeWorks(db: DB, userId: number, from: number, into: number) {
       b = entryRow(db, userId, into)
     db.run('update events set work_id=?, run=min(run,?) where user_id=? and work_id=?', into, b.run, userId, from)
     db.run(
-      'update entries set rating=coalesce(rating,?), notes=trim(notes||char(10)||?,char(10)), favorite=max(favorite,?), resume_url=coalesce(resume_url,?), saga=coalesce(saga,?), tags=? where user_id=? and work_id=?',
+      'update entries set rating=coalesce(rating,?), notes=trim(notes||char(10)||?,char(10)), favorite=max(favorite,?), resume_url=coalesce(resume_url,?), saga=coalesce(saga,?), recommended_by=coalesce(recommended_by,?), tags=? where user_id=? and work_id=?',
       a.rating,
       a.notes,
       a.favorite,
       a.resume_url,
       a.saga,
+      a.recommended_by,
       JSON.stringify([...new Set([...JSON.parse(b.tags), ...JSON.parse(a.tags)])]),
       userId,
       into,
     )
     db.run('update or ignore external_ids set work_id=? where work_id=?', into, from)
+    db.run('update or ignore list_items set work_id=? where work_id=?', into, from)
     const g = kindOf(db, b.kind).group
     for (const x of db.all('select norm from aliases where work_id=?', from))
       db.run('insert or ignore into aliases values(?,?,?,1)', into, g, x.norm)
@@ -826,6 +828,29 @@ export function history(
 }
 export type HistoryItem = ReturnType<typeof history>['items'][number]
 
+/** Cuánto falta para terminarla, con la duración real de cada parte cuando se conoce. Nulo si no se puede saber. */
+export function minutesLeft(db: DB, row: Row) {
+  const kind = kindOf(db, row.kind),
+    p = progressOf(db, row),
+    each = row.runtime ?? kind.minutes
+  if (row.status === 'done' || kind.slug === 'channel' || kind.slug === 'podcast') return null
+  if (kind.mode === 'once') return p.seen || !row.runtime ? null : (row.runtime as number)
+  if (kind.mode === 'episodes') {
+    const today = localDay(now(), tzOf(db, row.user_id)),
+      units = db.all(
+        'select season,number,runtime from units where work_id=? and season>0 and (air_date<=? or (air_date is null and ?))',
+        row.work_id,
+        today,
+        row.ended ? 1 : 0,
+      )
+    const rest = units.filter(
+      u => p.number == null || u.season > p.season! || (u.season === p.season && u.number > p.number),
+    )
+    return rest.length ? rest.reduce((s, u) => s + (u.runtime ?? each), 0) : null
+  }
+  return kind.mode !== 'time' && p.total && p.total > p.seen ? (p.total - p.seen) * each : null
+}
+
 export function workDetail(db: DB, userId: number, workId: number) {
   const r = entryRow(db, userId, workId)
   const cur = db.all(
@@ -843,6 +868,12 @@ export function workDetail(db: DB, userId: number, workId: number) {
     related: relatedTo(db, userId, r),
     notes: r.notes as string,
     dropReason: r.drop_reason as string | null,
+    recommendedBy: r.recommended_by as string | null,
+    left: minutesLeft(db, r),
+    lists: db.all(
+      'select l.id,l.name from lists l join list_items i on i.list_id=l.id where i.work_id=? order by l.name collate nocase',
+      workId,
+    ) as { id: number; name: string }[],
     total: r.total as number | null,
     refreshedAt: r.refreshed_at,
     sources: db.all('select provider, external_id as externalId from external_ids where work_id=?', workId) as {

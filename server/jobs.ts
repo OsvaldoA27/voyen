@@ -2,11 +2,13 @@ import sharp from 'sharp'
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { type DB, now } from './db.ts'
-import { resolveLabels, saveWork, settle, workBy, type Details } from './library.ts'
+import { ensureEntry, resolveLabels, saveWork, settle, workBy, type Details } from './library.ts'
 import { type Ctx, PROVIDERS, ctxFor, providerFor } from './providers.ts'
 import { AppError } from './errors.ts'
 import { patient, safeGet } from './net.ts'
 import { norm } from './text.ts'
+import type { Status } from './kinds.ts'
+import { z } from 'zod'
 
 export const fetchDetails = async (provider: string, id: string, kind: string, c: Ctx): Promise<Details> => {
   const p = Object.hasOwn(PROVIDERS, provider) ? PROVIDERS[provider] : null
@@ -22,7 +24,9 @@ export function applyDetails(db: DB, workId: number, d: Details) {
     if (!w) return
     saveWork(db, w.user_id, d, workId)
     resolveLabels(db, workId)
-    if (['active', 'done'].includes(w.status)) settle(db, w.user_id, workId, false)
+    // Marcada como vista sin registros: los datos nuevos no la contradicen.
+    const bare = w.status === 'done' && !db.get('select 1 from events where work_id=?', workId)
+    if (['active', 'done'].includes(w.status) && !bare) settle(db, w.user_id, workId, false)
   })
 }
 export async function refreshWork(db: DB, workId: number, c: Ctx) {
@@ -45,7 +49,7 @@ export type Pick = {
   year?: number | null
   coverUrl?: string | null
 }
-/** Marca una ficha guardada sin los datos de su fuente. `refreshStale` la retoma si el servidor se reinicia antes. */
+/** Marca una ficha guardada sin los datos de su fuente. `complete` la retoma aunque el servidor se reinicie. */
 const INCOMPLETE = '1970-01-01T00:00:00.000Z'
 /**
  * Agrega una obra desde su fuente. Si la fuente no responde o pide esperar, se guarda con lo que ya mostró la búsqueda
@@ -57,10 +61,104 @@ export async function addFrom(db: DB, userId: number, p: Pick, c: Ctx) {
   } catch (e) {
     if (!(e instanceof AppError && e.status === 502 && p.title)) throw e
     const id = saveWork(db, userId, { ...p, title: p.title })
-    db.run('update works set refreshed_at=? where id=?', INCOMPLETE, id)
-    void patient.run(true, () => refreshWork(db, id, c)).catch(() => {})
+    completeLater(db, id)
     return id
   }
+}
+export const completeLater = (db: DB, workId: number) => {
+  db.run('update works set refreshed_at=? where id=?', INCOMPLETE, workId)
+  void complete(db)
+}
+let completing: Promise<void> | null = null
+/** Completa lo que se guardó a medias, de una en una. Lo que falle por la red se queda para la siguiente vuelta. */
+export const complete = (db: DB) =>
+  (completing ??= patient
+    .run(true, async () => {
+      const tried = new Set<number>()
+      for (;;) {
+        const w = db
+          .all('select id,user_id from works where refreshed_at=? order by id', INCOMPLETE)
+          .find(x => !tried.has(x.id))
+        if (!w) return
+        tried.add(w.id)
+        try {
+          // Sin una fuente que se pueda usar queda como una ficha hecha a mano.
+          if (!(await refreshWork(db, w.id, ctxFor(db, w.user_id))))
+            db.run('update works set refreshed_at=null where id=?', w.id)
+        } catch (e) {
+          if (e instanceof AppError && e.status !== 502) db.run('update works set refreshed_at=null where id=?', w.id)
+        }
+      }
+    })
+    .catch(() => {})
+    .finally(() => (completing = null)))
+
+/** Una obra tal como viaja entre personas: lo justo para reconocerla y volver a pedir el resto a su fuente. */
+export const Item = z.object({
+  kind: z.string().trim().max(40),
+  title: z.string().trim().min(1).max(500),
+  originalTitle: z.string().trim().max(500).nullish(),
+  year: z.number().int().min(0).max(3000).nullish(),
+  creator: z.string().trim().max(300).nullish(),
+  coverUrl: z
+    .string()
+    .max(2000)
+    .regex(/^https?:\/\//i)
+    .nullish()
+    .catch(null),
+  summary: z.string().max(3000).nullish().catch(null),
+  runtime: z.number().min(0).max(1e6).nullish(),
+  total: z.number().min(0).max(1e6).nullish(),
+  ids: z
+    .array(z.object({ provider: z.string().max(40), externalId: z.string().max(300) }))
+    .max(12)
+    .default([]),
+})
+export type Item = z.output<typeof Item>
+export function itemOf(db: DB, workId: number): Item {
+  const w = db.get('select * from works where id=?', workId)!
+  return {
+    kind: w.kind,
+    title: w.title,
+    originalTitle: w.original_title,
+    year: w.year,
+    creator: w.creator,
+    coverUrl: /^https?:/i.test(w.cover_url ?? '') ? w.cover_url : null,
+    summary: w.summary?.slice(0, 1500) ?? null,
+    runtime: w.runtime,
+    total: w.total,
+    ids: db.all('select provider,external_id externalId from external_ids where work_id=? limit 12', workId) as any,
+  }
+}
+/** La ficha de esta persona para esa obra: por identificador y, si no hay, por título, tipo y año. */
+export function findItem(db: DB, userId: number, i: Known) {
+  for (const x of i.ids) {
+    const w = workBy(db, userId, x.provider, x.externalId)
+    if (w) return w
+  }
+  const rows = db.all(
+    'select distinct w.id,w.year from aliases a join works w on w.id=a.work_id where w.user_id=? and w.kind=? and a.norm=?',
+    userId,
+    i.kind,
+    norm(i.title),
+  )
+  const near = rows.filter(r => !i.year || !r.year || Math.abs(i.year - r.year) <= 1)
+  return near.length === 1 ? (near[0].id as number) : undefined
+}
+type Known = { kind: string; title: string; year?: number | null; ids: { provider: string; externalId: string }[] }
+/** Agrega una obra que llegó de otra persona. No espera a la red: los datos completos llegan después. */
+export function addItem(db: DB, userId: number, i: Item, status: Status = 'planned', by?: string) {
+  const known = findItem(db, userId, i)
+  if (known) return { id: known, added: false }
+  const { ids, ...d } = i,
+    id = db.tx(() => {
+      const w = saveWork(db, userId, { ...d, also: ids })
+      ensureEntry(db, userId, w, status)
+      if (by) db.run('update entries set recommended_by=? where user_id=? and work_id=?', by, userId, w)
+      return w
+    })
+  if (ids.some(x => Object.hasOwn(PROVIDERS, x.provider))) completeLater(db, id)
+  return { id, added: true }
 }
 
 /** Renueva lo que sigue en emisión (cada 3 días) y los datos de TMDB antes de los 6 meses que permite su licencia. */
@@ -68,9 +166,8 @@ export const refreshStale = (db: DB, limit = 20) =>
   patient.run(true, async () => {
     const ago = (d: number) => new Date(Date.now() - d * 864e5).toISOString()
     const rows = db.all(
-      `select w.id, w.user_id uid from works w join entries e on e.work_id=w.id where w.refreshed_at is not null and (
+      `select w.id, w.user_id uid from works w join entries e on e.work_id=w.id where w.refreshed_at>'${INCOMPLETE}' and (
     (w.refreshed_at<? and w.ended is not 1 and w.kind in ('tv','anime','manga','novel','podcast') and e.status in ('active','planned')) or
-    w.refreshed_at='${INCOMPLETE}' or
     (w.refreshed_at<? and exists(select 1 from external_ids x where x.work_id=w.id and x.provider='tmdb')))
     order by w.refreshed_at limit ?`,
       ago(3),

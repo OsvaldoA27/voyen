@@ -40,6 +40,10 @@ export function stats(db: DB, userId: number, year?: number) {
     "select w.id, w.title, w.kind, e.created_at as since from entries e join works w on w.id=e.work_id where e.user_id=? and e.status='planned' order by e.created_at limit 5",
     userId,
   )
+  const recommended = db.all(
+    'select recommended_by name, count(*) n, avg(rating) rating from entries where user_id=? and recommended_by is not null group by recommended_by order by rating is null, rating desc, n desc limit 8',
+    userId,
+  )
   const est = q(
     'select sum(case when v.estimated=1 then v.minutes else 0 end) e, sum(v.minutes) t from events v where $W',
   )[0]
@@ -79,7 +83,33 @@ export function stats(db: DB, userId: number, year?: number) {
       userId,
     )
     .map(r => r.y as number)
+  // Metas del año: obras terminadas, contadas por el último registro que tienen en ese año.
+  const y0 = year ?? +today.slice(0, 4),
+    wanted = (JSON.parse(db.get('select settings from users where id=?', userId)!.settings).goals ?? {}) as Record<
+      string,
+      number
+    >,
+    // Lo que debería llevar a estas alturas para llegar justo.
+    part =
+      y0 < +today.slice(0, 4)
+        ? 1
+        : y0 > +today.slice(0, 4)
+          ? 0
+          : (Date.parse(today) - Date.parse(`${y0}-01-01`) + 864e5) /
+            (Date.parse(`${y0 + 1}-01-01`) - Date.parse(`${y0}-01-01`))
+  const goals = Object.entries(wanted).map(([kind, target]) => {
+    const done = db.get(
+      `select count(*) n from (select v.work_id from events v join works w on w.id=v.work_id join entries e on e.work_id=v.work_id
+      where v.user_id=? and w.kind=? and e.status='done' and v.day is not null group by v.work_id having max(v.day) between ? and ?)`,
+      userId,
+      kind,
+      `${y0}-01-01`,
+      `${y0}-12-31`,
+    )!.n as number
+    return { kind, target, done, expected: Math.round(target * part) }
+  })
   return {
+    goals,
     year: year ?? null,
     years,
     minutes: est.t ?? 0,
@@ -95,6 +125,7 @@ export function stats(db: DB, userId: number, year?: number) {
     top,
     dropped,
     ratings,
+    recommended,
     status,
     stale,
     subscriptions: subs,

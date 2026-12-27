@@ -103,6 +103,43 @@ drop table external_ids;
 alter table external_ids_2 rename to external_ids;
 create index external_ids_key on external_ids(provider, external_id);
 `,
+  // Perfiles, listas, recomendaciones entre perfiles y enlaces públicos.
+  `
+alter table users add column name text not null default '';
+alter table users add column role text not null default 'member';
+alter table users add column pin_hash text;
+alter table users add column color integer not null default 0;
+update users set name=username;
+update users set role='admin' where id=(select min(id) from users);
+create table sessions_2 (
+  token_hash text primary key, user_id integer references users on delete cascade, expires_at text not null,
+  home integer not null default 0
+);
+insert into sessions_2(token_hash,user_id,expires_at) select token_hash,user_id,expires_at from sessions;
+drop table sessions;
+alter table sessions_2 rename to sessions;
+alter table entries add column recommended_by text;
+create table suggestions (
+  id integer primary key, user_id integer not null references users on delete cascade,
+  from_name text not null, item text not null, note text not null default '', created_at text not null
+);
+create index suggestions_user on suggestions(user_id);
+create table lists (
+  id integer primary key, user_id integer not null references users on delete cascade, name text not null,
+  description text not null default '', created_at text not null, updated_at text not null
+);
+create index lists_user on lists(user_id);
+create table list_items (
+  list_id integer not null references lists on delete cascade, work_id integer not null references works on delete cascade,
+  position integer not null, note text not null default '', primary key (list_id, work_id)
+);
+create index list_items_work on list_items(work_id);
+create table shares (
+  id integer primary key, user_id integer not null references users on delete cascade, code text not null unique,
+  kind text not null, ref integer not null, options text not null default '{}', created_at text not null, expires_at text
+);
+create index shares_user on shares(user_id);
+`,
 ]
 
 export type DB = ReturnType<typeof openDb>

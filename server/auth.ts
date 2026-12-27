@@ -12,6 +12,8 @@ export async function hashPassword(p: string) {
   const salt = randomBytes(16)
   return `${salt.toString('hex')}:${(await kdf(p.normalize(), salt, 32, COST)).toString('hex')}`
 }
+/** Hash imposible: mantiene el mismo tiempo de respuesta cuando no hay con qué comparar. */
+const NOBODY = `${'00'.repeat(16)}:${'00'.repeat(32)}`
 async function verify(p: string, stored: string) {
   const [salt, hash] = stored.split(':')
   return timingSafeEqual(await kdf(p.normalize(), Buffer.from(salt, 'hex'), 32, COST), Buffer.from(hash, 'hex'))
@@ -19,32 +21,63 @@ async function verify(p: string, stored: string) {
 
 // ponytail: contador en memoria, se reinicia con el servidor; basta para una instancia.
 const fails = new Map<string, { n: number; until: number }>()
+/** Cuenta el intento antes de verificarlo: si no, varios simultáneos se saltan el límite. Devuelve cómo perdonarlo. */
+function attempt(key: string, max: number, minutes: number) {
+  const f = fails.get(key)
+  if (f && f.until < Date.now()) fails.delete(key)
+  else if (f && f.n >= max) throw new AppError(429, `Demasiados intentos. Espera ${minutes} minutos`)
+  fails.set(key, { n: (fails.get(key)?.n ?? 0) + 1, until: Date.now() + minutes * 60_000 })
+  return () => fails.delete(key)
+}
 export async function login(db: DB, username: string, password: string, ip: string) {
-  const f = fails.get(ip)
-  if (f && f.until < Date.now()) fails.delete(ip)
-  else if (f && f.n >= 8) throw new AppError(429, 'Demasiados intentos. Espera 15 minutos')
-  // Cuenta antes de verificar: si no, varios intentos simultáneos se saltan el límite.
-  fails.set(ip, { n: (fails.get(ip)?.n ?? 0) + 1, until: Date.now() + 15 * 60_000 })
-  const u = db.get('select id,password_hash from users where username=?', username)
-  // Se calcula siempre el hash para no revelar si el usuario existe.
-  const ok = await verify(password, u?.password_hash ?? `${'00'.repeat(16)}:${'00'.repeat(32)}`)
-  if (!u || !ok) throw new AppError(401, 'Usuario o contraseña incorrectos')
-  fails.delete(ip)
+  const forgive = attempt(ip, 8, 15),
+    u = db.get('select id,password_hash from users where username=?', username)
+  // Se calcula siempre el hash para no revelar si el usuario existe o no tiene contraseña.
+  const ok = await verify(password, u?.password_hash || NOBODY)
+  if (!u?.password_hash || !ok) throw new AppError(401, 'Usuario o contraseña incorrectos')
+  forgive()
   return openSession(db, u.id)
 }
-export function openSession(db: DB, userId: number) {
+/** `home` marca un equipo de la casa: ahí se elige perfil, y `userId` nulo es que nadie ha elegido. */
+export function openSession(db: DB, userId: number | null, home = false) {
   const token = randomBytes(32).toString('base64url')
   db.run('delete from sessions where expires_at<?', now())
-  db.run('insert into sessions values(?,?,?)', sha(token), userId, new Date(Date.now() + DAYS * 864e5).toISOString())
+  db.run(
+    'insert into sessions(token_hash,user_id,expires_at,home) values(?,?,?,?)',
+    sha(token),
+    userId,
+    new Date(Date.now() + DAYS * 864e5).toISOString(),
+    +home,
+  )
   return { token, maxAge: DAYS * 86400 }
 }
 export const closeSession = (db: DB, token: string) => db.run('delete from sessions where token_hash=?', sha(token))
-export const userBySession = (db: DB, token: string) =>
-  db.get('select user_id from sessions where token_hash=? and expires_at>?', sha(token), now())?.user_id as
-    number | undefined
+export function sessionOf(db: DB, token: string) {
+  const s = db.get('select user_id,home from sessions where token_hash=? and expires_at>?', sha(token), now())
+  return s && { user: s.user_id as number | null, home: !!s.home }
+}
+export const setHome = (db: DB, token: string, home: boolean) =>
+  db.run('update sessions set home=? where token_hash=?', +home, sha(token))
+export const leaveProfile = (db: DB, token: string) =>
+  db.run('update sessions set user_id=null where token_hash=? and home=1', sha(token))
+
+/** Entra a un perfil desde un equipo de la casa. El PIN evita curiosos; quien administra siempre necesita una clave. */
+export async function enterProfile(db: DB, token: string, userId: number, secret: string) {
+  if (!sessionOf(db, token)?.home) throw new AppError(403, 'Este equipo no está marcado como de la casa')
+  const u = db.get('select id,role,pin_hash,password_hash from users where id=?', userId)
+  if (!u) throw new AppError(404, 'Ese perfil ya no existe')
+  if (u.pin_hash || u.role === 'admin') {
+    const forgive = attempt(`perfil:${userId}`, 5, 5)
+    if (!(await verify(secret, u.pin_hash || u.password_hash || NOBODY)))
+      throw new AppError(403, u.pin_hash ? 'PIN incorrecto' : 'Contraseña incorrecta')
+    forgive()
+  }
+  closeSession(db, token)
+  return openSession(db, userId, true)
+}
 
 export async function changePassword(db: DB, userId: number, current: string, next: string, keep?: string) {
-  if (!(await verify(current, db.get('select password_hash h from users where id=?', userId)!.h)))
+  if (!(await verify(current, db.get('select password_hash h from users where id=?', userId)!.h || NOBODY)))
     throw new AppError(403, 'La contraseña actual no es correcta')
   const h = await hashPassword(next)
   db.tx(() => {

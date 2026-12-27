@@ -12,6 +12,8 @@ const TABLES = [
   'ignored',
   'subscriptions',
 ] as const
+/** Llegaron después: un respaldo anterior no las trae. */
+const LISTS = ['lists', 'list_items'] as const
 const MINE = 'select work_id from entries where user_id=?'
 
 /** Todo lo del usuario, en un formato legible y restaurable. No incluye contraseña, sesiones ni tokens. */
@@ -24,6 +26,8 @@ export function exportAll(db: DB, userId: number) {
         : ['external_ids', 'aliases', 'units'].includes(t)
           ? db.all(`select * from ${t} where work_id in (${MINE})`, userId)
           : db.all(`select * from ${t} where user_id=?`, userId)
+  out.lists = db.all('select * from lists where user_id=?', userId)
+  out.list_items = db.all('select i.* from list_items i join lists l on l.id=i.list_id where l.user_id=?', userId)
   return out
 }
 
@@ -32,7 +36,7 @@ export function restoreAll(db: DB, userId: number, d: any) {
   if (d?.app !== 'voyen' || d.version !== 1 || TABLES.some(t => !Array.isArray(d[t])))
     throw new AppError(422, 'No es un respaldo de Voyen')
   const cols = Object.fromEntries(
-    ['kinds', ...TABLES].map(t => [t, new Set(db.all(`pragma table_info(${t})`).map(c => c.name as string))]),
+    ['kinds', ...TABLES, ...LISTS].map(t => [t, new Set(db.all(`pragma table_info(${t})`).map(c => c.name as string))]),
   )
   const ids = new Map<number, number>()
   const insert = (t: string, r: any, verb = 'insert') => {
@@ -46,7 +50,8 @@ export function restoreAll(db: DB, userId: number, d: any) {
     return db.tx(() => {
       db.run('delete from entries where user_id=?', userId)
       db.run('delete from works where user_id=?', userId)
-      for (const t of ['captures', 'ignored', 'subscriptions']) db.run(`delete from ${t} where user_id=?`, userId)
+      for (const t of ['captures', 'ignored', 'subscriptions', 'lists', 'shares'])
+        db.run(`delete from ${t} where user_id=?`, userId)
       for (const k of d.kinds ?? []) insert('kinds', k, 'insert or ignore')
       for (const { id, ...w } of d.works)
         ids.set(
@@ -65,6 +70,11 @@ export function restoreAll(db: DB, userId: number, d: any) {
       for (const { id, ...r } of d.captures) insert('captures', { ...r, user_id: userId })
       for (const r of d.ignored) insert('ignored', { ...r, user_id: userId })
       for (const { id, ...r } of d.subscriptions) insert('subscriptions', { ...r, user_id: userId })
+      const listIds = new Map<number, number>()
+      for (const { id, ...r } of d.lists ?? [])
+        listIds.set(id, Number(insert('lists', { ...r, user_id: userId }).lastInsertRowid))
+      for (const r of d.list_items ?? [])
+        if (listIds.has(r.list_id)) insert('list_items', { ...r, list_id: listIds.get(r.list_id)!, work_id: at(r) })
       return { works: d.works.length, events: d.events.length }
     })
   } catch (e) {

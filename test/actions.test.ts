@@ -4,7 +4,7 @@ import sharp from 'sharp'
 import { client, eps } from './helpers.ts'
 import { PROVIDERS } from '../server/providers.ts'
 import { AppError } from '../server/errors.ts'
-import { jobOf, refreshStale } from '../server/jobs.ts'
+import { complete, jobOf, refreshStale } from '../server/jobs.ts'
 
 /** Una fuente que responde sin salir a internet. */
 function source(t: TestContext) {
@@ -81,7 +81,9 @@ test('si la fuente pide esperar, la obra se guarda y se completa después, aun t
   await c.call('POST', `/api/works/${r.json.id}/next`, {})
   assert.deepEqual([(await work(r.json.id)).title, (await work(r.json.id)).summary], ['Roma', null])
   down = false
-  assert.equal(await refreshStale(c.db), 1)
+  // El intento de fondo que lanzó el alta puede seguir en curso: se espera y se da otra vuelta, como al reiniciar.
+  await complete(c.db)
+  await complete(c.db)
   const w = await work(r.json.id)
   assert.deepEqual([w.summary, w.eventCount], ['Una familia.', 1])
   assert.equal(await refreshStale(c.db), 0)

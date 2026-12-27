@@ -718,7 +718,12 @@ export const PROVIDERS: Record<string, Provider> = {
 export function ctxFor(db: DB, userId: number): Ctx {
   const s = JSON.parse(db.get('select settings from users where id=?', userId)?.settings ?? '{}')
   return {
-    tmdbKey: s.tmdbKey || process.env.TMDB_KEY || undefined,
+    // La clave de quien administra sirve a toda la casa.
+    tmdbKey:
+      s.tmdbKey ||
+      db.get("select json_extract(settings,'$.tmdbKey') k from users where role='admin' and k<>'' order by id")?.k ||
+      process.env.TMDB_KEY ||
+      undefined,
     region: s.region || 'MX',
     lang: s.lang === 'en' ? 'en' : 'es',
   }

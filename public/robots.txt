@@ -1,3 +1,6 @@
 # Una instalación de Voyen es personal: no se indexa.
+# Los enlaces compartidos se pueden leer para la vista previa de WhatsApp y demás; llevan "noindex".
 User-agent: *
+Allow: /c/
+Allow: /api/public/
 Disallow: /

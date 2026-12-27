@@ -8,7 +8,7 @@ import { ensureEntry, saveWork, type Details, entryRow, progressOf } from '../se
 export function setup(tz = 'America/Mexico_City') {
   const db = openDb(':memory:')
   db.run(
-    'insert into users(username,password_hash,settings,created_at) values(?,?,?,?)',
+    "insert into users(username,name,role,password_hash,settings,created_at) values(?,'Ana','admin',?,?,?)",
     'ana',
     'x',
     JSON.stringify({ tz }),

@@ -6,8 +6,9 @@ import { join } from 'node:path'
 import { openDb } from './db.ts'
 import { createApp } from './app.ts'
 import { applyConfig, config } from './config.ts'
-import { backup, refreshStale } from './jobs.ts'
+import { backup, complete, refreshStale } from './jobs.ts'
 import { dailyNotices } from './notices.ts'
+import { page } from './page.ts'
 
 // Los datos son personales: solo los lee quien ejecuta Voyen.
 process.umask(0o077)
@@ -29,9 +30,12 @@ if (existsSync('dist/index.html')) {
     if (c.res.ok) c.header('cache-control', 'public, max-age=31536000, immutable')
   })
   app.use(serveStatic({ root: 'dist' }))
-  app.get('*', c =>
-    c.html(readFileSync('dist/index.html', 'utf8').replace('"/og.jpg"', `"${new URL(c.req.url).origin}/og.jpg"`)),
-  )
+  app.get('*', c => {
+    const u = new URL(c.req.url)
+    // Detrás de un proxy con HTTPS la dirección pública no es la que ve Node.
+    if (c.req.header('x-forwarded-proto') === 'https') u.protocol = 'https:'
+    return c.html(page(db, readFileSync('dist/index.html', 'utf8'), u))
+  })
 }
 const server = serve({ fetch: app.fetch, port, hostname: process.env.HOST ?? '127.0.0.1' }, i =>
   console.log(`Voyen en http://localhost:${i.port}`),
@@ -40,6 +44,7 @@ const server = serve({ fetch: app.fetch, port, hostname: process.env.HOST ?? '12
 const tick = async () => {
   try {
     backup(db, join(dataDir, 'backups'))
+    await complete(db)
     await refreshStale(db)
   } catch (e) {
     console.error('Tarea diaria:', e)

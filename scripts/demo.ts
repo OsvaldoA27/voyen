@@ -18,7 +18,7 @@ if (existsSync(file)) throw new Error(`Ya existe ${file}. Bórralo para volver a
 const db = openDb(file),
   c = { region: 'MX', lang: 'es' as const }
 db.run(
-  'insert into users(username,password_hash,settings,created_at) values(?,?,?,?)',
+  "insert into users(username,name,role,password_hash,settings,created_at) values(?,'Demo','admin',?,?,?)",
   'demo',
   await hashPassword('demo-voyen-2026'),
   JSON.stringify({ tz: 'America/Mexico_City', lang: 'es' }),

@@ -18,20 +18,35 @@ import { groups } from './groups.ts'
 import { changes, undo } from './assistant.ts'
 import { mcp } from './mcp.ts'
 import { config, saveConfig } from './config.ts'
+import { assign, mediaUsers, route } from './media.ts'
 import { calendar, send } from './notices.ts'
 import { exportAll, exportCsv, restoreAll } from './portability.ts'
 import { PROVIDERS, SEARCHABLE, checkTmdb, ctxFor, searchAll } from './providers.ts'
 import { BUILTIN, STATUSES } from './kinds.ts'
 import { AppError } from './errors.ts'
 import { norm, validTz } from './text.ts'
+import {
+  COOKIE,
+  type Env,
+  type Kit,
+  type Role,
+  Password,
+  U,
+  admin,
+  adult,
+  body,
+  httpUrl,
+  id,
+  num,
+  opt,
+  optUrl,
+  owner,
+  stars,
+  str,
+} from './http.ts'
+import { profileRoutes, pickerRoutes } from './routes/profiles.ts'
+import { publicRoutes, socialRoutes } from './routes/social.ts'
 
-type Env = { Variables: { user: number; via: 'session' | 'token' } }
-const COOKIE = 'voyen_session'
-
-const str = (max: number) => z.string().trim().max(max)
-const opt = (max: number) => str(max).nullish()
-const httpUrl = str(2000).refine(u => /^https?:\/\//i.test(u) && URL.canParse(u), 'Debe empezar con http:// o https://')
-const optUrl = httpUrl.nullish().or(z.literal('').transform(() => null))
 /** Una obra de una fuente. Título, año y portada solo se usan si la fuente no responde. */
 const FromSource = z.object({
   provider: str(40),
@@ -41,9 +56,7 @@ const FromSource = z.object({
   year: z.number().int().nullish(),
   coverUrl: optUrl.catch(null),
 })
-const num = z.number().min(0).max(1e6)
 const date = z.string().refine(s => !Number.isNaN(Date.parse(s)), 'Fecha no válida')
-const stars = z.number().min(0.5).max(5).multipleOf(0.5)
 const Log = z.object({
   season: num.int().nullish(),
   numberFrom: num.nullish(),
@@ -96,33 +109,20 @@ const Settings = z
       .max(400)
       .regex(/^[\w.-]*$/),
     notifyUrl: httpUrl.or(z.literal('')),
+    /** Lo que ven los demás perfiles de la casa. Sin decidirlo, nada. */
+    shareHome: z.enum(['none', 'planned']),
+    /** Si otro perfil puede anotar aquí lo que vieron juntos. */
+    togetherLog: z.boolean(),
+    /** Meta del año por tipo: cuántas obras quiero terminar. */
+    goals: z
+      .record(str(40), z.number().int().min(1).max(9999))
+      .refine(g => Object.keys(g).length <= 20, 'Demasiadas metas'),
   })
   .partial()
-const Password = z.string().min(10, 'Usa al menos 10 caracteres').max(200)
 
 export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => string; secureCookie?: boolean }) {
   const app = new Hono<Env>()
   app.use(compress())
-  const body = async <T extends z.ZodType>(c: Context, s: T): Promise<z.output<T>> => {
-    let j: unknown
-    try {
-      j = await c.req.json()
-    } catch {
-      throw new AppError(400, 'El cuerpo no es JSON válido')
-    }
-    const r = s.safeParse(j)
-    if (!r.success) {
-      const i = r.error.issues[0]
-      throw new AppError(422, `${i.path.join('.') || 'datos'}: ${i.message}`)
-    }
-    return r.data
-  }
-  const id = (c: Context, k = 'id') => {
-    const n = Number(c.req.param(k))
-    if (!Number.isSafeInteger(n) || n < 1) throw new AppError(404, 'No existe')
-    return n
-  }
-
   app.onError((e, c) => {
     if (e instanceof AppError) return c.json({ error: e.message }, e.status)
     console.error(e)
@@ -178,6 +178,7 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
         opts.secureCookie ??
         (c.req.header('x-forwarded-proto') === 'https' || new URL(c.req.url).protocol === 'https:'),
     })
+  const kit: Kit = { db, dataDir: opts.dataDir, ip: c => opts.ip?.(c) ?? 'local', session }
   const hasUser = () => !!db.get('select 1 from users')
   app.get('/api/health', c => {
     db.get('select 1')
@@ -185,10 +186,13 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
     return c.json({ ok: true, app: 'voyen', api: 1 })
   })
   app.get('/api/state', c => {
-    const t = getCookie(c, COOKIE)
+    const t = getCookie(c, COOKIE),
+      s = t ? auth.sessionOf(db, t) : undefined
     return c.json({
       setup: !hasUser(),
-      signedIn: !!(t && auth.userBySession(db, t)), // La AGPL pide ofrecer el código a quien usa por red una versión modificada.
+      signedIn: !!s?.user,
+      /** Equipo de la casa: se elige perfil al abrir. */
+      home: !!s?.home, // La AGPL pide ofrecer el código a quien usa por red una versión modificada.
       source: config(db).sourceUrl || null,
     })
   })
@@ -204,7 +208,8 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
       if (hasUser()) throw new AppError(409, 'Voyen ya tiene dueño')
       return Number(
         db.run(
-          'insert into users(username,password_hash,settings,created_at) values(?,?,?,?)',
+          "insert into users(username,name,role,password_hash,settings,created_at) values(?,?,'admin',?,?,?)",
+          b.username,
           b.username,
           h,
           JSON.stringify({ tz: b.tz ?? 'UTC', lang: b.lang ?? 'es' }),
@@ -223,7 +228,7 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
     const s = await auth.login(db, b.username, b.password, opts.ip?.(c) ?? 'local')
     // Una app instalada no usa cookies: recibe un acceso propio, que se revoca en Ajustes.
     if (b.device) {
-      const uid = auth.userBySession(db, s.token)!
+      const uid = auth.sessionOf(db, s.token)!.user!
       auth.closeSession(db, s.token)
       return c.json(auth.createToken(db, uid, b.device), 201)
     }
@@ -247,7 +252,8 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
     if (!x) return c.json({ status: 'skipped' })
     const ok = Capture.extend({ source: z.string() }).safeParse(x)
     if (!ok.success) throw new AppError(422, 'Contenido incompleto')
-    return c.json(cap.capture(db, uid, ok.data))
+    const who = route(db, uid, src, data)
+    return c.json(who ? cap.capture(db, who, ok.data) : { status: 'ignored' })
   })
 
   // Las apps de calendario no mandan cabeceras: la dirección es la llave y solo deja leer los estrenos.
@@ -273,22 +279,25 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
     return mcp(c, db, a)
   })
 
+  pickerRoutes(app, kit)
+  publicRoutes(app, kit)
+
   // ---------- Con sesión o token ----------
   app.use('/api/*', async (c, next) => {
     const bearer = /^Bearer (.+)$/i.exec(c.req.header('authorization') ?? '')?.[1],
       cookie = getCookie(c, COOKIE)
-    const uid = bearer ? auth.userByToken(db, bearer) : cookie ? auth.userBySession(db, cookie) : undefined
+    const uid = bearer ? auth.userByToken(db, bearer) : cookie ? auth.sessionOf(db, cookie)?.user : undefined
     if (!uid) throw new AppError(401, 'Inicia sesión')
+    // Otra pestaña pudo cambiar de perfil: sin esto, lo que se anote aquí caería en el diario de otra persona.
+    const seen = c.req.header('x-voyen-profile')
+    if (!bearer && seen && +seen !== uid) throw new AppError(409, 'Cambió el perfil en este equipo')
     c.set('user', uid)
+    c.set('role', db.get('select role from users where id=?', uid)!.role)
     c.set('via', bearer ? 'token' : 'session')
     await next()
   })
-  // Un token filtrado no debe poder tomar la cuenta.
-  const owner = async (c: Context<Env>, next: () => Promise<void>) => {
-    if (c.get('via') !== 'session') throw new AppError(403, 'Solo desde la app')
-    await next()
-  }
-  const U = (c: Context<Env>) => c.get('user')
+  profileRoutes(app, kit)
+  socialRoutes(app, kit)
 
   app.post('/api/logout', owner, c => {
     auth.closeSession(db, getCookie(c, COOKIE)!)
@@ -296,47 +305,64 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
     return c.json({ ok: true })
   })
   app.get('/api/me', c => {
-    const u = db.get('select username,settings from users where id=?', U(c))!,
+    const u = db.get('select username,name,role,color,settings,password_hash,pin_hash from users where id=?', U(c))!,
       { tmdbKey, notifiedDay, notifyUrl, calendarKey, ...s } = JSON.parse(u.settings)
     return c.json({
+      id: U(c),
       username: u.username as string,
+      name: u.name as string,
+      role: u.role as Role,
+      color: u.color as number,
+      hasPin: !!u.pin_hash,
+      hasPassword: !!u.password_hash,
+      /** Perfiles de la instalación: con uno solo la app no enseña nada de esto. */
+      profiles: db.get('select count(*) n from users')!.n as number,
       settings: { tz: 'UTC', lang: 'es', theme: 'auto', region: 'MX', ...s } as {
         tz: string
         lang: 'es' | 'en'
         theme: 'auto' | 'light' | 'dark'
         region: string
+        shareHome?: 'none' | 'planned'
+        togetherLog?: boolean
+        goals?: Record<string, number>
       },
       // Son direcciones con llave: un acceso externo no las necesita.
       private:
-        c.get('via') === 'session'
-          ? { notifyUrl: (notifyUrl as string) || '', calendarKey: (calendarKey as string) || null, server: config(db) }
+        c.get('via') === 'session' && u.role !== 'child'
+          ? {
+              notifyUrl: (notifyUrl as string) || '',
+              calendarKey: (calendarKey as string) || null,
+              server: u.role === 'admin' ? config(db) : null,
+            }
           : null,
-      hasTmdb: !!(tmdbKey || process.env.TMDB_KEY),
+      hasTmdb: !!ctxFor(db, U(c)).tmdbKey,
       kinds: lib.allKinds(db),
       credits: Object.values(PROVIDERS).map(p => p.credit),
     })
   })
   app.patch('/api/me/settings', owner, async c => {
-    const b = await body(c, Settings),
-      cur = JSON.parse(db.get('select settings from users where id=?', U(c))!.settings)
+    const b = await body(c, Settings)
+    if (c.get('role') === 'child' && ('tmdbKey' in b || 'notifyUrl' in b))
+      throw new AppError(403, 'Un perfil infantil no puede hacer esto')
+    const cur = JSON.parse(db.get('select settings from users where id=?', U(c))!.settings)
     db.run('update users set settings=? where id=?', JSON.stringify({ ...cur, ...b }), U(c))
     return c.json({ ok: true })
   })
   const setCalendar = (uid: number, k: string | null) =>
     db.run("update users set settings=json_set(settings,'$.calendarKey',?) where id=?", k, uid)
-  app.post('/api/me/calendar', owner, c => {
+  app.post('/api/me/calendar', adult, c => {
     setCalendar(U(c), randomBytes(24).toString('hex'))
     return c.json({ ok: true }, 201)
   })
-  app.delete('/api/me/calendar', owner, c => {
+  app.delete('/api/me/calendar', adult, c => {
     setCalendar(U(c), null)
     return c.json({ ok: true })
   })
-  app.post('/api/me/tmdb-test', owner, async c => {
+  app.post('/api/me/tmdb-test', adult, async c => {
     await checkTmdb(ctxFor(db, U(c)))
     return c.json({ ok: true })
   })
-  app.patch('/api/server', owner, async c => {
+  app.patch('/api/server', admin, async c => {
     saveConfig(
       db,
       await body(
@@ -346,18 +372,29 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
     )
     return c.json({ ok: true })
   })
-  app.post('/api/me/notify-test', owner, async c => {
+  app.get('/api/media-users', admin, c => c.json(mediaUsers(db)))
+  app.put('/api/media-users', admin, async c => {
+    const b = await body(
+      c,
+      z.object({ source: z.enum(['plex', 'jellyfin']), name: str(80).min(1), profile: num.int().nullable() }),
+    )
+    if (b.profile && !db.get('select 1 from users where id=?', b.profile))
+      throw new AppError(404, 'Ese perfil ya no existe')
+    assign(db, b)
+    return c.json({ ok: true })
+  })
+  app.post('/api/me/notify-test', adult, async c => {
     const { notifyUrl, lang } = JSON.parse(db.get('select settings from users where id=?', U(c))!.settings)
     if (!notifyUrl) throw new AppError(422, 'Primero guarda una dirección')
     await send(notifyUrl, lang === 'en' ? 'Voyen: notices work' : 'Voyen: los avisos funcionan')
     return c.json({ ok: true })
   })
-  app.post('/api/me/password', owner, async c => {
+  app.post('/api/me/password', adult, async c => {
     const b = await body(c, z.object({ current: z.string().max(200), next: Password }))
     await auth.changePassword(db, U(c), b.current, b.next, getCookie(c, COOKIE))
     return c.json({ ok: true })
   })
-  app.get('/api/tokens', owner, c =>
+  app.get('/api/tokens', adult, c =>
     c.json(
       db.all(
         'select id,name,scope,created_at as createdAt,last_used_at as lastUsedAt from tokens where user_id=? order by id desc',
@@ -365,13 +402,13 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
       ),
     ),
   )
-  app.post('/api/tokens', owner, async c => {
+  app.post('/api/tokens', adult, async c => {
     const b = await body(c, z.object({ name: str(60).min(1), scope: z.enum(auth.SCOPES).default('app') }))
     return c.json(auth.createToken(db, U(c), b.name, b.scope), 201)
   })
-  app.get('/api/ai-changes', owner, c => c.json(changes(db, U(c))))
-  app.post('/api/ai-changes/:id/undo', owner, c => c.json(undo(db, U(c), id(c))))
-  app.delete('/api/tokens/:id', owner, c => {
+  app.get('/api/ai-changes', adult, c => c.json(changes(db, U(c))))
+  app.post('/api/ai-changes/:id/undo', adult, c => c.json(undo(db, U(c), id(c))))
+  app.delete('/api/tokens/:id', adult, c => {
     db.run('delete from tokens where id=? and user_id=?', id(c), U(c))
     return c.json({ ok: true })
   })
@@ -624,7 +661,20 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
   app.patch('/api/events/:id', async c =>
     c.json({ workId: lib.updateEvent(db, U(c), id(c), await body(c, Log.partial())) }),
   )
-  app.delete('/api/events/:id', c => c.json({ workId: lib.deleteEvent(db, U(c), id(c)) }))
+  app.delete('/api/events/:id', c => {
+    const e = id(c)
+    return c.json(
+      db.tx(() => {
+        const key = db.get('select dedupe_key k from events where id=? and user_id=?', e, U(c))?.k as string | null,
+          workId = lib.deleteEvent(db, U(c), e)
+        // Deshacer algo que se acaba de anotar entre varios lo quita de todos los diarios.
+        if (c.req.query('together') === '1' && key?.startsWith('together:'))
+          for (const x of db.all('select id,user_id from events where dedupe_key=?', key))
+            lib.deleteEvent(db, x.user_id, x.id)
+        return { workId }
+      }),
+    )
+  })
   app.get('/api/history', c =>
     c.json(
       lib.history(db, U(c), {
@@ -686,7 +736,7 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
     text: z.string().min(1),
     dateOrder: z.enum(['dmy', 'mdy']).optional(),
   })
-  app.post('/api/import/preview', owner, async c => {
+  app.post('/api/import/preview', adult, async c => {
     const b = await body(c, Import),
       r = imp.parseImport(b.format, b.text, b)
     return c.json({
@@ -696,7 +746,7 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
       ambiguous: !!r.ambiguous,
     })
   })
-  app.post('/api/import/run', owner, async c => {
+  app.post('/api/import/run', adult, async c => {
     const b = await body(c, Import),
       r = imp.runImport(db, U(c), imp.parseImport(b.format, b.text, b).rows)
     return c.json({ events: r.events, duplicates: r.duplicates, works: r.works })
@@ -709,13 +759,13 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
 
   const file = (c: Context, data: string, type: string, name: string) =>
     c.body(data, 200, { 'content-type': type, 'content-disposition': `attachment; filename="${name}"` })
-  app.get('/api/export.json', owner, c =>
+  app.get('/api/export.json', adult, c =>
     file(c, JSON.stringify(exportAll(db, U(c)), null, 1), 'application/json', `voyen-${now().slice(0, 10)}.json`),
   )
-  app.get('/api/export.csv', owner, c =>
+  app.get('/api/export.csv', adult, c =>
     file(c, exportCsv(db, U(c)), 'text/csv; charset=utf-8', `voyen-${now().slice(0, 10)}.csv`),
   )
-  app.post('/api/restore', owner, async c => {
+  app.post('/api/restore', adult, async c => {
     const d = await c.req.json().catch(() => {
       throw new AppError(400, 'El archivo no es JSON válido')
     })
@@ -723,7 +773,7 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
     return c.json(restoreAll(db, U(c), d))
   })
 
-  app.post('/api/kinds', owner, async c => {
+  app.post('/api/kinds', adult, async c => {
     const b = await body(
         c,
         z.object({
@@ -740,14 +790,14 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
     db.run('insert into kinds values(?,?,?,?,?,?)', slug, b.label, b.plural, b.unit, b.mode, b.minutes)
     return c.json({ slug }, 201)
   })
-  app.delete('/api/kinds/:slug', owner, c => {
+  app.delete('/api/kinds/:slug', adult, c => {
     const s = c.req.param('slug')!
     if (db.get('select 1 from works where kind=?', s))
       throw new AppError(409, 'Hay obras de este tipo. Muévelas o bórralas primero')
     db.run('delete from kinds where slug=?', s)
     return c.json({ ok: true })
   })
-  app.post('/api/subscriptions', owner, async c => {
+  app.post('/api/subscriptions', adult, async c => {
     const b = await body(
       c,
       z.object({ platform: str(80).min(1), price: num, currency: z.string().regex(/^[A-Z]{3}$/) }),
@@ -761,7 +811,7 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
     )
     return c.json({ ok: true }, 201)
   })
-  app.delete('/api/subscriptions/:id', owner, c => {
+  app.delete('/api/subscriptions/:id', adult, c => {
     db.run('delete from subscriptions where id=? and user_id=?', id(c), U(c))
     return c.json({ ok: true })
   })

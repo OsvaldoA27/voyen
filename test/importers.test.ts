@@ -157,3 +157,43 @@ test('RSS de podcast y enlaces de YouTube', () => {
   assert.equal(youtubeId('https://m.youtube.com/watch?app=x&v=dQw4w9WgXcQ&t=1'), 'dQw4w9WgXcQ')
   assert.equal(youtubeId('https://evil.com/?u=youtube.com/watch?v=dQw4w9WgXcQ'), null)
 })
+test('Trakt: historial, calificaciones y pendientes caen en la misma ficha', () => {
+  const s = setup(),
+    show = { title: 'Dark', year: 2017, ids: { trakt: 1, tmdb: 70523, imdb: 'tt5753856', tvdb: 334824 } },
+    movie = { title: 'Coco', year: 2017, ids: { trakt: 2, tmdb: 354912 } }
+  const read = (x: unknown) => parseImport('trakt', JSON.stringify(x))
+  const h = read([
+    {
+      id: 9,
+      watched_at: '2024-05-01T03:00:00.000Z',
+      type: 'episode',
+      episode: { season: 1, number: 2, title: 'Lügen' },
+      show,
+    },
+    { id: 10, watched_at: '2024-05-02T03:00:00.000Z', type: 'movie', movie },
+    { id: 11, watched_at: 'mal', type: 'movie', movie },
+  ])
+  assert.equal(h.skipped, 1)
+  assert.equal(twice(s, h.rows).events, 2)
+  runImport(
+    s.db,
+    1,
+    read([
+      { rated_at: '2024', rating: 9, type: 'show', show },
+      { rated_at: '2024', rating: 7, type: 'episode', episode: { season: 1, number: 1 }, show },
+    ]).rows,
+  )
+  runImport(
+    s.db,
+    1,
+    read([{ listed_at: '2024', type: 'movie', movie: { title: 'Ran', year: 1985, ids: { tmdb: 11645 } } }]).rows,
+  )
+  const items = library(s.db, 1, {}).items
+  assert.deepEqual(items.map(i => [i.title, i.status, i.rating]).sort(), [
+    ['Coco', 'done', null],
+    ['Dark', 'active', 4.5],
+    ['Ran', 'planned', null],
+  ])
+  assert.equal(history(s.db, 1, {}).items.at(-1)!.day, '2024-04-30', 'la hora UTC pasa al día local')
+  assert.throws(() => read({}), /Trakt/)
+})
