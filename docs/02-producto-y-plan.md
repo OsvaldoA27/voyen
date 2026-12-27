@@ -97,8 +97,9 @@ No son los primeros ni los últimos, sino lo más útil de retomar, sin repetir 
 
 | Versión | Qué | Condición |
 |---|---|---|
-| 0.6 | Traer datos de Yamtrack y Floppy. Avance de KOReader. Listas que se llenan solas | Probar cada una contra el programa real |
-| 0.7 | Acompañante para Android: lee la notificación de lo que suena o se ve y lo manda a "Por confirmar" | Un teléfono físico para probarlo |
+| 0.6 | Correo, respaldo externo, registro abierto en la nube y OpenID Connect, todos opcionales ([diseño](11-servicios-opcionales.md)) | Sin configurarlos, nada cambia |
+| 0.7 | Traer datos de Yamtrack y Floppy. Avance de KOReader. Listas que se llenan solas | Probar cada una contra el programa real |
+| 0.8 | Acompañante para Android: lee la notificación de lo que suena o se ve y lo manda a "Por confirmar" | Un teléfono físico para probarlo |
 | Sin fecha | RetroAchievements y Xbox | Hace falta una cuenta real de cada uno |
 
 Lo que sigue y lo descartado, con motivos, está en [Comparación](10-comparacion.md).

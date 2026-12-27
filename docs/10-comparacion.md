@@ -57,8 +57,8 @@ Fecha: 27 de diciembre de 2026. Fuentes: código y propuestas más votadas de [Y
 |---|---|---|
 | Más importadores | Ryot y Floppy | La hoja CSV libre cubre los que exportan CSV. Los demás, con un archivo de ejemplo |
 | Pocket Casts | Floppy | Se agrega cuando se pueda probar con una cuenta real |
-| Entrar con OIDC | Floppy, Ryot | No por ahora. Es una casa, no una empresa. Un proxy con acceso propio lo cubre |
-| Listas que se llenan solas | Floppy | Previstas para la 0.6: ahora que hay página pública, una vista guardada no basta |
+| Entrar con OIDC | Floppy, Ryot | Previsto para la 0.6, opcional ([diseño](11-servicios-opcionales.md)) |
+| Listas que se llenan solas | Floppy | Previstas para la 0.7: ahora que hay página pública, una vista guardada no basta |
 | Comentarios en reseñas | Scrob | No. Obligan a moderar contenido ajeno |
 | PlayStation | Otros usan [accesos no oficiales](https://psnawp.readthedocs.io/en/stable/additional_resources/README.html) | No. Arriesga la cuenta de la persona |
 | Comunidad y tiempo de uso | Los tres | Solo se gana publicando |

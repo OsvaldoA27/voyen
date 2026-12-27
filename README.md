@@ -101,7 +101,7 @@ Node ejecuta TypeScript directamente. Sin PostgreSQL, Redis ni servicios aparte.
 
 ## Documentos
 
-[Análisis](docs/01-analisis.md) · [Producto y plan](docs/02-producto-y-plan.md) · [Arquitectura](docs/03-arquitectura.md) · [Marca y diseño](docs/04-marca-y-diseno.md) · [Validación](docs/05-validacion.md) · [Móvil y nube](docs/06-movil-y-nube.md) · [Compartir](docs/07-compartir.md) · [Perfiles](docs/08-perfiles.md) · [Decisiones](docs/09-decisiones.md) · [Comparación](docs/10-comparacion.md) · [API y MCP](docs/API.md) · [Cambios](CHANGELOG.md)
+[Análisis](docs/01-analisis.md) · [Producto y plan](docs/02-producto-y-plan.md) · [Arquitectura](docs/03-arquitectura.md) · [Marca y diseño](docs/04-marca-y-diseno.md) · [Validación](docs/05-validacion.md) · [Móvil y nube](docs/06-movil-y-nube.md) · [Compartir](docs/07-compartir.md) · [Perfiles](docs/08-perfiles.md) · [Decisiones](docs/09-decisiones.md) · [Comparación](docs/10-comparacion.md) · [Servicios opcionales](docs/11-servicios-opcionales.md) · [API y MCP](docs/API.md) · [Cambios](CHANGELOG.md)
 
 ## Contribuir
 
