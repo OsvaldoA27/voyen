@@ -47,6 +47,7 @@ Registro corto: qué se decidió, por qué y qué la haría cambiar. Las del arr
 | D41 | Kodi, GPodder y Audiobookshelf releen 14 días en cada lectura y recuerdan lo ya leído | El teléfono entrega tarde, y oPodSync filtra por cuándo se oyó y no por cuándo se subió. Sin la memoria, lo borrado del diario volvería | No se prevé |
 | D42 | El servidor se agrupa por tema, no por tipo de archivo | Quien toca los importadores encuentra todo junto. Carpetas como `services` o `utils` juntan cosas sin relación. En la raíz solo quedan los puntos de entrada | No se prevé |
 | D43 | De Steam, lo jugado antes de conectar entra sin fecha y descontando lo ya anotado; lo que nunca se jugó no se agrega | Steam solo da el total por juego. Ponerle la fecha del último día metería cientos de horas en una tarde, y una biblioteca de ofertas llenaría los pendientes | Si Steam entrega las sesiones |
+| D44 | El servicio donde abrir los episodios se elige una vez por ficha, no en cada renglón. Primero va donde la vienes viendo | Un menú por episodio repetiría la misma pregunta. El enlace exacto solo se ofrece si alguien ya abrió ese episodio ahí: ninguna fuente libre los da | Guardar los enlaces que la extensión ve en la lista del sitio |
 
 ## Cómo agregar algo
 

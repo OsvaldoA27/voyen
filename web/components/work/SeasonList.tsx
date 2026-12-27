@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CaretRight, Check } from '@phosphor-icons/react'
+import { ArrowSquareOut, CaretRight, Check } from '@phosphor-icons/react'
 import type { WorkDetail } from '../../../server/library/detail.ts'
 import { undo } from '../../lib/actions.ts'
 import { api, refresh } from '../../lib/api.ts'
@@ -7,9 +7,28 @@ import { dateOf, nf, today } from '../../lib/format.ts'
 import { useAct } from '../../lib/hooks.ts'
 import { useEpisodeTitle } from '../../lib/spoilers.ts'
 import { t } from '../../lib/i18n.ts'
+import { External } from '../ui/External.tsx'
 import { toast } from '../../lib/toast.ts'
 
-export function SeasonList({ w, s, open }: { w: WorkDetail; s: number; open: boolean }) {
+type Place = WorkDetail['openIn'][number]
+/** El episodio exacto si ya lo abriste en ese servicio; si no, la obra ahí mismo, o su búsqueda. */
+function pageOf(u: WorkDetail['units'][number], at?: Place) {
+  const own = u.pages.findLast(p => !at || p.name === at.name)
+  if (own)
+    return {
+      url: own.url,
+      label: t(`Abrir el episodio ${u.number} en ${own.name}`, `Open episode ${u.number} on ${own.name}`),
+    }
+  if (!at) return null
+  return {
+    url: at.url,
+    label: at.search
+      ? t(`Buscar en ${at.name} para ver el episodio ${u.number}`, `Search ${at.name} to watch episode ${u.number}`)
+      : t(`Ir a ${at.name} para ver el episodio ${u.number}`, `Go to ${at.name} to watch episode ${u.number}`),
+  }
+}
+
+export function SeasonList({ w, s, open, at }: { w: WorkDetail; s: number; open: boolean; at?: Place }) {
   const us = w.units.filter(u => u.season === s),
     seen = us.filter(u => u.seen).length,
     aired = us.filter(u => !u.airDate || u.airDate <= today()),
@@ -63,7 +82,8 @@ export function SeasonList({ w, s, open }: { w: WorkDetail; s: number; open: boo
           <ul style={{ paddingBottom: 12 }}>
             {list.slice(0, pod ? 100 : undefined).map(u => {
               const future = !!u.airDate && u.airDate > today(),
-                title = pod ? u.title : name(u.title, u.seen)
+                title = pod ? u.title : name(u.title, u.seen),
+                page = future ? null : pageOf(u, at)
               return (
                 <li key={u.number} className="ep">
                   <button
@@ -90,9 +110,14 @@ export function SeasonList({ w, s, open }: { w: WorkDetail; s: number; open: boo
                     </button>
                   )}
                   {u.airDate && (
-                    <span className="muted small num">
+                    <span className="muted small num air">
                       {dateOf(u.airDate, { day: 'numeric', month: 'short', year: '2-digit' })}
                     </span>
+                  )}
+                  {page && (
+                    <External className="btn quiet icon" href={page.url} title={page.label} aria-label={page.label}>
+                      <ArrowSquareOut size={18} aria-hidden />
+                    </External>
                   )}
                 </li>
               )

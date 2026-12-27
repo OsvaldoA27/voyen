@@ -9,6 +9,7 @@ import { SuggestDialog } from '../components/social/SuggestDialog.tsx'
 import { Advance, Open } from '../components/work/Advance.tsx'
 import { Backdrop } from '../components/work/Backdrop.tsx'
 import { Cover } from '../components/work/Cover.tsx'
+import { Chips } from '../components/ui/Chips.tsx'
 import { External } from '../components/ui/External.tsx'
 import { Related } from '../components/work/Related.tsx'
 import { EditWorkDialog } from '../components/work/EditWorkDialog.tsx'
@@ -40,7 +41,8 @@ export function Work({ id, me }: { id: number; me: Me }) {
   const q = useQuery<WorkDetail>({ queryKey: ['work', id], queryFn: () => api(`/works/${id}`) }),
     w = q.data,
     [busy, act] = useAct(),
-    [, go] = useLocation()
+    [, go] = useLocation(),
+    [place, setPlace] = useState('')
   const [dlg, setDlg] = useState<
     '' | 'log' | 'edit' | 'list' | 'suggest' | 'share' | 'link' | 'delete' | 'restart' | 'drop'
   >('')
@@ -64,6 +66,7 @@ export function Work({ id, me }: { id: number; me: Me }) {
       }
     },
     p = w.progress
+  const at = w.openIn.find(x => x.name === place) ?? w.openIn[0]
   const seasons = [...new Set(w.units.map(u => u.season))].sort((a, b) => (a || 99) - (b || 99))
   return (
     <div className="page">
@@ -256,12 +259,24 @@ export function Work({ id, me }: { id: number; me: Me }) {
           {seasons.length > 0 && (
             <section className="section">
               <h2>{t('Episodios', 'Episodes')}</h2>
+              {w.openIn.length > 1 && (
+                <div className="row wrap" style={{ marginBottom: 12 }}>
+                  <span className="soft small">{t('Abrir en', 'Open on')}</span>
+                  <Chips
+                    label={t('Abrir los episodios en', 'Open episodes on')}
+                    value={at.name}
+                    options={w.openIn.map(x => [x.name, x.name] as const)}
+                    onPick={setPlace}
+                  />
+                </div>
+              )}
               <div>
                 {seasons.map(s => (
                   <SeasonList
                     key={s}
                     w={w}
                     s={s}
+                    at={at}
                     open={
                       (s === (p.next?.season ?? p.season ?? seasons[0]) && w.kind !== 'podcast') ||
                       (seasons.length === 1 && w.units.length < 60)

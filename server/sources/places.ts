@@ -94,3 +94,14 @@ export function bestOpen(list: Place[], o: { resume?: string | null; last?: stri
   const p = list.find(p => p.url)
   return p ? { name: p.name, url: p.url! } : null
 }
+
+/** Dónde se puede abrir la obra. Primero donde la vienes viendo, aunque la fuente no la liste ahí. */
+export function openIn(list: Place[], o: { last?: string | null; title: string }) {
+  const mine = o.last ? placeName(o.last) : null,
+    all = mine && !list.some(p => norm(p.name) === norm(mine)) ? [{ name: mine }, ...list] : list,
+    isMine = (p: Place) => +(!!mine && norm(p.name) === norm(mine))
+  return all
+    .map((p: Place) => ({ name: p.name, url: p.url ?? searchIn(p.name, o.title) ?? '', search: !p.url }))
+    .filter(p => p.url)
+    .sort((a, b) => isMine(b) - isMine(a))
+}

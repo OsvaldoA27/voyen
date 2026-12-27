@@ -173,6 +173,8 @@ h3 {
 }
 .stack {
   display: grid;
+  /* Sin esto la columna crece con el texto más largo y empuja la página. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
 .grow {

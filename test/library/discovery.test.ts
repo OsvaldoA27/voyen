@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { client, eps, setup } from '../helpers.ts'
 import * as L from '../../server/library/index.ts'
 import { groups } from '../../server/library/groups.ts'
-import { bestOpen, placeOf, places, placesFromClaims } from '../../server/sources/places.ts'
+import { bestOpen, openIn, placeOf, places, placesFromClaims } from '../../server/sources/places.ts'
 import { dailyNotices, noticeBody } from '../../server/library/notices.ts'
 
 const day = (n: number) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10)
@@ -35,6 +35,29 @@ test('abrir: donde te quedaste, luego donde la ves, luego lo directo', () => {
   assert.equal(bestOpen(l, { last: 'Cine', title: 'A' })?.name, 'Apple TV')
   assert.equal(bestOpen([{ name: 'HBO Max' }], { last: 'Cine', title: 'A' }), null)
 })
+test('episodios: abre donde la ves, y el enlace exacto solo si ese episodio ya se abrió ahí', () => {
+  const list = [{ name: 'Netflix', url: 'https://www.netflix.com/title/1' }, { name: 'Prime Video' }, { name: 'Cable' }]
+  assert.deepEqual(
+    openIn(list, { last: 'prime video', title: 'Los Faros' }).map(p => [p.name, p.search]),
+    [
+      ['Prime Video', true],
+      ['Netflix', false],
+    ],
+  )
+  // La fuente no dice Crunchyroll, pero ahí la vienes viendo.
+  assert.equal(openIn(list, { last: 'Crunchyroll', title: 'Los Faros' })[0].name, 'Crunchyroll')
+  const { db, add } = setup(),
+    id = add({ kind: 'tv', title: 'Los Faros', units: eps(1, 3), watch: list })
+  L.logEvent(db, 1, id, { number: 1, platform: 'Netflix', url: 'https://www.netflix.com/watch/11' })
+  L.logEvent(db, 1, id, { number: 2, platform: 'Netflix' })
+  const w = L.workDetail(db, 1, id)
+  assert.equal(w.openIn[0].name, 'Netflix')
+  assert.deepEqual(
+    w.units.map(u => u.pages),
+    [[{ name: 'Netflix', url: 'https://www.netflix.com/watch/11' }], [], []],
+  )
+})
+
 test('misma historia: temporadas aparte, manga y saga propia, en ambos sentidos', () => {
   const { db, add } = setup()
   const s1 = add({

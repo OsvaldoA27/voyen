@@ -9,6 +9,7 @@
 - Al registrar un capítulo puedes incluir los anteriores que falten.
 - La extensión avisa cuando tu Voyen trae una versión más nueva.
 - **Kodi y GPodder.** Lo que ves en Kodi y los podcasts que terminas en AntennaPod y similares, leídos cada 15 minutos.
+- **Cada episodio se abre desde su lista,** en el servicio donde vienes viendo la serie o en el que elijas. Si ya lo abriste con la extensión, va directo a ese episodio.
 - **Steam.** Las horas que ya llevas en cada juego, y después cada sesión con su fecha.
 - **Mandar lo visto a Jellyfin.** Marca allá lo que anotaste aquí. Nunca desmarca.
 - El registro automático funciona en reproductores que no dicen qué episodio es, si lo abriste desde la lista de la serie.
@@ -17,6 +18,7 @@
 
 - Los sitios que siguen contando entre temporadas, como Crunchyroll, anotaban el episodio 171 de una temporada de 13.
 - La extensión proponía "Video" para cualquier serie, y dejaba el nombre del sitio en el título.
+- En el teléfono, una ficha con títulos largos se salía de la pantalla.
 - El texto de la extensión se veía más chico de lo debido.
 
 Quien ya tenía la extensión debe descargarla otra vez desde Ajustes, Conexiones.

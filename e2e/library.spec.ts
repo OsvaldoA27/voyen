@@ -114,3 +114,32 @@ test('un día como hoy y la comparación con el año anterior', async () => {
   await expect(page.getByText('50% más que antes')).toBeVisible()
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/anual.png` })
 })
+test('episodios: abren en el servicio elegido, y el enlace exacto si ya se conoce', async () => {
+  const { id } = await (
+    await page.request.post('/api/works', { data: { manual: { kind: 'tv', title: 'Los faros del norte' } } })
+  ).json()
+  await page.request.post(`/api/works/${id}/events`, {
+    data: { season: 1, number: 1, platform: 'Netflix', url: 'https://www.netflix.com/watch/11' },
+  })
+  // Sin internet no hay fuente que traiga los episodios: se ponen con un respaldo.
+  const copy = await (await page.request.get('/api/export.json')).json(),
+    work = copy.works.find((w: { title: string }) => w.title === 'Los faros del norte')
+  work.watch = JSON.stringify([{ name: 'Prime Video' }, { name: 'Netflix', url: 'https://www.netflix.com/title/1' }])
+  copy.units = [1, 2, 3].map(number => ({
+    work_id: work.id,
+    season: 1,
+    number,
+    title: 'Un título de episodio bastante largo para que no quepa en un teléfono',
+    runtime: 40,
+    air_date: '2024-01-01',
+  }))
+  expect((await page.request.post('/api/restore', { data: copy })).status()).toBe(200)
+  await page.goto('/biblioteca?q=faros')
+  await tiles().first().click()
+  const go = (name: string) => page.getByRole('link', { name })
+  await expect(go('Abrir el episodio 1 en Netflix')).toHaveAttribute('href', 'https://www.netflix.com/watch/11')
+  await expect(go('Ir a Netflix para ver el episodio 2')).toHaveAttribute('href', 'https://www.netflix.com/title/1')
+  await check('episodios', page)
+  await page.getByRole('group', { name: 'Abrir los episodios en' }).getByRole('button', { name: 'Prime Video' }).click()
+  await expect(go('Buscar en Prime Video para ver el episodio 1')).toHaveAttribute('href', /primevideo\.com\/search/)
+})
