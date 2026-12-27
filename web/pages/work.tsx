@@ -2,29 +2,30 @@ import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useLocation } from 'wouter'
 import { ArrowSquareOut, DotsThree, Heart } from '@phosphor-icons/react'
-import type { WorkDetail } from '../../server/library.ts'
-import { AddToListDialog } from '../components/AddToListDialog.tsx'
-import { ShareDialog } from '../components/ShareDialog.tsx'
-import { SuggestDialog } from '../components/SuggestDialog.tsx'
-import { Advance, Open } from '../components/Advance.tsx'
-import { Backdrop } from '../components/Backdrop.tsx'
-import { Cover } from '../components/Cover.tsx'
-import { External } from '../components/External.tsx'
-import { Related } from '../components/Related.tsx'
-import { EditWorkDialog } from '../components/EditWorkDialog.tsx'
-import { LinkSourceDialog } from '../components/LinkSourceDialog.tsx'
-import { LogDialog } from '../components/LogDialog.tsx'
-import { Menu } from '../components/Menu.tsx'
-import { Confirm, Modal } from '../components/Modal.tsx'
-import { Ribbon } from '../components/Ribbon.tsx'
-import { SeasonList } from '../components/SeasonList.tsx'
-import { Tour } from '../components/Tour.tsx'
-import { Stars } from '../components/Stars.tsx'
-import { WorkHistory } from '../components/WorkHistory.tsx'
-import { WorkNotes } from '../components/WorkNotes.tsx'
-import { Select, statusOptions } from '../components/Select.tsx'
-import { FormActions, Suggest } from '../components/fields.tsx'
-import { Failed, Loading } from '../components/states.tsx'
+import type { WorkDetail } from '../../server/library/detail.ts'
+import { AddToListDialog } from '../components/library/AddToListDialog.tsx'
+import { ShareDialog } from '../components/social/ShareDialog.tsx'
+import { SuggestDialog } from '../components/social/SuggestDialog.tsx'
+import { Advance, Open } from '../components/work/Advance.tsx'
+import { Backdrop } from '../components/work/Backdrop.tsx'
+import { Cover } from '../components/work/Cover.tsx'
+import { Chips } from '../components/ui/Chips.tsx'
+import { External } from '../components/ui/External.tsx'
+import { Related } from '../components/work/Related.tsx'
+import { EditWorkDialog } from '../components/work/EditWorkDialog.tsx'
+import { LinkSourceDialog } from '../components/work/LinkSourceDialog.tsx'
+import { LogDialog } from '../components/work/LogDialog.tsx'
+import { Menu } from '../components/ui/Menu.tsx'
+import { Confirm, Modal } from '../components/ui/Modal.tsx'
+import { Ribbon } from '../components/work/Ribbon.tsx'
+import { SeasonList } from '../components/work/SeasonList.tsx'
+import { Tour } from '../components/ui/Tour.tsx'
+import { Stars } from '../components/ui/Stars.tsx'
+import { WorkHistory } from '../components/work/WorkHistory.tsx'
+import { WorkNotes } from '../components/work/WorkNotes.tsx'
+import { Select, statusOptions } from '../components/ui/Select.tsx'
+import { FormActions, Suggest } from '../components/ui/fields.tsx'
+import { Failed, Loading } from '../components/ui/states.tsx'
 import { api, refresh } from '../lib/api.ts'
 import { dayName, hours, nf } from '../lib/format.ts'
 import { useAct } from '../lib/hooks.ts'
@@ -40,7 +41,8 @@ export function Work({ id, me }: { id: number; me: Me }) {
   const q = useQuery<WorkDetail>({ queryKey: ['work', id], queryFn: () => api(`/works/${id}`) }),
     w = q.data,
     [busy, act] = useAct(),
-    [, go] = useLocation()
+    [, go] = useLocation(),
+    [place, setPlace] = useState('')
   const [dlg, setDlg] = useState<
     '' | 'log' | 'edit' | 'list' | 'suggest' | 'share' | 'link' | 'delete' | 'restart' | 'drop'
   >('')
@@ -64,6 +66,7 @@ export function Work({ id, me }: { id: number; me: Me }) {
       }
     },
     p = w.progress
+  const at = w.openIn.find(x => x.name === place) ?? w.openIn[0]
   const seasons = [...new Set(w.units.map(u => u.season))].sort((a, b) => (a || 99) - (b || 99))
   return (
     <div className="page">
@@ -256,12 +259,24 @@ export function Work({ id, me }: { id: number; me: Me }) {
           {seasons.length > 0 && (
             <section className="section">
               <h2>{t('Episodios', 'Episodes')}</h2>
+              {w.openIn.length > 1 && (
+                <div className="row wrap" style={{ marginBottom: 12 }}>
+                  <span className="soft small">{t('Abrir en', 'Open on')}</span>
+                  <Chips
+                    label={t('Abrir los episodios en', 'Open episodes on')}
+                    value={at.name}
+                    options={w.openIn.map(x => [x.name, x.name] as const)}
+                    onPick={setPlace}
+                  />
+                </div>
+              )}
               <div>
                 {seasons.map(s => (
                   <SeasonList
                     key={s}
                     w={w}
                     s={s}
+                    at={at}
                     open={
                       (s === (p.next?.season ?? p.season ?? seasons[0]) && w.kind !== 'podcast') ||
                       (seasons.length === 1 && w.units.length < 60)

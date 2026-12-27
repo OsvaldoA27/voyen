@@ -1,14 +1,16 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'wouter'
-import { Gift, Tray } from '@phosphor-icons/react'
-import type { home } from '../../server/library.ts'
-import { Featured } from '../components/Featured.tsx'
-import { FirstSteps, useFirstSteps } from '../components/FirstSteps.tsx'
-import { Shelf } from '../components/Shelf.tsx'
-import { Tour } from '../components/Tour.tsx'
-import { Continue, Tile } from '../components/cards.tsx'
-import { Failed, Loading } from '../components/states.tsx'
-import { MusicShelf } from '../components/MusicShelf.tsx'
+import { FilmStrip, Gift, Tray, X } from '@phosphor-icons/react'
+import type { home } from '../../server/library/home.ts'
+import { Featured } from '../components/home/Featured.tsx'
+import { FirstSteps, useFirstSteps } from '../components/home/FirstSteps.tsx'
+import { RateNext } from '../components/home/RateNext.tsx'
+import { Shelf } from '../components/ui/Shelf.tsx'
+import { Tour } from '../components/ui/Tour.tsx'
+import { Continue, Tile } from '../components/work/cards.tsx'
+import { Failed, Loading } from '../components/ui/states.tsx'
+import { MusicShelf } from '../components/music/MusicShelf.tsx'
+import { markSeen, seen } from '../lib/guides.ts'
 import { useMe } from '../lib/session.ts'
 import { api } from '../lib/api.ts'
 import { dayName, today } from '../lib/format.ts'
@@ -84,6 +86,24 @@ export function Home() {
           </span>
         </Link>
       )}
+      {h.misread > 0 && me && me.role !== 'child' && !seen(me, 'episodios') && (
+        <div className="notice">
+          <FilmStrip size={22} aria-hidden />
+          <Link href="/ajustes?ver=datos#revisar">
+            {t(
+              `${h.misread} películas de Netflix parecen episodios. Revisar`,
+              `${h.misread} Netflix movies look like episodes. Review`,
+            )}
+          </Link>
+          <button
+            className="btn quiet icon"
+            aria-label={t('No volver a avisar', 'Do not show again')}
+            onClick={() => markSeen('episodios')}
+          >
+            <X size={18} />
+          </button>
+        </div>
+      )}
       {h.suggested > 0 && (
         <Link className="notice" href="/por-confirmar">
           <Gift size={22} aria-hidden />
@@ -150,6 +170,7 @@ export function Home() {
           </ul>
         </section>
       )}
+      <RateNext />
       {!!h.memories.length && (
         <Shelf title={t('Un día como hoy', 'On this day')}>
           {h.memories.map(x => (

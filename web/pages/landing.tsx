@@ -1,11 +1,11 @@
 import { Link } from 'wouter'
 import { BellRinging, PlugsConnected, PuzzlePiece, UploadSimple } from '@phosphor-icons/react'
-import { Code } from '../components/Code.tsx'
-import { External } from '../components/External.tsx'
-import { Heatmap } from '../components/Heatmap.tsx'
-import { RepoLink, useSource } from '../components/RepoLink.tsx'
-import { SiteFooter } from '../components/SiteFooter.tsx'
-import { SiteHeader } from '../components/SiteHeader.tsx'
+import { Code } from '../components/ui/Code.tsx'
+import { External } from '../components/ui/External.tsx'
+import { Heatmap } from '../components/stats/Heatmap.tsx'
+import { RepoLink, useSource } from '../components/layout/RepoLink.tsx'
+import { SiteFooter } from '../components/layout/SiteFooter.tsx'
+import { SiteHeader } from '../components/layout/SiteHeader.tsx'
 import { Cases } from '../components/landing/Cases.tsx'
 import { CoverWall } from '../components/landing/CoverWall.tsx'
 import { Shot } from '../components/landing/Shot.tsx'
@@ -373,7 +373,7 @@ export default function Landing({ setup }: { setup: boolean }) {
           <p>
             {t('Abre localhost:4747 y crea tu cuenta.', 'Open localhost:4747 and create your account.')}{' '}
             {t('¿Falló algo o tienes una idea?', 'Something failed, or you have an idea?')}{' '}
-            <External href={source.includes('//github.com/') ? `${source}/issues` : source}>
+            <External href={/^https:\/\/github\.com\//.test(source) ? `${source}/issues` : source}>
               {t('Cuéntalo en el repositorio', 'Tell us in the repository')}
             </External>
           </p>

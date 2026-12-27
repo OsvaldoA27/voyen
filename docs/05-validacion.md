@@ -2,14 +2,14 @@
 
 Fecha: 27 de diciembre de 2026.
 
-Versión 0.3.0. Lo marcado con (0.2.0) se comprobó en esa versión y no se repitió.
+Versión 0.4.0. Lo marcado con (0.2.0) se comprobó en esa versión y no se repitió.
 
 ## Verificado
 
 | Prueba | Resultado |
 |---|---|
-| Reglas, API y asistente (`npm test`) | 141 de 141 |
-| Navegador (`npm run test:e2e`) | 50 de 50. Incluye perfiles, PIN, listas, enlaces públicos, la extensión, música, hojas CSV, acciones en lote y vistas guardadas |
+| Reglas, API y asistente (`npm test`) | 174 de 174 |
+| Navegador (`npm run test:e2e`) | 54 de 54. Incluye perfiles, reparar un historial de Netflix, calificar de corrido, PIN, listas, enlaces públicos, la extensión, música, hojas CSV, acciones en lote y vistas guardadas |
 | Firefox, Safari (WebKit), iPhone 15 y Pixel 7 emulados | El recorrido completo pasa en los cuatro: cuenta, registro, lista, enlace y perfiles |
 | Fuentes reales (`npm run test:live`) | 10 de 10 sin clave. Las 2 de TMDB pasaron con clave en la 0.2.0 |
 | TMDB con clave real (0.2.0) | Reconoce las dos claves que entrega y rechaza una falsa. Trae títulos en español, episodios, sagas y dónde verla en México |
@@ -23,6 +23,11 @@ Versión 0.3.0. Lo marcado con (0.2.0) se comprobó en esa versión y no se repi
 | Extensión, detección en sitios reales (0.2.0) | YouTube y WEBTOON reconocen obra y número. Wikipedia, xkcd y Gutenberg no generan registros falsos |
 | ListenBrainz real | 10,000 escuchas en 14 s. Repetir no duplica y lo borrado no vuelve. Un usuario que no existe da un error claro |
 | MusicBrainz y Cover Art Archive | Encuentran portadas. MusicBrainz a veces pide esperar y se reintenta después |
+| Kodi 18, oPodSync y Jellyfin 12.4 reales | Lo visto llega en orden y con su hora, repetir no duplica, lo borrado no vuelve y las claves malas se rechazan. Kodi fue una versión sin pantalla y no la más nueva. AntennaPod se simuló con los avisos que manda |
+| Steam con una cuenta real | Los 8 juegos con horas entran con los mismos minutos que da Steam, y los 3 sin jugar no. Rechaza la clave falsa, el perfil que no existe y el que oculta sus juegos. Las sesiones nuevas solo se probaron simuladas |
+| Stremio, sin cuenta real | El orden de los episodios y lo visto se leen bien contra sus servicios en tres series (67, 1242 y 28 videos). Rechaza una cuenta y una sesión falsas. **Falta probarlo con una cuenta de verdad** |
+| TV Time | 6 exportaciones reales anónimas, sin renglones perdidos. Repetir no duplica |
+| Historial de Netflix real | De 378 películas, 213 eran episodios de 15 series. Se repararon en una copia, sin perder registros |
 | Audiobookshelf 3.0.1 y Komga reales | Sesiones, terminados, tomos y portadas. Leer dos veces no duplica. Rechaza claves malas |
 | Accesibilidad con axe, WCAG A y AA | Sin faltas, en claro y oscuro |
 | Desbordes horizontales | Ninguno a 360, 375, 768, 1440 y 2340 px |
@@ -63,6 +68,7 @@ La página principal pesa 140 KB de JavaScript comprimido.
 - Un archivo sin metadatos en Jellyfin se perdía.
 - Una fecha enviada por la API sin hora se guardaba en el día anterior en América.
 - El asistente no recibía la duración de los pendientes y la inventaba.
+- El historial de Netflix guardaba como película cada episodio sin la palabra "Temporada". Solo se vio con un historial real.
 
 ## Seguridad
 
@@ -72,7 +78,7 @@ Se revisaron acceso, permisos, entradas y descargas externas. Se corrigió:
 - El respaldo del día se borraba antes de tener listo el nuevo.
 - Los archivos de datos se creaban legibles para otros usuarios del equipo.
 
-Antes de la 0.2.0, una segunda revisión independiente (un agente de IA que no escribió el código) atacó perfiles y enlaces. Encontró nueve fallos, todos corregidos y casi todos con prueba en `test/hardening.test.ts`:
+Antes de la 0.2.0, una segunda revisión independiente (un agente de IA que no escribió el código) atacó perfiles y enlaces. Encontró nueve fallos, todos corregidos y casi todos con prueba en `test/api/hardening.test.ts`:
 
 - Quien aparecía en un registro conjunto podía borrar el de la otra persona.
 - Un enlace viejo podía enseñar otra obra, porque la base reutiliza el número de lo borrado.
@@ -84,7 +90,7 @@ Antes de la 0.2.0, una segunda revisión independiente (un agente de IA que no e
 - El calendario seguía activo al convertir un perfil en infantil.
 - Las listas muy grandes y algunos enlaces mal escritos daban error.
 
-Antes de la 0.3.0 se repitió la revisión sobre lo nuevo. No encontró forma de ver o cambiar datos de otro perfil. Encontró doce fallos, todos corregidos y casi todos con prueba en `test/hardening-0.3.test.ts`:
+Antes de la 0.3.0 se repitió la revisión sobre lo nuevo. No encontró forma de ver o cambiar datos de otro perfil. Encontró doce fallos, todos corregidos y casi todos con prueba en `test/api/hardening-0.3.test.ts`:
 
 - Una edición más larga que la registrada detenía para siempre la lectura de Audiobookshelf, y rechazaba una hoja entera.
 - Una conexión nueva podía heredar el avance de la que se acababa de quitar.
@@ -108,6 +114,6 @@ No es una auditoría externa.
 | La verificación automática en GitHub con las reglas nuevas | Corre con el primer envío de la rama |
 | Plex real | Los avisos exigen Plex Pass. Se probó con mensajes de ejemplo |
 | Un teléfono físico | Se probó en simulador de iPhone y emulador de Android, no en un aparato |
-| La extensión en Netflix, Crunchyroll y sitios con verificación contra robots | Piden cuenta o bloquean navegadores automáticos |
+| La extensión en Netflix, Crunchyroll, HBO Max y sitios con verificación contra robots | Piden cuenta o bloquean navegadores automáticos. Crunchyroll y HBO Max se probaron con réplicas hechas a partir de capturas de pantalla, con la extensión instalada en Chromium |
 | La ventana de permisos de Chrome | No se puede pulsar desde una prueba. Se usa una copia con el permiso dado |
 | Registro legal del nombre Voyen y revisión de los textos legales | Una búsqueda en la web no encontró otra app con ese nombre, pero no se consultaron los registros de marcas. Es trabajo de un abogado |

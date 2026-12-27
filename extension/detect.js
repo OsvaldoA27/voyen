@@ -1,5 +1,5 @@
-// Reconoce qué obra y qué capítulo hay en una página. Función pura sobre datos simples para poder probarla sin navegador.
-globalThis.voyenDetect = (() => {
+// Reconoce qué obra y qué capítulo hay en una página. Funciones puras sobre datos simples para poder probarlas sin navegador.
+;(() => {
   const SEASON_EP = [
     /\bS(?:eason\s*)?(\d{1,2})\s*[:.,-]?\s*E(?:p(?:isode)?\.?\s*)?(\d{1,4})\b/i,
     /\bT(\d{1,2})\s*[:.,-]?\s*E(\d{1,4})\b/i,
@@ -12,6 +12,7 @@ globalThis.voyenDetect = (() => {
   const URL_CHAPTER = /(?:chapter|capitulo|chap|cap|ch)[-_/]?(\d{1,5})(?:[-_.](\d{1,2}))?(?=$|[/?#-])/i
   const NOISE =
     /\b(read|leer|watch|ver|online|gratis|free|manga|manhwa|manhua|webtoon|anime|novela?|en español|sub español|english|raw|full hd|hd)\b/gi
+  const ANIME = /anime|crunchyroll/i
   const clean = s =>
     (s ?? '')
       .replace(/\s+/g, ' ')
@@ -28,7 +29,7 @@ globalThis.voyenDetect = (() => {
     const site = flat(p.siteName),
       h = flat(host(p.url).split('.').slice(-2, -1)[0])
     return clean(s)
-      .split(/\s+[|»·–—-]\s+/)
+      .split(/\s+[|»·•–—-]\s+/)
       .filter(x => {
         const f = flat(x)
         return f && f !== site && f !== h && !(h.length > 4 && f.startsWith(h))
@@ -54,7 +55,7 @@ globalThis.voyenDetect = (() => {
     return Number.isFinite(n) ? n : null
   }
 
-  return function detect(p) {
+  globalThis.voyenDetect = p => {
     let h
     try {
       h = host(p.url)
@@ -97,8 +98,10 @@ globalThis.voyenDetect = (() => {
       return n && title ? out({ kind: 'manga', title, number: num(n), label, platform: 'WEBTOON', via: 'read' }) : null
     }
 
-    const ep = ld(p, 'TVEpisode', 'Episode'),
-      animeSite = /anime|crunchyroll/i.test(h)
+    const animeSite = ANIME.test(h)
+    // El reproductor rara vez dice qué capítulo es, pero la lista de la serie, de donde se abrió, sí lo decía.
+    if (p.known && p.video) return out({ ...p.known, via: 'video' })
+    const ep = ld(p, 'TVEpisode', 'Episode')
     if (ep && num(ep.episodeNumber) != null && (ep.partOfSeries?.name || ep.partOfTVSeries?.name))
       return out({
         kind: animeSite ? 'anime' : 'tv',
@@ -145,7 +148,160 @@ globalThis.voyenDetect = (() => {
     }
     return null
   }
+
+  /** La página de una serie, con su lista de episodios. `watched` es lo que marca el propio sitio. */
+  globalThis.voyenSeries = p => {
+    const list = p.episodes ?? [],
+      h = host(p.url)
+    if (h === 'youtube.com' || (!p.resume && list.length < 2)) return null
+    // Una receta o un índice también van numerados: hace falta algo que diga que es una serie.
+    const show = ld(p, 'TVSeries', 'TVSeason')
+    if (!p.resume && !show && !list.some(e => e.sure)) return null
+    const named = [show?.partOfSeries?.name ?? show?.name, p.h1]
+        .map(clean)
+        .find(x => x && !EPISODE.test(x) && parts(x, p).length),
+      title = named || strip(parts(p.ogTitle || p.title, p)[0] ?? '')
+    if (!title) return null
+    const last = list.filter(e => e.watched).at(-1),
+      // El botón puede hablar de la temporada 3 mientras la lista enseña la 1: manda la que se está viendo.
+      resume =
+        !list.length || p.resume?.season == null || list.some(e => e.season === p.resume.season) ? p.resume : null,
+      season = resume?.season ?? last?.season ?? list[0]?.season ?? null,
+      episodes = list.filter(e => (e.season ?? season) === season).map(e => ({ ...e, season }))
+    return {
+      kind: ANIME.test(h) ? 'anime' : 'tv',
+      title,
+      platform: p.siteName || h,
+      url: p.url,
+      season,
+      number: resume?.number ?? last?.number ?? null,
+      episodes,
+    }
+  }
 })()
+
+/**
+ * Lee la lista de episodios por lo que se ve escrito, no por las clases de cada sitio: cambian cada mes y el texto no.
+ */
+globalThis.voyenEpisodes = () => {
+  const LINE = [
+      /^[ST](\d{1,3})\s*[:.,-]?\s*E(\d{1,4})\b\s*[-–—:.·|]?\s*(.*)$/i,
+      /^(\d{1,2})x(\d{2,3})\b\s*[-–—:.·|]?\s*(.*)$/,
+      /^()(?:E|Ep\.?|Episodio|Episode)\s*(\d{1,4})\b\s*[-–—:.·|]?\s*(.*)$/i,
+      /^()(\d{1,4})\.\s+(\S.*)$/,
+    ],
+    SEASON = /(?:^|\s)(?:temporada|season)\s*(\d{1,3})$/i,
+    RESUME =
+      /^(?:ver|reproducir|continuar|reanudar|seguir|comenzar|empezar|volver|watch|play|resume|continue|start|rewatch)\b[^\d]*?(?:[ST](\d{1,3})\s*[:.,-]?\s*)?E(\d{1,4})\b/i,
+    WATCHED = /^(?:ya )?(?:visto|watched)$/i,
+    line = s => (s ?? '').replace(/\s+/g, ' ').trim(),
+    shown = e => e.getClientRects().length > 0
+  let season = null,
+    resume = null
+  const hits = []
+  // En orden de lectura: cada episodio es de la última temporada nombrada antes que él.
+  for (const e of document.querySelectorAll('a,button,select,h1,h2,h3,h4,h5,h6,p,span,div,[role=button]')) {
+    if (e.closest('[role=option],[role^=menuitem],[aria-selected=false]')) continue
+    const t =
+      e.tagName === 'SELECT'
+        ? line(e.selectedOptions[0]?.textContent)
+        : e.textContent.length < 300
+          ? line(e.textContent)
+          : ''
+    if (!t || !shown(e)) continue
+    const s = t.length < 90 && SEASON.exec(t)
+    if (s) {
+      season = +s[1]
+      continue
+    }
+    const r = !resume && t.length < 60 && RESUME.exec(t)
+    if (r) {
+      resume = { season: r[1] ? +r[1] : null, number: +r[2] }
+      continue
+    }
+    const i = LINE.findIndex(x => x.test(t))
+    if (i < 0) continue
+    const m = LINE[i].exec(t)
+    // "E171 - Título" envuelto en varias etiquetas: gana la de más adentro, que trae solo el título.
+    const same = hits.at(-1)
+    const hit = { e, season: m[1] ? +m[1] : season, number: +m[2], title: line(m[3]).slice(0, 200), named: i < 3 }
+    if (same && same.e.contains(e)) {
+      hit.title ||= same.title
+      hits.pop()
+    }
+    hits.push(hit)
+  }
+  const nodes = hits.map(x => x.e),
+    out = new Map()
+  for (const x of hits) {
+    // La tarjeta: lo más grande que lo contiene sin alcanzar otro episodio.
+    let card = x.e
+    for (let i = 0; i < 8 && card.parentElement && card.parentElement !== document.body; i++) {
+      if (nodes.some(n => n !== x.e && card.parentElement.contains(n))) break
+      card = card.parentElement
+    }
+    const link = x.e.closest('a[href]') ?? card.querySelector('a[href]'),
+      href = link && new URL(link.href, location.href)
+    const bar = [...card.querySelectorAll('[role=progressbar],progress,[style*="width"],[style*="scaleX"]')].map(b => {
+      if (b.tagName === 'PROGRESS') return b.position
+      const now = b.getAttribute('aria-valuenow'),
+        style = b.getAttribute('style') ?? ''
+      if (now != null) return +now / (+b.getAttribute('aria-valuemax') || 100)
+      const w = /(?:^|[;\s])width:\s*([\d.]+)%/.exec(style),
+        s = /scaleX\(([\d.]+)\)/.exec(style)
+      return b.clientHeight > 0 && b.clientHeight <= 12 ? (w ? +w[1] / 100 : s ? +s[1] : 0) : 0
+    })
+    const watched =
+      [...card.querySelectorAll('*')].some(
+        n =>
+          (!n.childElementCount && WATCHED.test(line(n.textContent))) ||
+          WATCHED.test(line(n.getAttribute('aria-label'))),
+      ) || Math.max(0, ...bar) >= 0.9
+    const key = `${x.season}:${x.number}`,
+      old = out.get(key)
+    out.set(key, {
+      season: x.season,
+      number: x.number,
+      title: old?.title || x.title,
+      path: old?.path ?? (href?.origin === location.origin ? href.pathname : null),
+      watched: !!old?.watched || watched,
+      sure: x.named || x.season != null || /\/(?:watch|video|play|episod)/i.test(href?.pathname ?? ''),
+    })
+  }
+  return { resume, episodes: [...out.values()].slice(0, 3000) }
+}
+
+/** A dónde lleva cada episodio de la lista, para que Voyen los abra directo. Nulo si no trae enlaces. */
+globalThis.voyenPages = s => {
+  const { origin } = new URL(s.url),
+    episodes = s.episodes
+      .filter(e => e.path)
+      .map(e => ({ season: e.season ?? undefined, number: e.number, url: origin + e.path }))
+  // Si todos llevan al mismo lugar no es la página de cada uno, sino un botón repetido.
+  if (!episodes.length || (episodes.length > 1 && new Set(episodes.map(e => e.url)).size === 1)) return null
+  return { kind: s.kind, title: s.title, platform: s.platform, season: s.season ?? undefined, url: s.url, episodes }
+}
+
+/** Lo que decía la lista de la serie sobre la dirección actual. Vive en la pestaña y se borra al cerrarla. */
+globalThis.voyenMemory = {
+  get(path) {
+    try {
+      return JSON.parse(sessionStorage.getItem('voyen') ?? '{}')[path]
+    } catch {}
+  },
+  save(s) {
+    const all = s.episodes
+      .filter(e => e.path && e.path !== location.pathname)
+      .map(e => [
+        e.path,
+        { kind: s.kind, title: s.title, season: e.season, number: e.number, label: e.title, platform: s.platform },
+      ])
+    try {
+      const old = Object.entries(JSON.parse(sessionStorage.getItem('voyen') ?? '{}'))
+      if (all.length) sessionStorage.setItem('voyen', JSON.stringify(Object.fromEntries([...old, ...all].slice(-3000))))
+    } catch {} // El sitio puede tenerlo lleno o prohibido.
+  },
+}
 
 /** Junta de la página solo lo que necesita `voyenDetect`. */
 globalThis.voyenCollect = () => {
@@ -172,6 +328,7 @@ globalThis.voyenCollect = () => {
     jsonld,
     video: !!video || !!q('iframe[allowfullscreen][src*="embed"]'),
     textLength: (body?.innerText ?? '').length,
+    known: voyenMemory.get(location.pathname),
     yt: {
       channel: txt(
         'ytd-watch-metadata ytd-channel-name a, ytd-reel-video-renderer[is-active] ytd-channel-name a, .ytReelChannelBarViewModelChannelName',

@@ -9,7 +9,7 @@ Registro corto: qué se decidió, por qué y qué la haría cambiar. Las del arr
 | D3 | El equipo de la casa es una sesión que puede no tener persona | "¿Quién eres?" no revela nada a un desconocido, y cambiar de perfil renueva la sesión | No se prevé |
 | D4 | El PIN solo sirve en equipos de la casa. Quien administra siempre necesita PIN o contraseña | Sin eso, cualquiera en la sala controla el servidor | No se prevé |
 | D5 | Los tipos propios son comunes a la casa y solo se borran si nadie los usa | Duplicarlos por persona rompe "¿Qué vemos hoy?" | Alguien pide tipos privados |
-| D6 | Las rutas nuevas van en `server/routes/`, una por tema, y reciben sus dependencias | `app.ts` ya era grande. Agregar una función no obliga a tocarlo | Se terminan de mover las antiguas |
+| D6 | Las rutas nuevas van en `server/routes/`, una por tema, y reciben sus dependencias | `app.ts` ya era grande. Agregar una función no obliga a tocarlo | No se prevé |
 | D7 | Lo público se arma campo por campo contra un esquema | Un dato nuevo no se publica por olvido | No se prevé |
 | D8 | Recibir nunca agrega al abrir, y no se leen direcciones privadas | Un enlace no debe escribir en tu biblioteca ni explorar tu red. Si el otro Voyen es local, se usa el archivo | No se prevé |
 | D9 | "Lo vimos juntos" crea un registro por persona, con una clave común | Cada quien es dueño del suyo. Repetir el envío no duplica | No se prevé |
@@ -37,18 +37,37 @@ Registro corto: qué se decidió, por qué y qué la haría cambiar. Las del arr
 | D31 | Un tomo leído en Komga no mueve el avance de un manga que ya sigues | Voyen cuenta manga por capítulos, y el tomo 3 no es el capítulo 3. Si no lo seguías, se lleva como cómic, por número | Una fuente libre da qué capítulos trae cada tomo |
 | D32 | Una acción en lote se aplica completa o no se aplica | La mitad hecha no se nota y no se puede revisar a mano | No se prevé |
 | D33 | La hoja CSV se adivina y se enseña antes de importar | Cada servicio nombra distinto sus columnas. Un lector por servicio no termina nunca | Un formato necesita reglas que no caben en una tabla de nombres |
+| D34 | El total de otra edición se adapta si viene de una fuente, y se rechaza si se escribe a mano | Una sincronización no puede preguntar. Una persona sí puede corregir su error | No se prevé |
+| D35 | La extensión lee la lista de episodios por el texto visible, no por las clases del sitio | Las clases cambian seguido y no se pueden vigilar: esos sitios bloquean navegadores automáticos | Un sitio no muestra el dato como texto |
+| D36 | Lo que un sitio marca como visto se anota sin fecha y solo cuando se pulsa el botón | No se sabe cuándo se vio, y ponerle hoy falsearía los números del día | No se prevé |
+| D37 | La lista de la serie se recuerda en la pestaña, en `sessionStorage` | Es dato del propio sitio, no sale de ahí y se borra al cerrar la pestaña | No se prevé |
+| D38 | Las plataformas conocidas se autorizan juntas. No se pide "todos los sitios" | Un permiso total leería también el banco y el correo | No se prevé |
+| D39 | A Jellyfin se le marca lo visto, nunca se le desmarca, y lo que desmarques allá se respeta | Es el servidor de otra app: un error de Voyen no debe borrar ahí. Dos obras posibles es duda, y no se toca ninguna | No se prevé |
+| D40 | En Kodi cuenta el número de reproducciones, no la fecha | La fecha cambia al abrir de nuevo un episodio aunque no se termine | No se prevé |
+| D41 | Kodi, GPodder y Audiobookshelf releen 14 días en cada lectura y recuerdan lo ya leído | El teléfono entrega tarde, y oPodSync filtra por cuándo se oyó y no por cuándo se subió. Sin la memoria, lo borrado del diario volvería | No se prevé |
+| D42 | El servidor se agrupa por tema, no por tipo de archivo | Quien toca los importadores encuentra todo junto. Carpetas como `services` o `utils` juntan cosas sin relación. En la raíz solo quedan los puntos de entrada | No se prevé |
+| D43 | De Steam, lo jugado antes de conectar entra sin fecha y descontando lo ya anotado; lo que nunca se jugó no se agrega | Steam solo da el total por juego. Ponerle la fecha del último día metería cientos de horas en una tarde, y una biblioteca de ofertas llenaría los pendientes | Si Steam entrega las sesiones |
+| D44 | El servicio donde abrir los episodios se elige una vez por ficha, no en cada renglón. Primero va donde la vienes viendo | Un menú por episodio repetiría la misma pregunta. El enlace exacto solo se ofrece si alguien ya abrió ese episodio ahí: ninguna fuente libre los da | Cumplido en la 0.4.0 (D45) |
+| D45 | La extensión guarda la dirección de los episodios solo de obras que ya tienes | Guardar todo lo que se visita sería un historial de navegación. Con esto Voyen abre el episodio exacto aunque nunca lo hayas abierto | No se prevé |
+| D46 | De Stremio se guarda la sesión, no la contraseña. La primera lectura entra sin fecha, salvo lo último visto | Stremio solo da la fecha del último video. La sesión se cierra al desconectar | Si Stremio entrega la fecha de cada episodio |
+| D47 | Calificar pide pulsar Guardar | Con teclado se pasa por todas las estrellas antes de llegar a la propia | No se prevé |
+| D48 | Los géneros se unifican en una tabla propia, y se dice de cuántas obras se conocen | Cada fuente los nombra distinto y en su idioma. Un porcentaje sin decir su base engaña | No se prevé |
+| D49 | En Netflix, un nombre es serie si lo dice el texto o si tres títulos que empiezan igual se vieron en cuatro días. La persona corrige antes de importar | Netflix entrega un solo texto y no dice el tipo. Una saga de cine también se repite, pero no a ese ritmo | Netflix agrega el tipo a su archivo |
+| D50 | Lo mal clasificado antes se ofrece reparar, no se cambia solo, y se respalda primero | Es el diario de una persona. Solo se tocan fichas que vienen de Netflix y que ninguna fuente reconoció | No se prevé |
+| D51 | Un nombre con varias obras posibles no se enlaza solo | Hay cuatro "Super 8". Una ficha equivocada es peor que una vacía, y a mano toma un toque | No se prevé |
 
 ## Cómo agregar algo
 
 | Quiero agregar | Dónde |
 |---|---|
-| Una fuente de datos | Una entrada en `PROVIDERS` (`server/providers.ts`) y una prueba en `test/live` |
-| Un formato para importar | `FORMATS` y su lector en `server/importers.ts`, y su ayuda en `ImportSection.tsx` |
+| Una fuente de datos | Un archivo en `server/sources/providers/`, su línea en `PROVIDERS` (`server/sources/providers.ts`) y una prueba en `test/live` |
+| Un formato para importar | Su lector en `server/transfer/formats/`, su línea en `READERS` (`server/transfer/importers.ts`), y su ayuda en `ImportSection.tsx` |
 | Un tema de la API | Un archivo en `server/routes/` con sus reglas aparte, sin HTTP |
-| Un cambio en la base | Una migración al final de la lista en `server/db.ts`. Nunca se edita una anterior |
-| Un sitio que la extensión no reconoce | Una regla en `extension/detect.js` y un caso en `test/detect.test.ts` |
-| Una herramienta del asistente | `server/mcp.ts`, con su permiso y su forma de deshacer |
-| Una columna que la hoja CSV no reconoce | Su nombre en `NAMES`, `KINDS` o `STATUS` de `server/sheet.ts` |
+| Un cambio en la base | Una migración al final de la lista en `server/core/db.ts`. Nunca se edita una anterior |
+| Una plataforma al permiso conjunto | Su dirección en `extension/sites.js` |
+| Un sitio que la extensión no reconoce | Una regla en `extension/detect.js` y un caso en `test/extension/detect.test.ts` |
+| Una herramienta del asistente | `server/assistant/mcp.ts`, con su permiso y su forma de deshacer |
+| Una columna que la hoja CSV no reconoce | Su nombre en `NAMES`, `KINDS` o `STATUS` de `server/transfer/sheet.ts` |
 | Un servicio que se lee solo | Un archivo en `server/links/`, su entrada en `SERVICES` y cómo se presenta en `LinksSection.tsx` |
 | Una guía | Sus pasos en `web/lib/guides.ts`, `data-guide` en lo que señala y `<Tour id="..." />` en la pantalla |
 | Una pantalla | `web/pages/`, cargada aparte, más la ruta en `Shell.tsx` y en la prueba de accesibilidad |

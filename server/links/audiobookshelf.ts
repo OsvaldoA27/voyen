@@ -1,8 +1,8 @@
 import { z } from 'zod'
-import { capture } from '../capture.ts'
-import type { DB } from '../db.ts'
-import { AppError } from '../errors.ts'
-import type { Service } from '../links.ts'
+import { capture } from '../library/capture.ts'
+import type { DB } from '../core/db.ts'
+import { AppError } from '../core/errors.ts'
+import type { Service } from './index.ts'
 import { Server, lan } from './lan.ts'
 
 type Config = { url: string; key: string }

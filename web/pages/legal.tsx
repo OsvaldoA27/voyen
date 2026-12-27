@@ -1,8 +1,8 @@
 import { useEffect, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { External } from '../components/External.tsx'
-import { SiteFooter } from '../components/SiteFooter.tsx'
-import { SiteHeader } from '../components/SiteHeader.tsx'
+import { External } from '../components/ui/External.tsx'
+import { SiteFooter } from '../components/layout/SiteFooter.tsx'
+import { SiteHeader } from '../components/layout/SiteHeader.tsx'
 import { api } from '../lib/api.ts'
 import { dateOf } from '../lib/format.ts'
 import { t } from '../lib/i18n.ts'
@@ -74,8 +74,8 @@ const privacy = (): Block[] => [
   [
     t('Música y servidores conectados', 'Music and connected servers'),
     t(
-      'Es opcional. Si conectas ListenBrainz o Last.fm, Voyen les pide tu historial con tu usuario de ese servicio. Si conectas Audiobookshelf o Komga, lee tu avance con la clave que le diste. Solo lee, no les envía nada de tu registro.',
-      'This is optional. If you connect ListenBrainz or Last.fm, Voyen asks them for your history with your username there. If you connect Audiobookshelf or Komga, it reads your progress with the key you gave it. It only reads and sends them nothing from your log.',
+      'Es opcional. Si conectas ListenBrainz, Last.fm, Steam o Stremio, Voyen les pide tu historial con tu usuario de ese servicio. Si conectas Audiobookshelf, Komga, Kodi o GPodder, lee tu avance con la clave que le diste. Solo lee, no les envía nada de tu registro. La excepción es Jellyfin: si lo conectas para eso, le dice qué películas y episodios ya viste.',
+      'This is optional. If you connect ListenBrainz, Last.fm, Steam or Stremio, Voyen asks them for your history with your username there. If you connect Audiobookshelf, Komga, Kodi or GPodder, it reads your progress with the key you gave it. It only reads and sends them nothing from your log. The exception is Jellyfin: if you connect it for that, it is told which movies and episodes you have watched.',
     ),
     t(
       'Para encontrar portadas de discos, envía el nombre del disco y del artista a MusicBrainz. Las claves se guardan en esta instalación, no se vuelven a mostrar y no se incluyen al descargar tus datos.',
@@ -103,8 +103,8 @@ const privacy = (): Block[] => [
   [
     t('La extensión', 'The extension'),
     t(
-      'Lee el título, el avance y la dirección de la página solo en los sitios que autorizas, y los envía solo a tu Voyen. Puedes retirar el permiso en cualquier momento.',
-      'It reads the title, progress and address of the page only on sites you allow, and sends them only to your Voyen. You can withdraw permission at any time.',
+      'Lee el título, el avance, la lista de episodios con sus direcciones y la dirección de la página solo cuando la abres o en los sitios que autorizas, y los envía solo a tu Voyen. Puedes retirar el permiso en cualquier momento.',
+      'It reads the title, progress, episode list with its addresses and the page address only when you open it or on sites you allow, and sends them only to your Voyen. You can withdraw permission at any time.',
     ),
   ],
   [

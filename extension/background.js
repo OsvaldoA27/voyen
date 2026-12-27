@@ -4,10 +4,10 @@ const badge = (text, color, tabId) => {
   chrome.action.setBadgeText({ text, tabId })
 }
 
-async function send(data) {
+async function send(data, path = '/api/captures') {
   const { server, token } = await get()
   if (!server || !token) throw new Error('Falta conectar con Voyen')
-  const r = await fetch(`${server}/api/captures`, {
+  const r = await fetch(server + path, {
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
     body: JSON.stringify({ ...data, source: 'extension' }),
@@ -84,13 +84,26 @@ chrome.runtime.onStartup.addListener(() => {
   sync()
   flush()
 })
-chrome.permissions.onAdded.addListener(sync)
+chrome.permissions.onAdded.addListener(async p => {
+  await sync()
+  // Las pestañas ya abiertas empiezan sin recargar. Repetirlo no hace nada: content.js se protege solo.
+  const { server } = await get(),
+    mine = server ? new URL(server).host : ''
+  for (const t of await chrome.tabs.query({ url: p.origins ?? [] }))
+    if (new URL(t.url).host !== mine)
+      chrome.scripting.executeScript({ target: { tabId: t.id }, files: ['detect.js', 'content.js'] }).catch(() => {})
+})
 chrome.permissions.onRemoved.addListener(sync)
 chrome.alarms.onAlarm.addListener(flush)
 chrome.runtime.onMessage.addListener((m, sender, reply) => {
   if (sender.id !== chrome.runtime.id) return
   if (m.type === 'capture') {
     capture(m.data, sender.tab?.id ?? m.tabId).then(reply, e => reply({ error: e.message }))
+    return true
+  }
+  if (m.type === 'pages') {
+    // Si falla no se guarda para después: la próxima visita a la serie lo manda otra vez.
+    send(m.data, '/api/captures/pages').then(reply, () => reply({ saved: 0 }))
     return true
   }
   if (m.type === 'connected') {

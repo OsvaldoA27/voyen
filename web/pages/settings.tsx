@@ -2,13 +2,13 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'wouter'
 import { CaretRight } from '@phosphor-icons/react'
 import { useQuery } from '@tanstack/react-query'
-import type { stats } from '../../server/stats.ts'
-import { Confirm } from '../components/Modal.tsx'
-import { Field, PasswordField } from '../components/fields.tsx'
-import { External } from '../components/External.tsx'
-import { ServerSection } from '../components/ServerSection.tsx'
-import { NoticesSection } from '../components/NoticesSection.tsx'
-import { LangSelect, Select, ThemeSelect } from '../components/Select.tsx'
+import type { stats } from '../../server/library/stats.ts'
+import { Confirm } from '../components/ui/Modal.tsx'
+import { Field, PasswordField } from '../components/ui/fields.tsx'
+import { External } from '../components/ui/External.tsx'
+import { ServerSection } from '../components/settings/ServerSection.tsx'
+import { NoticesSection } from '../components/settings/NoticesSection.tsx'
+import { LangSelect, Select, ThemeSelect } from '../components/ui/Select.tsx'
 import { api, qc, refresh } from '../lib/api.ts'
 import { money, nf } from '../lib/format.ts'
 import { useAct } from '../lib/hooks.ts'
@@ -16,18 +16,18 @@ import { t } from '../lib/i18n.ts'
 import { toast } from '../lib/toast.ts'
 import { type Me } from '../lib/types.ts'
 import { formData } from '../lib/form.ts'
-import { AssistantChanges, AssistantSection } from '../components/AssistantSection.tsx'
-import { Chips } from '../components/Chips.tsx'
-import { Tick } from '../components/Tick.tsx'
-import { LinksSection } from '../components/LinksSection.tsx'
-import { MusicSection } from '../components/MusicSection.tsx'
-import { ConnectionsSection } from '../components/ConnectionsSection.tsx'
-import { Household, MyProfile, SharingAtHome } from '../components/ProfilesSection.tsx'
-import { MediaUsers } from '../components/MediaUsers.tsx'
-import { SharesSection } from '../components/ShareDialog.tsx'
+import { AssistantChanges, AssistantSection } from '../components/settings/AssistantSection.tsx'
+import { Chips } from '../components/ui/Chips.tsx'
+import { Tick } from '../components/ui/Tick.tsx'
+import { LinksSection } from '../components/settings/LinksSection.tsx'
+import { MusicSection } from '../components/settings/MusicSection.tsx'
+import { ConnectionsSection } from '../components/settings/ConnectionsSection.tsx'
+import { Household, MyProfile, SharingAtHome } from '../components/settings/ProfilesSection.tsx'
+import { MediaUsers } from '../components/settings/MediaUsers.tsx'
+import { SharesSection } from '../components/social/ShareDialog.tsx'
 import { useSession } from '../lib/session.ts'
 import { signOut } from '../lib/profile.ts'
-import { ImportSection } from '../components/ImportSection.tsx'
+import { ImportSection } from '../components/settings/ImportSection.tsx'
 
 type Tab = '' | 'perfil' | 'conexiones' | 'asistente' | 'datos' | 'cuenta'
 
@@ -83,15 +83,25 @@ export default function Settings({ me }: { me: Me }) {
             <NoticesSection me={me} />
             <ConnectionsSection />
             <MusicSection />
+            {!child && (
+              <section>
+                <h2>{t('Juegos, películas y series', 'Games, movies and shows')}</h2>
+                <LinksSection
+                  kinds={['steam', 'stremio']}
+                  title={t('Desde una cuenta', 'From an account')}
+                  about={t('Voyen la lee cada 15 minutos.', 'Voyen reads it every 15 minutes.')}
+                />
+              </section>
+            )}
             {me.role === 'admin' && (
               <section>
                 <h2>{t('Tus servidores', 'Your servers')}</h2>
                 <LinksSection
-                  kinds={['audiobookshelf', 'komga']}
-                  title={t('Audiolibros y cómics', 'Audiobooks and comics')}
+                  kinds={['audiobookshelf', 'komga', 'kodi', 'gpodder', 'jellyfin']}
+                  title={t('Lo que ves, oyes y lees en casa', 'What you watch, hear and read at home')}
                   about={t(
-                    'Voyen los lee cada 15 minutos. Lo que tengas ahí y no aquí se agrega solo.',
-                    'Voyen reads them every 15 minutes. What you have there and not here is added on its own.',
+                    'Se revisan cada 15 minutos. Lo que tengas ahí y no aquí se agrega solo.',
+                    'Checked every 15 minutes. What you have there and not here is added on its own.',
                   )}
                 />
               </section>

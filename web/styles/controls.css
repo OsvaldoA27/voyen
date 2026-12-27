@@ -1,0 +1,242 @@
+/* Controles */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  font-weight: 500;
+  text-align: center;
+  /* En el teléfono, un toque lento seleccionaba el texto en vez de pulsar. */
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+  transition:
+    background-color 0.15s var(--ease),
+    border-color 0.15s var(--ease),
+    transform 0.12s var(--ease);
+}
+.btn:hover {
+  background: var(--raised);
+}
+.btn:active {
+  transform: scale(0.98);
+}
+.btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.btn.main-action {
+  background: var(--accent);
+  border-color: transparent;
+  color: var(--on-accent);
+}
+.btn.main-action:hover {
+  background: #b8005f;
+}
+.btn.big {
+  min-height: 48px;
+  padding: 12px 20px;
+  font-size: 16px;
+}
+.btn.quiet {
+  background: none;
+  border-color: transparent;
+}
+.btn.quiet:hover {
+  background: var(--raised);
+}
+.btn.danger {
+  color: var(--bad);
+}
+.btn.icon {
+  width: 40px;
+  padding: 0;
+}
+.btn svg {
+  flex: none;
+}
+.btn.icon:has(.count) {
+  width: auto;
+  padding: 0 8px;
+}
+.field {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+.field > span,
+.legend {
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--ink-2);
+}
+.input {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--line-2);
+  border-radius: 10px;
+  background: var(--card);
+}
+.input::file-selector-button {
+  margin-right: 12px;
+  padding: 0 12px 0 0;
+  border: 0;
+  border-right: 1px solid var(--line);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 500;
+}
+textarea.input {
+  min-height: 96px;
+  resize: vertical;
+}
+.input::placeholder {
+  color: var(--ink-3);
+  opacity: 1;
+}
+/* Lista desplegable: la misma flecha en todos lados; el menú propio, solo con ratón y donde se admite. */
+.select {
+  appearance: none;
+  cursor: pointer;
+  padding-right: 40px;
+  white-space: nowrap;
+  overflow: clip;
+  overflow-clip-margin: content-box;
+  text-overflow: ellipsis;
+  background: var(--card) var(--caret) no-repeat right 12px center / 16px;
+  transition: border-color 0.15s var(--ease);
+}
+.select:hover {
+  border-color: var(--ink-2);
+}
+.select:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.bare {
+  display: block;
+  min-width: 168px;
+}
+@supports (appearance: base-select) {
+  @media (hover: hover) and (pointer: fine) {
+    .select,
+    .select::picker(select) {
+      appearance: base-select;
+    }
+    .select {
+      align-items: center;
+    }
+    .select::picker-icon {
+      display: none;
+    }
+    .select::picker(select) {
+      margin-block: 6px;
+      padding: 6px;
+      max-height: min(360px, 60dvh);
+      overflow-y: auto;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--card);
+      color: var(--ink);
+      box-shadow: var(--shadow);
+    }
+    .select option {
+      display: flex;
+      align-items: center;
+      min-height: 36px;
+      padding: 6px 12px 6px 8px;
+      border-radius: 8px;
+      gap: 8px;
+    }
+    .select option::checkmark {
+      color: var(--accent-ink);
+      font-size: 13px;
+    }
+    .select option:hover,
+    .select option:focus-visible {
+      background: var(--raised);
+      outline: none;
+    }
+    .select option:checked {
+      font-weight: 500;
+    }
+  }
+}
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 16px;
+}
+.chips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.chip {
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: none;
+  color: var(--ink-2);
+  font-size: 14px;
+  line-height: 20px;
+  white-space: nowrap;
+  transition:
+    background-color 0.15s var(--ease),
+    color 0.15s var(--ease);
+}
+.chip:hover {
+  background: var(--raised);
+}
+.chip[aria-pressed='true'] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--bg);
+}
+.password {
+  position: relative;
+}
+.password input {
+  padding-right: 48px;
+}
+.password button {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 44px;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  border-radius: 10px;
+}
+.searchbox {
+  position: relative;
+}
+.searchbox svg {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  translate: 0 -50%;
+  color: var(--ink-3);
+  pointer-events: none;
+}
+.searchbox input {
+  padding-left: 44px;
+  min-height: 48px;
+  font-size: 16px;
+}

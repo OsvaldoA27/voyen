@@ -2,16 +2,18 @@
 // Uso: DATA_DIR=data-demo node scripts/demo.ts
 import { join } from 'node:path'
 import { existsSync } from 'node:fs'
-import { openDb } from '../server/db.ts'
-import { hashPassword } from '../server/auth.ts'
-import { capture } from '../server/capture.ts'
-import { fetchDetails } from '../server/jobs.ts'
-import { ensureEntry, logEvent, saveWork, workDetail, type LogInput } from '../server/library.ts'
-import { patient } from '../server/net.ts'
+import { openDb } from '../server/core/db.ts'
+import { hashPassword } from '../server/core/auth.ts'
+import { capture } from '../server/library/capture.ts'
+import { fetchDetails } from '../server/sources/jobs.ts'
+import { ensureEntry, saveWork } from '../server/library/works.ts'
+import { logEvent, type LogInput } from '../server/library/events.ts'
+import { workDetail } from '../server/library/detail.ts'
+import { patient } from '../server/core/net.ts'
 import { family } from './demo-family.ts'
 import { musicDemo } from './demo-music.ts'
-import { norm } from '../server/text.ts'
-import { searchAll } from '../server/providers.ts'
+import { norm } from '../server/core/text.ts'
+import { searchAll } from '../server/sources/providers.ts'
 
 const dir = process.env.DATA_DIR
 if (!dir || dir === 'data') throw new Error('Define DATA_DIR con una carpeta distinta a data')

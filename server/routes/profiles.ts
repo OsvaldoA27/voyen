@@ -1,14 +1,14 @@
 import { getCookie } from 'hono/cookie'
 import { join } from 'node:path'
 import { z } from 'zod'
-import * as auth from '../auth.ts'
-import { type DB, now } from '../db.ts'
-import { AppError } from '../errors.ts'
-import { type App, COOKIE, type Kit, Password, U, admin, body, id, owner, str } from '../http.ts'
-import { backup } from '../jobs.ts'
-import { trimLinks } from '../links.ts'
-import { forgetProfile } from '../media.ts'
-import { norm } from '../text.ts'
+import * as auth from '../core/auth.ts'
+import { type DB, now } from '../core/db.ts'
+import { AppError } from '../core/errors.ts'
+import { type App, COOKIE, type Kit, Password, U, admin, body, id, owner, str } from './http.ts'
+import { backup } from '../sources/jobs.ts'
+import { trimLinks } from '../links/index.ts'
+import { forgetProfile } from '../links/media.ts'
+import { norm } from '../core/text.ts'
 
 export const COLORS = 8
 export type Profile = {

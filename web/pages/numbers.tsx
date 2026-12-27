@@ -1,17 +1,18 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'wouter'
-import type { stats } from '../../server/stats.ts'
-import { Goals } from '../components/Goals.tsx'
-import { ShareDialog } from '../components/ShareDialog.tsx'
+import type { stats } from '../../server/library/stats.ts'
+import { Goals } from '../components/stats/Goals.tsx'
+import { ShareDialog } from '../components/social/ShareDialog.tsx'
 import type { Me } from '../lib/types.ts'
-import { BarList } from '../components/BarList.tsx'
-import { Heatmap } from '../components/Heatmap.tsx'
-import { Failed, Loading } from '../components/states.tsx'
+import { BarList } from '../components/stats/BarList.tsx'
+import { Heatmap } from '../components/stats/Heatmap.tsx'
+import { Failed, Loading } from '../components/ui/states.tsx'
 import { api } from '../lib/api.ts'
 import { dateOf, hours, money, nf, trend } from '../lib/format.ts'
+import { genreName } from '../lib/genres.ts'
 import { t } from '../lib/i18n.ts'
-import { Select } from '../components/Select.tsx'
+import { Select } from '../components/ui/Select.tsx'
 import { kindMode, kindPlural, kindUnit } from '../lib/kinds.ts'
 
 type S = ReturnType<typeof stats>
@@ -136,6 +137,44 @@ export default function Numbers({ me }: { me: Me }) {
               />
             </section>
             <Goals goals={s.goals} year={s.year} />
+            {s.taste.genres.length > 2 && (
+              <section className="section">
+                <div>
+                  <h2>{t('Qué géneros', 'Which genres')}</h2>
+                  <p className="muted small num">
+                    {s.taste.known < s.taste.works
+                      ? t(
+                          `Se conoce el género de ${nf(s.taste.known)} de ${nf(s.taste.works)} obras`,
+                          `Genre known for ${nf(s.taste.known)} of ${nf(s.taste.works)} titles`,
+                        )
+                      : t('Una obra puede contar en varios', 'A title can count in several')}
+                  </p>
+                </div>
+                <BarList
+                  rows={s.taste.genres.slice(0, 8).map(g => ({
+                    key: g.genre,
+                    name: genreName(g.genre),
+                    sub:
+                      g.rating == null ? undefined : t(`le das ${nf(g.rating, 1)}`, `you give it ${nf(g.rating, 1)}`),
+                    value: g.minutes,
+                    text: hours(g.minutes),
+                  }))}
+                />
+              </section>
+            )}
+            {s.taste.decades.length > 1 && (
+              <section className="section">
+                <h2>{t('De qué época', 'From which decade')}</h2>
+                <BarList
+                  rows={s.taste.decades.slice(0, 8).map(d => ({
+                    key: String(d.decade),
+                    name: t(`Años ${d.decade}`, `${d.decade}s`),
+                    value: d.works,
+                    text: d.works === 1 ? t('1 obra', '1 title') : t(`${nf(d.works)} obras`, `${nf(d.works)} titles`),
+                  }))}
+                />
+              </section>
+            )}
             {s.platforms.length > 0 && (
               <section className="section">
                 <h2>{t('Dónde', 'Where')}</h2>

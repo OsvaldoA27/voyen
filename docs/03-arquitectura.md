@@ -14,37 +14,26 @@ web, extensión, Plex, Jellyfin, scrobblers     asistente de IA
 
 ## Servidor (`server/`)
 
-| Archivo | Responsabilidad |
-|---|---|
-| `app.ts` | Rutas, validación con zod, permisos y cabeceras de seguridad |
-| `routes/` | Rutas por tema: perfiles, música, acciones en lote, y lo que se comparte (listas, enlaces, casa) |
-| `http.ts` | Lo común a las rutas: quién llama, permisos y validación |
-| `library.ts` | Obras, eventos, avance y vistas |
-| `capture.ts` | Decide qué hacer con lo que llega de fuera |
-| `importers.ts` | Netflix, YouTube, Spotify, ListenBrainz, Letterboxd, Goodreads, MyAnimeList, Trakt, Jellyfin |
-| `sheet.ts` | Cualquier hoja CSV: qué es cada columna, escalas y fechas |
-| `music.ts` | Artistas, discos, canciones y escuchas, con sus portadas |
-| `links.ts` · `links/` | Servicios que se leen cada 15 minutos. Un archivo por servicio |
-| `bulk.ts` | Cambios sobre varias obras, todo o nada, y cómo deshacerlos |
-| `providers.ts` | Una entrada por fuente, todas con la misma forma: `search` y `details` |
-| `places.ts` | Servicios donde ver la obra y a dónde lleva el botón |
-| `groups.ts` | Biblioteca por plataforma y por saga |
-| `lists.ts` · `shares.ts` · `page.ts` | Listas, enlaces públicos y vista previa de esas páginas |
-| `together.ts` | Entre perfiles: qué vemos hoy, lo vimos juntos y recomendaciones |
-| `media.ts` | Usuarios e historial de Plex y Jellyfin |
-| `notices.ts` | Calendario y avisos de estrenos |
-| `mcp.ts` · `assistant.ts` | Herramientas del asistente, y registro de sus cambios para deshacerlos |
-| `config.ts` | Ajustes del servidor; las variables de entorno mandan |
-| `net.ts` | Salidas a internet: esperas por servidor y bloqueo de direcciones privadas |
-| `jobs.ts` | Tareas de fondo, imágenes y respaldo |
-| `stats.ts` · `portability.ts` · `auth.ts` · `db.ts` | Números, exportar y restaurar, acceso, base y migraciones |
+En la raíz solo están los puntos de entrada: `index.ts` arranca, `app.ts` arma la API en orden y `backup.ts` hace un respaldo a mano. Lo demás se agrupa por tema.
 
-Las reglas no conocen HTTP y las rutas no contienen reglas. Agregar una fuente es agregar una entrada en `PROVIDERS`.
+| Carpeta | Qué contiene |
+|---|---|
+| `core/` | La base que usan todos: `db` (base y migraciones), `net` (salidas a internet, esperas y bloqueo de direcciones privadas), `auth`, `config`, `text` y `errors` |
+| `library/` | Tu registro. `works` guarda fichas, `edit` y `merge` las corrigen y unen, `events` anota, `progress` calcula el avance; `card`, `browse`, `home`, `history`, `detail` y `facets` son lo que se lee. `capture` decide qué hacer con lo que llega de fuera. Además `kinds`, `groups`, `lists`, `bulk`, `stats`, `notices` (calendario y avisos) y `music`. `index` es la puerta para quien usa casi todo |
+| `sources/` | De dónde salen los datos de una obra. `providers/` tiene un archivo por fuente, todos con `search` y `details`; `providers` las reúne y busca en ellas; `places` dice dónde verla; `jobs` son las tareas de fondo e imágenes |
+| `links/` | Servidores y cuentas que se revisan cada 15 minutos, un archivo por servicio. `index` es lo común; `media`, los usuarios de Plex y Jellyfin |
+| `transfer/` | Entrar y salir con archivos: `formats/` tiene un lector por formato; `importers` los reúne, enseña qué traerán y los guarda; `sheet` lee cualquier CSV; `portability` exporta y restaura |
+| `social/` | `shares` son los enlaces públicos; `together`, lo que pasa entre perfiles |
+| `assistant/` | `mcp` son las herramientas del asistente; `assistant`, el registro de sus cambios para deshacerlos |
+| `routes/` | HTTP, un archivo por tema. `guard` pone cabeceras, límites y la exigencia de sesión; `http` es lo común: quién llama, permisos y validación; `schemas`, lo que varias rutas aceptan igual; `page`, la vista previa de los enlaces |
+
+Las reglas no conocen HTTP y las rutas no contienen reglas. En `app.ts` el orden importa: lo que se registra después de `requireUser` exige sesión. Agregar una fuente es agregar una entrada en `PROVIDERS`.
 
 ## Web (`web/`)
 
 - `lib/`: lógica sin interfaz (API, formato, idioma, avance, tema).
-- `components/`: piezas reutilizables. `components/landing/` solo sirve a la presentación.
+- `components/`: piezas reutilizables, por tema. `ui/` son las básicas (botones, campos, diálogos) y no saben de Voyen; `layout/` es el marco de la página; `work/`, `library/`, `home/`, `music/`, `stats/`, `social/` y `settings/` siguen a cada parte de la app; `landing/` solo sirve a la presentación.
+- `styles/`: un archivo por parte, unidos en `index.css`. El orden importa.
 - `pages/`: una por pantalla. Las que no son de uso diario se cargan aparte.
 - `lib/session.ts`: la única definición de quién usa la app.
 

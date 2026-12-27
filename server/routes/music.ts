@@ -1,11 +1,11 @@
 import { join } from 'node:path'
 import { z } from 'zod'
-import * as auth from '../auth.ts'
-import { AppError } from '../errors.ts'
-import { type App, type Kit, U, adult, body, id, owner } from '../http.ts'
+import * as auth from '../core/auth.ts'
+import { AppError } from '../core/errors.ts'
+import { type App, type Kit, U, adult, body, id, owner } from './http.ts'
 import { fromListen } from '../links/listenbrainz.ts'
-import { addLink, links, removeLink, syncLink } from '../links.ts'
-import * as M from '../music.ts'
+import { addLink, links, removeLink, syncLink } from '../links/index.ts'
+import * as M from '../library/music.ts'
 import { sendFile } from './files.ts'
 
 /**

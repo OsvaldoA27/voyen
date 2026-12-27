@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { AppError } from '../errors.ts'
+import { AppError } from '../core/errors.ts'
 
 /** La dirección de un servidor de la casa, sin la diagonal final. */
 export const Server = z

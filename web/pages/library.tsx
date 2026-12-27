@@ -1,18 +1,18 @@
 import { useEffect, useState } from 'react'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'wouter'
-import type { Card } from '../../server/library.ts'
-import { BulkBar } from '../components/BulkBar.tsx'
-import { SavedViews } from '../components/SavedViews.tsx'
-import { Chips } from '../components/Chips.tsx'
-import { Tile } from '../components/cards.tsx'
-import { LibraryGroups } from '../components/LibraryGroups.tsx'
-import { ListsView } from '../components/ListsView.tsx'
-import { More } from '../components/More.tsx'
-import { Select } from '../components/Select.tsx'
-import { KindChips, SearchBox } from '../components/fields.tsx'
-import { Tour } from '../components/Tour.tsx'
-import { Failed, Loading } from '../components/states.tsx'
+import type { Card } from '../../server/library/card.ts'
+import { BulkBar } from '../components/library/BulkBar.tsx'
+import { SavedViews } from '../components/library/SavedViews.tsx'
+import { Chips } from '../components/ui/Chips.tsx'
+import { Tile } from '../components/work/cards.tsx'
+import { LibraryGroups } from '../components/library/LibraryGroups.tsx'
+import { ListsView } from '../components/library/ListsView.tsx'
+import { More } from '../components/ui/More.tsx'
+import { Select } from '../components/ui/Select.tsx'
+import { KindChips, SearchBox } from '../components/ui/fields.tsx'
+import { Tour } from '../components/ui/Tour.tsx'
+import { Failed, Loading } from '../components/ui/states.tsx'
 import { api } from '../lib/api.ts'
 import { nf } from '../lib/format.ts'
 import { useFacets } from '../lib/hooks.ts'
@@ -118,14 +118,15 @@ export function Library() {
             <div className="fields">
               <Select
                 label={t('Estado', 'Status')}
-                value={g('favorite') ? 'favorite' : g('status')}
+                value={g('favorite') ? 'favorite' : g('unrated') ? 'unrated' : g('status')}
                 onPick={v =>
                   setSp(
                     p => {
                       const n = new URLSearchParams(p)
                       n.delete('status')
                       n.delete('favorite')
-                      if (v) v === 'favorite' ? n.set('favorite', '1') : n.set('status', v)
+                      n.delete('unrated')
+                      if (v) v === 'favorite' || v === 'unrated' ? n.set(v, '1') : n.set('status', v)
                       return n
                     },
                     { replace: true },
@@ -135,6 +136,7 @@ export function Library() {
                   ['', t('Cualquiera', 'Any')],
                   ...STATUS.map(s => [s, `${statusName(s)} (${f?.statuses.find(x => x.s === s)?.n ?? 0})`] as const),
                   ['favorite', t('Favoritas', 'Favorites')],
+                  ['unrated', t('Terminadas sin calificar', 'Finished, not rated')],
                 ]}
               />
               <Select

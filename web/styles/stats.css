@@ -1,0 +1,109 @@
+/* Números */
+.figures {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+}
+.figures dt {
+  color: var(--ink-2);
+  font-size: 13px;
+}
+.figures dd {
+  font: 500 36px/40px var(--display);
+  font-variant-numeric: tabular-nums;
+}
+.figures small {
+  font:
+    400 13px/20px 'Figtree Variable',
+    sans-serif;
+  color: var(--ink-3);
+  display: block;
+}
+.heat {
+  overflow-x: auto;
+  padding-bottom: 8px;
+}
+.heat svg {
+  display: block;
+  width: 100%;
+  min-width: 920px;
+  max-width: 1480px;
+  height: auto;
+}
+.heat rect {
+  rx: 3px;
+}
+.heat rect:hover,
+.heat rect.cur {
+  stroke: var(--ink);
+  stroke-width: 1.5px;
+}
+.heat text {
+  fill: var(--ink-3);
+  font-size: 11px;
+}
+.tip {
+  position: fixed;
+  z-index: 20;
+  pointer-events: none;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 13px;
+  line-height: 18px;
+  translate: -50% calc(-100% - 10px);
+  white-space: nowrap;
+}
+.scale {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.scale i {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+.two {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  gap: 48px 64px;
+}
+.bars {
+  display: grid;
+  gap: 16px;
+}
+.bars li {
+  display: grid;
+  gap: 6px;
+}
+.bars .bar {
+  height: 6px;
+  border-radius: 0 3px 3px 0;
+  background: var(--ink-3);
+  min-width: 2px;
+}
+.bars li:first-child .bar.lead-bar {
+  background: var(--accent);
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+th {
+  text-align: left;
+  font-weight: 400;
+  color: var(--ink-2);
+  font-size: 13px;
+}
+th,
+td {
+  padding: 8px 12px 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.r {
+  text-align: right;
+}

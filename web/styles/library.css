@@ -1,0 +1,80 @@
+/* Biblioteca */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--tile, 152px), 1fr));
+  gap: 28px 20px;
+}
+.tile {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  min-width: 0;
+}
+.tile .cover {
+  transition: opacity 0.15s var(--ease);
+}
+.tile:hover .cover {
+  opacity: 0.86;
+}
+.tile b {
+  font-weight: 500;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.tile .ribbon {
+  height: 6px;
+}
+.tile.selectable {
+  position: relative;
+  cursor: pointer;
+  user-select: none;
+}
+.tile.selectable input {
+  position: absolute;
+  z-index: 1;
+  top: 8px;
+  left: 8px;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.tile.selectable:has(:checked) .cover {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+}
+.tile.selectable:has(:checked) .cover img {
+  filter: brightness(0.6);
+}
+.bulk {
+  position: sticky;
+  z-index: 11;
+  bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+}
+.filters {
+  display: grid;
+  gap: 12px;
+  max-width: 1080px;
+}
+.picks {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.picks legend {
+  padding: 0;
+  margin-bottom: 8px;
+}
+.picks .tick {
+  min-height: 44px;
+}

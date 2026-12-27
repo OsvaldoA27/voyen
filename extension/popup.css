@@ -6,11 +6,12 @@
   --ink-2: light-dark(#525252, #a9a9ae);
   --line: light-dark(#8b8b8f, #6b6b70);
   --focus: light-dark(#c40066, #ff5cab);
+}
+/* Aquí y no en :root: Chrome achica el texto de body al 75 % en las ventanitas de extensión. */
+body {
   font:
     14px/20px system-ui,
     sans-serif;
-}
-body {
   width: 320px;
   margin: 0;
   padding: 16px;
@@ -83,6 +84,41 @@ button {
 }
 .main:hover {
   background: #b8005f;
+}
+#save:not(.main) {
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+.main:disabled {
+  opacity: 0.6;
+}
+.card {
+  display: grid;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--card);
+  border: 1px solid light-dark(#0000001a, #ffffff1a);
+}
+.card b {
+  color: var(--ink);
+  font-weight: 600;
+}
+#everywhere {
+  margin-top: 12px;
+  padding-top: 8px;
+  border-top: 1px solid light-dark(#0000001a, #ffffff1a);
+}
+#platforms {
+  margin-left: 29px;
+  font-size: 12px;
+  line-height: 16px;
+}
+#update {
+  margin-top: 8px;
+  padding: 0;
+  color: var(--ink);
+  text-decoration: underline;
 }
 #change {
   margin-top: 4px;

@@ -2,8 +2,8 @@
 // Lo llama demo.ts. En una demo ya creada: DATA_DIR=data-demo node scripts/demo-music.ts
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { type DB, openDb } from '../server/db.ts'
-import { type Listen, addListens, hasMusic } from '../server/music.ts'
+import { type DB, openDb } from '../server/core/db.ts'
+import { type Listen, addListens, hasMusic } from '../server/library/music.ts'
 
 // [artista, disco, canciones, cuánto gusta]
 const DISCS: [string, string, string[], number][] = [
