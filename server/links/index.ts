@@ -11,6 +11,7 @@ import { jellyfin } from './jellyfin.ts'
 import { kodi } from './kodi.ts'
 import { lastfm } from './lastfm.ts'
 import { listenbrainz } from './listenbrainz.ts'
+import { steam } from './steam.ts'
 
 /**
  * Una cuenta o un servidor que Voyen lee cada cierto tiempo. Cada servicio es un archivo en `links/`:
@@ -22,6 +23,8 @@ export type Service<C = any> = {
   secret?: string[]
   /** Va a una dirección que escribe la persona, casi siempre de su red local: solo quien administra. */
   local?: boolean
+  /** Da poco más que el título: lo demás se busca en las fuentes de siempre. Los de la red local, siempre. */
+  enrich?: boolean
   /** Comprueba los datos y devuelve cómo llamarla en la lista. */
   check: (c: C) => Promise<string>
   /** La portada de una obra por su número en ese servidor. Se usa si ninguna fuente la tiene. */
@@ -37,6 +40,7 @@ export const SERVICES: Record<string, Service> = {
   kodi,
   gpodder,
   jellyfin,
+  steam,
 }
 
 export type LinkInfo = {
@@ -128,7 +132,7 @@ export async function syncLink(db: DB, dir: string, id: number) {
   running.delete(id)
   // Estos servidores dan poco más que el título: sinopsis, año y demás se buscan en las fuentes de siempre.
   // Solo lo recién llegado: insistir cada 15 minutos con lo que no se encuentra molesta a las fuentes.
-  if (s.local && process.env.NO_JOBS !== '1') void linkAll(db, l.user_id, start)
+  if ((s.local || s.enrich) && process.env.NO_JOBS !== '1') void linkAll(db, l.user_id, start)
 }
 let all: Promise<void> | null = null
 /** Una tras otra: son tareas de fondo y no deben competir con lo que hay en pantalla. */

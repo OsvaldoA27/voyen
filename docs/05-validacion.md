@@ -24,6 +24,7 @@ Versión 0.3.1. Lo marcado con (0.2.0) se comprobó en esa versión y no se repi
 | ListenBrainz real | 10,000 escuchas en 14 s. Repetir no duplica y lo borrado no vuelve. Un usuario que no existe da un error claro |
 | MusicBrainz y Cover Art Archive | Encuentran portadas. MusicBrainz a veces pide esperar y se reintenta después |
 | Kodi 18, oPodSync y Jellyfin 12.4 reales | Lo visto llega en orden y con su hora, repetir no duplica, lo borrado no vuelve y las claves malas se rechazan. Kodi fue una versión sin pantalla y no la más nueva. AntennaPod se simuló con los avisos que manda |
+| Steam con una cuenta real | Los 8 juegos con horas entran con los mismos minutos que da Steam, y los 3 sin jugar no. Rechaza la clave falsa, el perfil que no existe y el que oculta sus juegos. Las sesiones nuevas solo se probaron simuladas |
 | Audiobookshelf 3.0.1 y Komga reales | Sesiones, terminados, tomos y portadas. Leer dos veces no duplica. Rechaza claves malas |
 | Accesibilidad con axe, WCAG A y AA | Sin faltas, en claro y oscuro |
 | Desbordes horizontales | Ninguno a 360, 375, 768, 1440 y 2340 px |

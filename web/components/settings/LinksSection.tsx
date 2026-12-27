@@ -11,7 +11,7 @@ import { useAct } from '../../lib/hooks.ts'
 import { t } from '../../lib/i18n.ts'
 import { useMe } from '../../lib/session.ts'
 
-type FieldDef = { name: string; label: string; secret?: boolean; url?: string }
+type FieldDef = { name: string; label: string; secret?: boolean; url?: string; hint?: string }
 const server = (example: string) => (): FieldDef[] => [
   { name: 'url', label: t('Dirección del servidor', 'Server address'), url: example },
   { name: 'key', label: t('Clave de API', 'API key'), secret: true },
@@ -85,6 +85,18 @@ const SERVICES: Record<string, { name: string; admin?: boolean; help: () => stri
         'Logs the episodes you finish in AntennaPod, gPodder and other apps that keep their progress on oPodSync or gpodder.net.',
       ),
     fields: login('https://gpodder.net'),
+  },
+  steam: {
+    name: 'Steam',
+    help: () =>
+      t(
+        'Las horas que ya llevas entran sin fecha, y después cada sesión con la suya. Lo que nunca has jugado no se agrega. Pon públicos los detalles de los juegos en la privacidad de tu perfil. Crea la clave en steamcommunity.com/dev/apikey, con localhost como dominio.',
+        'The hours you already have come in without a date, then each session with its own. Games you never played are not added. Set game details to public in your profile privacy. Create the key at steamcommunity.com/dev/apikey, with localhost as the domain.',
+      ),
+    fields: () => [
+      { name: 'user', label: t('Tu perfil de Steam', 'Your Steam profile'), hint: 'steamcommunity.com/id/...' },
+      { name: 'key', label: t('Clave de API', 'API key'), secret: true },
+    ],
   },
   lastfm: {
     name: 'Last.fm',
@@ -208,7 +220,7 @@ export function LinksSection({ kinds, title, about }: { kinds: string[]; title: 
                 autoCapitalize="none"
                 spellCheck={false}
                 type={f.url ? 'url' : 'text'}
-                placeholder={f.url}
+                placeholder={f.url ?? f.hint}
               />
             </Field>
           ),

@@ -74,8 +74,8 @@ const privacy = (): Block[] => [
   [
     t('Música y servidores conectados', 'Music and connected servers'),
     t(
-      'Es opcional. Si conectas ListenBrainz o Last.fm, Voyen les pide tu historial con tu usuario de ese servicio. Si conectas Audiobookshelf, Komga, Kodi o GPodder, lee tu avance con la clave que le diste. Solo lee, no les envía nada de tu registro. La excepción es Jellyfin: si lo conectas para eso, le dice qué películas y episodios ya viste.',
-      'This is optional. If you connect ListenBrainz or Last.fm, Voyen asks them for your history with your username there. If you connect Audiobookshelf, Komga, Kodi or GPodder, it reads your progress with the key you gave it. It only reads and sends them nothing from your log. The exception is Jellyfin: if you connect it for that, it is told which movies and episodes you have watched.',
+      'Es opcional. Si conectas ListenBrainz, Last.fm o Steam, Voyen les pide tu historial con tu usuario de ese servicio. Si conectas Audiobookshelf, Komga, Kodi o GPodder, lee tu avance con la clave que le diste. Solo lee, no les envía nada de tu registro. La excepción es Jellyfin: si lo conectas para eso, le dice qué películas y episodios ya viste.',
+      'This is optional. If you connect ListenBrainz, Last.fm or Steam, Voyen asks them for your history with your username there. If you connect Audiobookshelf, Komga, Kodi or GPodder, it reads your progress with the key you gave it. It only reads and sends them nothing from your log. The exception is Jellyfin: if you connect it for that, it is told which movies and episodes you have watched.',
     ),
     t(
       'Para encontrar portadas de discos, envía el nombre del disco y del artista a MusicBrainz. Las claves se guardan en esta instalación, no se vuelven a mostrar y no se incluyen al descargar tus datos.',

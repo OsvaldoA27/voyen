@@ -83,6 +83,16 @@ export default function Settings({ me }: { me: Me }) {
             <NoticesSection me={me} />
             <ConnectionsSection />
             <MusicSection />
+            {!child && (
+              <section>
+                <h2>{t('Juegos', 'Games')}</h2>
+                <LinksSection
+                  kinds={['steam']}
+                  title={t('Desde una cuenta', 'From an account')}
+                  about={t('Voyen la lee cada 15 minutos.', 'Voyen reads it every 15 minutes.')}
+                />
+              </section>
+            )}
             {me.role === 'admin' && (
               <section>
                 <h2>{t('Tus servidores', 'Your servers')}</h2>

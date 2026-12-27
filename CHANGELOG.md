@@ -9,6 +9,7 @@
 - Al registrar un capítulo puedes incluir los anteriores que falten.
 - La extensión avisa cuando tu Voyen trae una versión más nueva.
 - **Kodi y GPodder.** Lo que ves en Kodi y los podcasts que terminas en AntennaPod y similares, leídos cada 15 minutos.
+- **Steam.** Las horas que ya llevas en cada juego, y después cada sesión con su fecha.
 - **Mandar lo visto a Jellyfin.** Marca allá lo que anotaste aquí. Nunca desmarca.
 - El registro automático funciona en reproductores que no dicen qué episodio es, si lo abriste desde la lista de la serie.
 
