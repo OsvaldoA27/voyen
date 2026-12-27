@@ -79,3 +79,8 @@ test('páginas comunes no se confunden', () => {
     assert.equal(page({ title }), null, title)
   assert.equal(page({ title: 'Cómo hacer pan', video: true }), null)
 })
+test('WEBTOON: el número continuo de la dirección, no el de la temporada', () => {
+  const url = 'https://www.webtoons.com/en/fantasy/tower-of-god/season-2-ep-1/viewer?title_no=95&episode_no=82'
+  const r = page({ url, title: '[Season 2] Ep. 1 | Tower of God' })
+  assert.deepEqual([...pick(r), r.label], ['manga', 'Tower of God', null, 82, '[Season 2] Ep. 1'])
+})

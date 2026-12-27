@@ -82,7 +82,48 @@ try {
       runtime,
       i < 2 ? '1915-11-13' : `1916-0${Math.min(6, i - 1)}-08`,
     )
+  // Duraciones reales, para "¿Qué vemos hoy?".
+  for (const [cover, runtime] of [
+    ['bagdad', 149],
+    ['mundo', 106],
+    ['kid', 68],
+    ['sherlockjr', 45],
+    ['caligari', 74],
+  ])
+    db.prepare('update works set runtime=? where id=?').run(runtime, art.find(a => a[1] === cover)[0])
+  db.prepare("update users set name='Ana' where id=1").run()
+
+  // Otra persona en casa, con pendientes en común, y una lista con su enlace.
+  const login = await fetch(`${base}/api/login`, { method: 'POST', headers: json(), body: JSON.stringify(user) }),
+    session = { cookie: login.headers.get('set-cookie').split(';')[0] },
+    lucia = { username: 'lucia', password: user.password }
+  await call('/profiles', { name: 'Lucía', role: 'member', color: 1, ...lucia }, session)
+  const other = { authorization: `Bearer ${(await call('/login', { ...lucia, device: 'capturas' })).token}` }
+  for (const [title, year] of [
+    ['El chico', 1921],
+    ['Sherlock Jr.', 1924],
+    ['El mundo perdido', 1925],
+  ])
+    await call('/works', { manual: { kind: 'movie', title, year }, status: 'planned' }, other)
+  db.prepare("update users set settings=json_set(settings,'$.shareHome','planned')").run()
   db.close()
+  const list = await call(
+    '/lists',
+    { name: 'Cine mudo para empezar', description: 'Cuatro películas cortas y un cuento largo.' },
+    session,
+  )
+  for (const [cover, note] of [
+    ['sherlockjr', 'Tres cuartos de hora sin un segundo de más'],
+    ['kid', 'Con pañuelos'],
+    ['caligari', 'De noche'],
+    ['fantasma', ''],
+    ['bagdad', 'Cuando quieras aventura'],
+  ]) {
+    const workId = art.find(a => a[1] === cover)[0]
+    await call(`/lists/${list.id}/items`, { workId }, session)
+    if (note) await call(`/lists/${list.id}/items/${workId}`, { note }, session, 'PATCH')
+  }
+  const share = await call('/shares', { kind: 'list', ref: list.id }, session)
 
   browser = await chromium.launch()
   await Promise.all(
@@ -115,12 +156,19 @@ try {
         ['obra', `/obra/${series}`, 1280, 800, '', 'h1'],
         ['biblioteca', '/biblioteca', 1280, 800, '', 'main img'],
         ['numeros', '/numeros', 1280, 800, '', '.heat'],
+        ['hoy', '/hoy', 1280, 800, '', '.tile'],
+        ['enlace', share.path, 780, 800, '', 'h1'],
         ['temporada', `/obra/${series}`, 1000, 1500, '.season', '.season'],
       ]) {
         await page.setViewportSize({ width, height })
         await page.goto(base + path)
         await page.waitForSelector(ready)
         await page.waitForLoadState('networkidle')
+        if (name === 'hoy') {
+          await page.getByRole('button', { name: 'Lucía' }).click()
+          await page.getByText('Ana, Lucía').first().waitFor()
+          await page.mouse.move(0, 0)
+        }
         const box = part && (await page.locator(part).first().boundingBox())
         const png = await page.screenshot(
           box
@@ -140,8 +188,8 @@ try {
 function json(extra) {
   return { 'content-type': 'application/json', ...extra }
 }
-async function call(path, body, headers) {
-  const r = await fetch(`${base}/api${path}`, { method: 'POST', headers: json(headers), body: JSON.stringify(body) })
+async function call(path, body, headers, method = 'POST') {
+  const r = await fetch(`${base}/api${path}`, { method, headers: json(headers), body: JSON.stringify(body) })
   if (!r.ok) throw new Error(`${path}: ${r.status} ${await r.text()}`)
   return r.json()
 }

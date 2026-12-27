@@ -8,7 +8,7 @@ import { dateOf } from '../lib/format.ts'
 import { t } from '../lib/i18n.ts'
 import { usePrefs } from '../lib/prefs.ts'
 
-const UPDATED = '2026-12-26'
+const UPDATED = '2026-12-27'
 type Block = [title: string, ...paragraphs: ReactNode[]]
 
 const privacy = (): Block[] => [
@@ -28,6 +28,28 @@ const privacy = (): Block[] => [
     t(
       'Todo queda en la carpeta de datos de esta instalación, junto con siete respaldos diarios.',
       'Everything stays in the data folder of this installation, with seven daily backups.',
+    ),
+  ],
+  [
+    t('Perfiles en una misma instalación', 'Profiles in one installation'),
+    t(
+      'Cada perfil tiene su propio registro y los demás no lo ven desde la app. Si lo activas, tus pendientes se usan para elegir qué ver en grupo. Otra persona de la casa puede anotar en tu diario lo que vieron juntos; eso se apaga en Ajustes.',
+      'Each profile has its own log, and others cannot see it from the app. If you turn it on, your list is used to choose what to watch together. Someone else at home can log in your diary what you watched together; you can turn that off in Settings.',
+    ),
+    t(
+      'El PIN evita entrar por error a otro perfil, no sustituye a una contraseña. Quien administra el equipo puede abrir el archivo de datos.',
+      'The PIN prevents opening another profile by mistake; it does not replace a password. Whoever manages the machine can open the data file.',
+    ),
+  ],
+  [
+    t('Lo que compartes por enlace', 'What you share by link'),
+    t(
+      'Nada es público hasta que creas un enlace. Quien lo tenga ve el título, la portada, la nota que escribas para ese enlace y, si lo permites, tu nombre y calificaciones. Los enlaces de tu año muestran totales. Nunca incluyen notas privadas, con quién lo viste, dispositivo ni horas.',
+      'Nothing is public until you create a link. Anyone who has it sees the title, the cover, the message you write for that link and, if you allow it, your name and ratings. Links to your year show totals. They never include private notes, company, device or times.',
+    ),
+    t(
+      'Se pide a los buscadores que no los muestren, y los puedes apagar en Ajustes. Lo que alguien ya copió o descargó no se puede recuperar.',
+      'Search engines are asked not to list them, and you can turn them off in Settings. What someone already copied or downloaded cannot be recalled.',
     ),
   ],
   [

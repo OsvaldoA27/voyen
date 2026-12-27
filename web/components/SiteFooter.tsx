@@ -27,6 +27,7 @@ export function SiteFooter({ signedIn, setup }: { signedIn: boolean; setup: bool
           <h2>{t('Producto', 'Product')}</h2>
           <a href="/#pruebalo">{t('Pruébalo', 'Try it')}</a>
           <a href="/#como">{t('Cómo se anota', 'How it logs')}</a>
+          <a href="/#juntos">{t('Familia y amigos', 'Family and friends')}</a>
           <a href="/#asistente">{t('Asistente de IA', 'AI assistant')}</a>
           <a href="/#instalar">{t('Instalar', 'Install')}</a>
           <a href="/#preguntas">{t('Preguntas', 'Questions')}</a>

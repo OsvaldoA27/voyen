@@ -90,6 +90,13 @@ globalThis.voyenDetect = (() => {
       })
     }
 
+    // WEBTOON reinicia el número en cada temporada del título; el de la dirección es continuo.
+    if (h === 'webtoons.com') {
+      const n = /\/viewer\?.*\bepisode_no=(\d+)/.exec(p.url)?.[1],
+        [label, title] = clean(p.title).split(/\s+\|\s+/)
+      return n && title ? out({ kind: 'manga', title, number: num(n), label, platform: 'WEBTOON', via: 'read' }) : null
+    }
+
     const ep = ld(p, 'TVEpisode', 'Episode'),
       animeSite = /anime|crunchyroll/i.test(h)
     if (ep && num(ep.episodeNumber) != null && (ep.partOfSeries?.name || ep.partOfTVSeries?.name))

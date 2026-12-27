@@ -82,6 +82,20 @@ export default function Landing({ setup }: { setup: boolean }) {
       ),
     ],
     [
+      t('¿Mi familia puede ver mi historial?', 'Can my family see my history?'),
+      t(
+        'No desde la app, tampoco quien administra. Cada persona decide si presta su lista de pendientes para elegir en grupo. Quien tiene acceso al equipo sí podría abrir el archivo de datos.',
+        'Not from the app, not even the administrator. Each person decides whether to lend their list for choosing together. Someone with access to the machine could still open the data file.',
+      ),
+    ],
+    [
+      t('¿Mis amigos pueden abrir mis enlaces?', 'Can my friends open my links?'),
+      t(
+        'Sí, si tu Voyen se puede abrir desde internet. Si solo vive en tu casa, descargas la lista y se la mandas como archivo.',
+        'Yes, if your Voyen can be reached from the internet. If it only lives at home, you download the list and send it as a file.',
+      ),
+    ],
+    [
       t('¿La extensión ve todo lo que hago?', 'Does the extension see everything I do?'),
       t(
         'No. Solo se activa en los sitios que autorices, uno por uno, y solo habla con tu Voyen.',
@@ -206,8 +220,8 @@ export default function Landing({ setup }: { setup: boolean }) {
                 </dt>
                 <dd>
                   {t(
-                    'Importa tu historial de Netflix, YouTube, Letterboxd, Goodreads y MyAnimeList. Revisas todo antes de guardarlo.',
-                    'Import your history from Netflix, YouTube, Letterboxd, Goodreads and MyAnimeList. You review it all before saving.',
+                    'Importa tu historial de Netflix, YouTube, Trakt, Letterboxd, Goodreads, MyAnimeList y Jellyfin. Revisas todo antes de guardarlo.',
+                    'Import your history from Netflix, YouTube, Trakt, Letterboxd, Goodreads, MyAnimeList and Jellyfin. You review it all before saving.',
                   )}
                 </dd>
               </div>
@@ -246,6 +260,48 @@ export default function Landing({ setup }: { setup: boolean }) {
               <li key={s}>{s}</li>
             ))}
           </ul>
+        </section>
+
+        <section id="juntos">
+          <h2>{t('Para la casa y para tus amigos', 'For your home and your friends')}</h2>
+          <div className="together">
+            <figure>
+              <Shot
+                name="hoy"
+                mode={mode}
+                width={1280}
+                height={800}
+                alt={t('Películas pendientes que quieren ver Ana y Lucía', 'Movies on the lists of both Ana and Lucía')}
+              />
+              <figcaption>
+                <h3>{t('Un perfil por persona', 'A profile for each person')}</h3>
+                <p>
+                  {t(
+                    'Cada quien lleva su propio historial. Para decidir qué ver, Voyen junta lo que todos tienen pendiente y cabe en su tiempo.',
+                    'Everyone keeps their own history. To decide what to watch, Voyen finds what is on every list and fits your time.',
+                  )}
+                </p>
+              </figcaption>
+            </figure>
+            <figure>
+              <Shot
+                name="enlace"
+                mode={mode}
+                width={780}
+                height={800}
+                alt={t('Página pública de una lista de cine mudo', 'Public page of a silent film list')}
+              />
+              <figcaption>
+                <h3>{t('Comparte con un enlace', 'Share with a link')}</h3>
+                <p>
+                  {t(
+                    'Una obra, una lista o tu año. Se ve sin cuenta, y quien usa Voyen lo agrega al suyo. Lo apagas cuando quieras.',
+                    'A title, a list or your year. Anyone can view it without an account, and Voyen users can add it to theirs. Turn it off at any time.',
+                  )}
+                </p>
+              </figcaption>
+            </figure>
+          </div>
         </section>
 
         <section className="year">
