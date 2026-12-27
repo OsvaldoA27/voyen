@@ -1,14 +1,14 @@
-import { skipToken, useQuery } from '@tanstack/react-query'
 import { Link } from 'wouter'
 import { t } from '../lib/i18n.ts'
 import { changePrefs, usePrefs } from '../lib/prefs.ts'
 import { Brand } from './Brand.tsx'
 import { External } from './External.tsx'
+import { useSource } from './RepoLink.tsx'
 import { LangSelect, ThemeSelect } from './Select.tsx'
 
 export function SiteFooter({ signedIn, setup }: { signedIn: boolean; setup: boolean }) {
   const { lang, theme } = usePrefs(),
-    source = useQuery<{ source: string | null }>({ queryKey: ['state'], queryFn: skipToken }).data?.source
+    source = useSource()
   return (
     <footer className="site-footer">
       <div className="cols">

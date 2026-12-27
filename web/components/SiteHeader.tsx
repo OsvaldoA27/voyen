@@ -1,6 +1,7 @@
 import { Link } from 'wouter'
 import { t } from '../lib/i18n.ts'
 import { Brand } from './Brand.tsx'
+import { RepoLink } from './RepoLink.tsx'
 
 export const SiteHeader = ({ signedIn, setup }: { signedIn: boolean; setup: boolean }) => (
   <header className="site-header">
@@ -14,8 +15,11 @@ export const SiteHeader = ({ signedIn, setup }: { signedIn: boolean; setup: bool
         <a href="/#instalar">{t('Instalar', 'Install')}</a>
       </nav>
     )}
-    <Link className="btn" href="/entrar">
-      {signedIn ? t('Inicio', 'Home') : setup ? t('Crear cuenta', 'Create account') : t('Entrar', 'Sign in')}
-    </Link>
+    <div className="row">
+      <RepoLink />
+      <Link className="btn" href="/entrar">
+        {signedIn ? t('Inicio', 'Home') : setup ? t('Crear cuenta', 'Create account') : t('Entrar', 'Sign in')}
+      </Link>
+    </div>
   </header>
 )

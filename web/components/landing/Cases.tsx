@@ -2,6 +2,13 @@ import { t } from '../../lib/i18n.ts'
 import { Shot } from './Shot.tsx'
 
 const SAGA = ['tesoro', 'mundo', 'nemo']
+const Words = ({ of }: { of: string[] }) => (
+  <ul className="words">
+    {of.map(w => (
+      <li key={w}>{w}</li>
+    ))}
+  </ul>
+)
 
 /** Lo que suele romper a otros registros: temporadas, repeticiones, sagas y versiones. */
 export const Cases = ({ mode }: { mode: 'dark' | 'light' }) => (
@@ -33,6 +40,14 @@ export const Cases = ({ mode }: { mode: 'dark' | 'light' }) => (
           'Start a new run. The first one keeps its dates and ratings.',
         )}
       </p>
+      <div className="runs" aria-hidden>
+        {[100, 38].map(at => (
+          <figure key={at}>
+            <img src="/landing/art/dracula.jpg" alt="" width={400} height={600} loading="lazy" />
+            <i style={{ height: `${at}%` }} />
+          </figure>
+        ))}
+      </div>
     </article>
     <article className="covers">
       <h3>{t('Es parte de una saga', 'It is part of a saga')}</h3>
@@ -56,6 +71,7 @@ export const Cases = ({ mode }: { mode: 'dark' | 'light' }) => (
           'Extended, dubbed or another edition: tag it and filter your library with that tag.',
         )}
       </p>
+      <Words of={[t('Extendida', 'Extended'), t('Doblada', 'Dubbed'), t('Ilustrada', 'Illustrated')]} />
     </article>
     <article>
       <h3>{t('No aparece en ningún catálogo', 'No catalog has it')}</h3>
@@ -65,6 +81,7 @@ export const Cases = ({ mode }: { mode: 'dark' | 'light' }) => (
           'Add it by hand, or create a new type for plays, concerts or whatever you log.',
         )}
       </p>
+      <Words of={[t('Teatro', 'Plays'), t('Conciertos', 'Concerts'), t('Museos', 'Museums')]} />
     </article>
   </div>
 )

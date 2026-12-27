@@ -45,6 +45,7 @@ export function Tour({ mode }: { mode: 'dark' | 'light' }) {
   return (
     <div className="tour">
       <div className="stops">
+        <h2>{t('Abres, ves en qué ibas y sigues', 'Open it, see where you were, carry on')}</h2>
         {all.map(s => (
           <button key={s.key} aria-pressed={s.key === key} onClick={() => setKey(s.key)}>
             <strong>{s.name}</strong>

@@ -4,19 +4,23 @@ const COLUMNS: [name: string, at: number][][] = [
     ['caligari', 72],
     ['dracula', 34],
     ['nemo', 88],
-    ['sherlockjr', 20],
   ],
   [
     ['tesoro', 46],
     ['mundo', 64],
     ['oz', 92],
-    ['hokusai', 28],
   ],
   [
     ['kid', 80],
     ['bagdad', 40],
     ['vampires', 58],
     ['fantasma', 24],
+  ],
+  // Solo en pantallas anchas.
+  [
+    ['sherlockjr', 20],
+    ['quijote', 66],
+    ['hokusai', 28],
   ],
 ]
 
@@ -31,6 +35,7 @@ export const CoverWall = () => (
               alt=""
               width={400}
               height={600}
+              loading={c === 3 ? 'lazy' : 'eager'}
               fetchPriority={i < 2 ? 'high' : 'auto'}
             />
             <i style={{ height: `${at}%`, animationDelay: `${200 + (c + i) * 110}ms` }} />

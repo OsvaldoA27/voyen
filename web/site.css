@@ -1,9 +1,10 @@
 /* Páginas públicas: presentación y textos legales */
 .landing {
-  --pad: max(24px, 5vw, calc((100vw - 1520px) / 2));
+  /* Usa todo el ancho: hasta 2600 px de contenido, con el texto creciendo a la par. */
+  --pad: max(24px, 5vw, calc((100vw - 2600px) / 2));
   overflow-x: clip;
-  font-size: 17px;
-  line-height: 26px;
+  font-size: clamp(17px, 0.42vw + 11px, 23px);
+  line-height: 1.53;
 }
 .site-header nav {
   display: flex;
@@ -13,7 +14,7 @@
 .site-header nav a {
   padding: 8px 0;
   color: var(--ink-2);
-  font-size: 15px;
+  font-size: 0.9em;
 }
 .site-header nav a:hover {
   color: var(--ink);
@@ -22,8 +23,10 @@
   padding: 0;
 }
 .site-header {
-  position: relative;
-  z-index: 2;
+  position: sticky;
+  top: 0;
+  z-index: 9;
+  background: var(--bg);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -31,11 +34,11 @@
   padding: 0 var(--pad);
 }
 .landing section {
-  padding: 96px var(--pad);
-  scroll-margin-top: 16px;
+  padding: clamp(80px, 6vw, 144px) var(--pad);
+  scroll-margin-top: 40px;
 }
 .landing h2 {
-  font-size: clamp(30px, 3.6vw, 48px);
+  font-size: clamp(30px, 3.4vw, 80px);
   line-height: 1.08;
   letter-spacing: -0.02em;
   text-wrap: balance;
@@ -45,6 +48,19 @@
 .landing dd {
   color: var(--ink-2);
   max-width: 56ch;
+}
+
+.landing section .btn.big {
+  min-height: 3em;
+  padding-inline: 1.3em;
+  font-size: max(16px, 0.94em);
+}
+.landing .try h3 {
+  font-size: 1em;
+  line-height: 1.5;
+}
+.landing .scale {
+  font-size: max(12px, 0.72em);
 }
 
 /* Firma: el listón cuelga hasta donde vas. */
@@ -82,8 +98,7 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
   grid-template-rows: minmax(0, 1fr);
   gap: 64px;
-  height: min(100dvh, 920px);
-  margin-top: -72px;
+  height: min(100dvh - 72px, 1320px);
   padding-block: 0 !important;
   padding-right: 0 !important;
   overflow: hidden;
@@ -91,17 +106,18 @@
 .hero .copy {
   align-self: center;
   display: grid;
-  gap: 24px;
+  gap: clamp(24px, 1.6vw, 40px);
 }
 .hero h1 {
-  font-size: clamp(44px, 5.6vw, 84px);
+  font-size: clamp(44px, 5.8vw, 168px);
+  max-width: 6em;
   line-height: 0.98;
   letter-spacing: -0.035em;
   text-wrap: balance;
 }
 .hero p {
-  font-size: 19px;
-  line-height: 28px;
+  font-size: 1.12em;
+  line-height: 1.48;
   max-width: 40ch;
 }
 .wall {
@@ -125,11 +141,23 @@
 .wall figure {
   aspect-ratio: 2 / 3;
 }
+.wall > div:nth-child(4) {
+  display: none;
+}
+@media (min-width: 1900px) {
+  .wall {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .wall > div:nth-child(4) {
+    display: grid;
+    margin-top: -60px;
+  }
+}
 
 .try {
   display: grid;
-  grid-template-columns: auto 320px minmax(0, 1.2fr) minmax(0, 1fr);
-  gap: 64px;
+  grid-template-columns: auto clamp(320px, 21vw, 560px) minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: clamp(56px, 4.4vw, 120px);
   align-items: center;
   margin-top: 48px;
 }
@@ -143,7 +171,7 @@
   border: 0;
   background: none;
   color: var(--ink-3);
-  font: 500 32px/40px var(--display);
+  font: 500 clamp(32px, 2.2vw, 56px)/1.25 var(--display);
   letter-spacing: -0.01em;
   transition: color 0.15s var(--ease);
 }
@@ -169,7 +197,7 @@
   gap: 16px;
 }
 .try .where {
-  font: 500 clamp(36px, 4.4vw, 60px)/1.04 var(--display);
+  font: 500 clamp(36px, 4.4vw, 116px)/1.04 var(--display);
   letter-spacing: -0.025em;
   color: var(--ink);
   max-width: 12ch;
@@ -202,14 +230,16 @@
 }
 .tour {
   display: grid;
-  grid-template-columns: minmax(260px, 1fr) minmax(0, 3fr);
-  gap: 56px;
+  grid-template-columns: minmax(300px, 1fr) minmax(0, 2.6fr);
+  gap: clamp(48px, 4vw, 104px);
   align-items: center;
-  margin-top: 48px;
 }
 .tour .stops {
   display: grid;
   gap: 8px;
+}
+.tour h2 {
+  margin-bottom: clamp(24px, 2.4vw, 64px);
 }
 .tour .stops button {
   display: grid;
@@ -220,12 +250,12 @@
   background: none;
   text-align: left;
   color: var(--ink-2);
-  font-size: 15px;
-  line-height: 22px;
+  font-size: 0.88em;
+  line-height: 1.47;
   transition: border-color 0.18s var(--ease);
 }
 .tour .stops strong {
-  font: 500 22px/28px var(--display);
+  font: 500 1.5em/1.27 var(--display);
 }
 .tour .stops button:hover strong,
 .tour .stops button[aria-pressed='true'] strong {
@@ -237,26 +267,25 @@
 
 .auto {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 340px;
+  grid-template-columns: minmax(0, 1fr) clamp(340px, 23vw, 560px);
   gap: 96px;
   align-items: center;
 }
 .auto > img {
-  width: 340px;
   border-radius: 28px;
 }
 .auto dl {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 48px 56px;
-  margin-top: 56px;
+  gap: clamp(48px, 4vw, 104px) clamp(56px, 4vw, 104px);
+  margin-top: clamp(48px, 4vw, 96px);
 }
 .auto dt {
   display: flex;
   align-items: center;
   gap: 12px;
-  font: 500 22px/28px var(--display);
-  margin-bottom: 4px;
+  font: 500 1.45em/1.27 var(--display);
+  margin-bottom: 8px;
 }
 .auto dt svg {
   color: var(--accent-ink);
@@ -269,7 +298,7 @@
 .cases {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  grid-auto-rows: minmax(248px, auto);
+  grid-auto-rows: minmax(clamp(248px, 14vw, 380px), auto);
   gap: 16px;
   margin-top: 48px;
 }
@@ -277,19 +306,19 @@
   display: grid;
   gap: 8px;
   align-content: start;
-  padding: 24px;
+  padding: clamp(24px, 1.6vw, 40px);
   border-radius: 14px;
   background: var(--card);
   border: 1px solid var(--line);
   overflow: hidden;
 }
 .cases h3 {
-  font: 500 22px/28px var(--display);
+  font: 500 1.3em/1.27 var(--display);
   color: var(--ink);
 }
 .cases p {
-  font-size: 16px;
-  line-height: 24px;
+  font-size: 0.94em;
+  line-height: 1.5;
 }
 .cases .wide {
   grid-area: span 2 / span 2;
@@ -309,15 +338,39 @@
 .cases .tint p {
   color: var(--ink);
 }
-.cases .covers {
+.cases .covers,
+.cases .tint,
+.cases article:has(.words) {
   grid-template-rows: auto auto minmax(0, 1fr);
+}
+/* La misma portada dos veces: la primera vuelta, completa; la nueva, a medias. */
+.cases .runs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  align-self: end;
+  height: clamp(104px, 9vw, 230px);
+  margin: 16px 0 calc(-1 * clamp(24px, 1.6vw, 40px));
+}
+.cases .runs figure {
+  border-radius: 8px 8px 0 0;
+}
+.cases .runs img {
+  object-position: top;
+}
+.cases .words {
+  align-self: end;
+  margin-top: 24px;
+  font: 500 clamp(22px, 1.7vw, 42px)/1.2 var(--display);
+  letter-spacing: -0.015em;
+  color: var(--ink-3);
 }
 .cases .covers > div {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 8px;
-  height: 104px;
-  margin: 16px 0 -24px;
+  height: clamp(104px, 9vw, 230px);
+  margin: 16px 0 calc(-1 * clamp(24px, 1.6vw, 40px));
   align-self: end;
 }
 .cases .covers img {
@@ -337,7 +390,7 @@
   flex-wrap: wrap;
   gap: 4px 40px;
   margin-top: 32px;
-  font: 500 clamp(26px, 3.4vw, 52px)/1.25 var(--display);
+  font: 500 clamp(26px, 3.7vw, 96px)/1.25 var(--display);
   letter-spacing: -0.02em;
   color: var(--ink-3);
 }
@@ -357,7 +410,7 @@
   gap: 40px;
 }
 .ai dt {
-  font: 500 clamp(24px, 2.4vw, 34px)/1.2 var(--display);
+  font: 500 clamp(24px, 2.4vw, 60px)/1.2 var(--display);
   letter-spacing: -0.015em;
   text-wrap: balance;
   margin-bottom: 8px;
@@ -368,31 +421,32 @@
 }
 .own .facts {
   display: grid;
-  grid-template-columns: 3fr 2fr 2fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 56px;
   margin-top: 48px;
 }
 .own .facts strong {
   display: block;
   margin-bottom: 8px;
-  font: 500 24px/32px var(--display);
+  font: 500 1.4em/1.33 var(--display);
   color: var(--ink);
 }
 .own .install {
   display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 4fr);
-  gap: 56px;
-  align-items: center;
-  margin-top: 64px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  margin: 64px 0 24px;
 }
-.own .install h3 {
-  font: 500 24px/32px var(--display);
+.own .install .legend {
+  margin-bottom: 8px;
+  font-size: 1em;
   color: var(--ink);
 }
 .own .code {
   padding-block: 20px;
   background: var(--card);
-  font-size: 16px;
+  font-size: 0.94em;
+  line-height: 1.7;
 }
 .own .code-box .btn {
   top: 10px;
@@ -405,6 +459,9 @@
 }
 .year .heat {
   margin-top: 24px;
+}
+.year .heat svg {
+  max-width: none;
 }
 
 .faq {
@@ -419,7 +476,7 @@
 .faq summary {
   justify-content: space-between;
   padding: 16px 0;
-  font: 500 20px/28px var(--display);
+  font: 500 1.2em/1.4 var(--display);
 }
 .faq summary::after {
   content: '+';
@@ -454,13 +511,21 @@
   line-height: 1;
   letter-spacing: -0.035em;
 }
-.close .btn {
+.close .btn.repo {
+  background: none;
+  color: var(--on-accent);
+  border-color: currentcolor;
+}
+.close .btn.repo:hover {
+  background: rgb(0 0 0 / 0.16);
+}
+.close .btn:not(.repo) {
   background: #fff;
   color: #a80057;
   border-color: transparent;
   padding-inline: 28px;
 }
-.close .btn:hover {
+.close .btn:not(.repo):hover {
   background: #fbe3ef;
 }
 .close .btn:focus-visible {
@@ -633,6 +698,9 @@
     grid-template-columns: 1fr 1fr;
     gap: 16px 24px;
   }
+  .tour h2 {
+    grid-column: 1 / -1;
+  }
   .ai {
     grid-template-columns: minmax(0, 1fr);
     gap: 48px;
@@ -648,21 +716,27 @@
   .site-header {
     height: 64px;
   }
+  .site-header .repo {
+    width: 40px;
+    padding: 0;
+  }
+  .site-header .repo span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
   .hero {
     grid-template-columns: minmax(0, 1fr);
     gap: 32px;
     grid-template-rows: auto auto;
     height: auto;
-    margin-top: 0;
     padding-top: 24px !important;
     padding-right: 0 !important;
   }
   .hero .copy {
     padding-right: 24px;
-  }
-  .hero p {
-    font-size: 17px;
-    line-height: 26px;
   }
   .wall {
     height: 380px;

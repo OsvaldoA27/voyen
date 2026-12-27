@@ -1,7 +1,9 @@
 import { Link } from 'wouter'
 import { BellRinging, PlugsConnected, PuzzlePiece, UploadSimple } from '@phosphor-icons/react'
 import { Code } from '../components/Code.tsx'
+import { External } from '../components/External.tsx'
 import { Heatmap } from '../components/Heatmap.tsx'
+import { RepoLink, useSource } from '../components/RepoLink.tsx'
 import { SiteFooter } from '../components/SiteFooter.tsx'
 import { SiteHeader } from '../components/SiteHeader.tsx'
 import { Cases } from '../components/landing/Cases.tsx'
@@ -48,7 +50,22 @@ const SERVICES = [
 export default function Landing({ setup }: { setup: boolean }) {
   const { theme } = usePrefs()
   const mode = isDark(theme) ? 'dark' : 'light'
-  const enter = setup ? t('Crear cuenta', 'Create account') : t('Entrar', 'Sign in')
+  const source = useSource(),
+    clone = `git clone ${source}${source.endsWith('/voyen') ? '' : ' voyen'}\ncd voyen\n`
+  // Instalación nueva: falta la cuenta. Si ya existe, quien llega aquí viene a conocerlo.
+  const start = (
+    <>
+      {setup ? (
+        <Link className="btn main-action big" href="/entrar">
+          {t('Crear cuenta', 'Create account')}
+        </Link>
+      ) : (
+        <a className="btn main-action big" href="#instalar">
+          {t('Instalar', 'Install')}
+        </a>
+      )}
+    </>
+  )
   const faq = [
     [
       t('¿Dónde se guardan mis datos?', 'Where is my data stored?'),
@@ -136,11 +153,9 @@ export default function Landing({ setup }: { setup: boolean }) {
               )}
             </p>
             <div className="row wrap">
-              <Link className="btn main-action big" href="/entrar">
-                {enter}
-              </Link>
+              {start}
               <a className="btn big" href="#pruebalo">
-                {t('Pruébalo', 'Try it')}
+                {t('Pruébalo aquí', 'Try it here')}
               </a>
             </div>
           </div>
@@ -153,7 +168,6 @@ export default function Landing({ setup }: { setup: boolean }) {
         </section>
 
         <section className="walk" id="recorrido">
-          <h2>{t('Abres, ves en qué ibas y sigues', 'Open it, see where you were, carry on')}</h2>
           <Tour mode={mode} />
         </section>
 
@@ -275,10 +289,10 @@ export default function Landing({ setup }: { setup: boolean }) {
           <h2>{t('Tu historial vive en tu casa', 'Your history lives at home')}</h2>
           <div className="facts">
             <p>
-              <strong>{t('Un archivo', 'One file')}</strong>
+              <strong>{t('Un contenedor y un archivo', 'One container, one file')}</strong>
               {t(
-                'Todo queda en un solo archivo, con copia diaria. Lo descargas completo en JSON o CSV cuando quieras.',
-                'Everything sits in a single file, with a daily copy. Download it all as JSON or CSV whenever you want.',
+                'Sin PostgreSQL ni Redis. Hace una copia diaria y lo descargas todo en JSON o CSV cuando quieras.',
+                'No PostgreSQL or Redis. It makes a daily copy, and you can download everything as JSON or CSV at any time.',
               )}
             </p>
             <p>
@@ -297,17 +311,18 @@ export default function Landing({ setup }: { setup: boolean }) {
             </p>
           </div>
           <div className="install">
-            <div>
-              <h3>{t('Instalar con Docker', 'Install with Docker')}</h3>
-              <p>
-                {t(
-                  'Desde la carpeta del proyecto. Luego abre localhost:4747 y crea tu cuenta.',
-                  'From the project folder. Then open localhost:4747 and create your account.',
-                )}
-              </p>
-            </div>
-            <Code>docker compose up -d</Code>
+            <Code label={t('Con Docker', 'With Docker')}>{`${clone}docker compose up -d`}</Code>
+            <Code label={t('Con Node 22.18 o posterior', 'With Node 22.18 or later')}>
+              {`${clone}npm ci && npm run build && npm start`}
+            </Code>
           </div>
+          <p>
+            {t('Abre localhost:4747 y crea tu cuenta.', 'Open localhost:4747 and create your account.')}{' '}
+            {t('¿Falló algo o tienes una idea?', 'Something failed, or you have an idea?')}{' '}
+            <External href={source.includes('//github.com/') ? `${source}/issues` : source}>
+              {t('Cuéntalo en el repositorio', 'Tell us in the repository')}
+            </External>
+          </p>
         </section>
 
         <section className="faq" id="preguntas">
@@ -325,9 +340,10 @@ export default function Landing({ setup }: { setup: boolean }) {
         <section className="close">
           <div>
             <h2>{t('¿En qué vas?', 'Where are you?')}</h2>
-            <Link className="btn big" href="/entrar">
-              {enter}
-            </Link>
+            <div className="row wrap">
+              {start}
+              <RepoLink big />
+            </div>
           </div>
         </section>
       </main>

@@ -21,6 +21,11 @@ Voyen se instala en tu equipo, guarda todo en un solo archivo y no envía tu his
 
 ## Empezar
 
+```sh
+git clone https://github.com/OsvaldoA27/voyen
+cd voyen
+```
+
 Con Docker:
 
 ```sh

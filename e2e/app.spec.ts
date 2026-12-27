@@ -37,6 +37,10 @@ test('landing: demostración, tema, idioma y textos legales', async () => {
   await expect(demo.locator('.where')).toHaveText('Voy en el episodio 7')
   await demo.getByRole('button', { name: 'Libros' }).click()
   await expect(demo.locator('.where')).toHaveText('Voy en la página 132')
+  await expect(page.getByRole('banner').getByRole('link', { name: 'GitHub' })).toHaveAttribute(
+    'href',
+    /^https:\/\/github\.com\//,
+  )
   const tour = page.locator('.tour')
   await tour.getByRole('button', { name: /^Números/ }).click()
   await expect(tour.getByRole('img')).toHaveAttribute('src', /numeros-(dark|light)\.webp$/)
@@ -303,7 +307,7 @@ test('inglés, cerrar sesión, contraseña errónea y volver', async () => {
   await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible()
   await page.getByRole('button', { name: 'Account and server' }).click()
   await page.getByRole('button', { name: 'Sign out' }).click()
-  await page.getByRole('main').getByRole('link', { name: 'Sign in' }).first().click()
+  await page.getByRole('banner').getByRole('link', { name: 'Sign in' }).click()
   await page.getByLabel('Username').fill(USER)
   await page.getByLabel(/^Password/).fill('incorrecta-1')
   await page.getByRole('button', { name: 'Sign in' }).click()

@@ -33,7 +33,7 @@ De esas apps se toma la imagen ancha, las filas horizontales y el uso de toda la
 - **Seguir:** tarjetas horizontales con el avance. Las demás filas usan portadas verticales.
 - **Listas desplegables:** un solo componente, `Select`. No se usan `select` sueltos.
 - **Ajustes:** cinco pestañas. Lo que se usa una vez queda plegado.
-- **Landing:** cada sección tiene una composición distinta y enseña la app real. No se dibujan pantallas falsas.
+- **Landing:** cada sección tiene una composición distinta y enseña la app real. No se dibujan pantallas falsas. Usa todo el ancho hasta 2600 px y el texto crece con la pantalla. La acción principal es instalar; GitHub queda siempre a la vista en la barra fija.
 
 ## Reglas
 
