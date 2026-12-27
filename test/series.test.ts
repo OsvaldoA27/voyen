@@ -1,6 +1,7 @@
 // La página de una serie: qué enseña el sitio, qué tienes anotado y qué falta.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { client, eps, setup } from './helpers.ts'
 import { capture, check, pending, resolveCapture } from '../server/capture.ts'
 
@@ -82,5 +83,8 @@ test('la API revisa el tramo', async () => {
   const base = { kind: 'tv', title: 'X' }
   assert.equal(await post('/api/captures', { ...base, number: 3, numberFrom: 5, at: null }), 422)
   assert.equal(await post('/api/captures', { ...base, number: 90_000, numberFrom: 1, at: null }), 422)
-  assert.equal(await post('/api/captures/check', { ...base, episodes: [{ number: 1 }] }), 200)
+  const r = await c.call('POST', '/api/captures/check', { ...base, episodes: [{ number: 1 }] })
+  // Si no llevan el mismo número, la extensión avisaría siempre de una versión nueva.
+  const { version } = JSON.parse(readFileSync('extension/manifest.json', 'utf8'))
+  assert.deepEqual([r.status, r.json.extension], [200, version])
 })

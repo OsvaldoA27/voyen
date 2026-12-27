@@ -44,7 +44,8 @@ Fecha: 27 de diciembre de 2026. Fuentes: código y propuestas más votadas de [Y
 | Tema | Quién | Decisión |
 |---|---|---|
 | Más importadores | Ryot y Floppy | La hoja CSV libre cubre los que exportan CSV. Los demás, con un archivo de ejemplo |
-| Pocket Casts y GPodder | Floppy | Se agregan cuando se puedan probar con un servidor o cuenta real |
+| GPodder | Floppy | Escrito y en pruebas. Falta comprobarlo con un servidor real |
+| Pocket Casts | Floppy | Se agrega cuando se pueda probar con una cuenta real |
 | Entrar con OIDC | Floppy, Ryot | No por ahora. Es una casa, no una empresa. Un proxy con acceso propio lo cubre |
 | Listas que se llenan solas | Floppy | Las vistas guardadas cubren el caso dentro de la app |
 | Comunidad y tiempo de uso | Los tres | Solo se gana publicando |
@@ -55,7 +56,7 @@ Fecha: 27 de diciembre de 2026. Fuentes: código y propuestas más votadas de [Y
 
 | Función | Votos | Por qué todavía no |
 |---|---|---|
-| Kodi | Yamtrack 26 | Se puede con la API actual. Falta probarlo con un Kodi real |
+| Terminar Kodi | Yamtrack 26 | Escrito y en pruebas. Falta comprobarlo con un Kodi real |
 | Mandar lo visto a Jellyfin | Yamtrack 17 | Escribir en otro servidor pide guardar una clave y resolver conflictos |
 | Mandar a Sonarr y Radarr | Yamtrack 24 | Roza la descarga de contenido, que Voyen deja fuera |
 | Complemento de Stremio | Yamtrack 37, Ryot 10 | Stremio no avisa cuándo terminas; habría que suponerlo. La extensión cubre su versión web solo si el sitio muestra título y episodio |

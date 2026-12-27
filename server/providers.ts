@@ -624,7 +624,21 @@ export function parseFeed(body: string) {
       runtime: i.runtime,
       airDate: i.date ? new Date(i.date).toISOString().slice(0, 10) : null,
     }))
+  /** Título de cada episodio por la dirección de su audio, sin protocolo ni parámetros. */
+  const media: Record<string, string> = {}
+  for (const i of items) {
+    const url = /<enclosure[^>]*\burl=["']([^"']+)/.exec(i)?.[1],
+      name = xml(i, 'title')
+    if (url && name)
+      media[
+        url
+          .replace(/&amp;/g, '&')
+          .replace(/^https?:\/\//, '')
+          .replace(/[?#].*$/, '')
+      ] = name
+  }
   return {
+    media,
     title,
     author: xml(head, 'itunes:author'),
     summary: xml(head, 'description'),

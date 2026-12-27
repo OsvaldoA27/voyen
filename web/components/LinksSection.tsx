@@ -16,6 +16,11 @@ const server = (example: string) => (): FieldDef[] => [
   { name: 'url', label: t('Dirección del servidor', 'Server address'), url: example },
   { name: 'key', label: t('Clave de API', 'API key'), secret: true },
 ]
+const login = (example: string) => (): FieldDef[] => [
+  { name: 'url', label: t('Dirección del servidor', 'Server address'), url: example },
+  { name: 'user', label: t('Usuario', 'User') },
+  { name: 'key', label: t('Contraseña', 'Password'), secret: true },
+]
 /** Cómo se presenta cada servicio de `server/links/`. */
 const SERVICES: Record<string, { name: string; admin?: boolean; help: () => string; fields: () => FieldDef[] }> = {
   listenbrainz: {
@@ -46,6 +51,26 @@ const SERVICES: Record<string, { name: string; admin?: boolean; help: () => stri
         'Logs every issue, volume or chapter you finish. In Komga, create the key in My account, API Keys.',
       ),
     fields: server('http://192.168.1.10:25600'),
+  },
+  kodi: {
+    name: 'Kodi',
+    admin: true,
+    help: () =>
+      t(
+        'En pruebas: aún no se comprueba con un Kodi real. Anota las películas y episodios de su biblioteca que ya viste. En Kodi, activa Ajustes, Servicios, Control, Permitir control remoto por HTTP.',
+        'Experimental: not yet verified with a real Kodi. Logs the movies and episodes in its library that you have watched. In Kodi, turn on Settings, Services, Control, Allow remote control via HTTP.',
+      ),
+    fields: login('http://192.168.1.10:8080'),
+  },
+  gpodder: {
+    name: 'GPodder',
+    admin: true,
+    help: () =>
+      t(
+        'En pruebas: aún no se comprueba con un servidor real. Anota los episodios que terminas en AntennaPod, gPodder y otras apps que guardan su avance en oPodSync o gpodder.net.',
+        'Experimental: not yet verified with a real server. Logs the episodes you finish in AntennaPod, gPodder and other apps that keep their progress on oPodSync or gpodder.net.',
+      ),
+    fields: login('https://gpodder.net'),
   },
   lastfm: {
     name: 'Last.fm',

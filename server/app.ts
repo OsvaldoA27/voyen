@@ -3,7 +3,7 @@ import { getCookie, setCookie, deleteCookie } from 'hono/cookie'
 import { bodyLimit } from 'hono/body-limit'
 import { compress } from 'hono/compress'
 import { z } from 'zod'
-import { createReadStream, statSync } from 'node:fs'
+import { createReadStream, readFileSync, statSync } from 'node:fs'
 import { Readable } from 'node:stream'
 import { join } from 'node:path'
 import { randomBytes } from 'node:crypto'
@@ -52,6 +52,9 @@ import {
 } from './http.ts'
 import { profileRoutes, pickerRoutes } from './routes/profiles.ts'
 import { publicRoutes, socialRoutes } from './routes/social.ts'
+
+/** La extensión se instala a mano: así sabe que hay otra más nueva. Llevan el mismo número. */
+const VERSION: string = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version
 
 /** Una obra de una fuente. Título, año y portada solo se usan si la fuente no responde. */
 const FromSource = z.object({
@@ -732,7 +735,10 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
     return c.json(cap.capture(db, U(c), { ...b, source: b.source ?? 'api' }))
   })
   app.post('/api/captures/check', async c =>
-    c.json(cap.check(db, U(c), await body(c, Capture.extend({ episodes: z.array(Episode).max(3000).optional() })))),
+    c.json({
+      ...cap.check(db, U(c), await body(c, Capture.extend({ episodes: z.array(Episode).max(3000).optional() }))),
+      extension: VERSION,
+    }),
   )
   app.get('/api/captures', c => c.json(cap.pending(db, U(c))))
   app.post('/api/captures/:id/resolve', async c => {

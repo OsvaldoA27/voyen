@@ -114,6 +114,12 @@ button {
   font-size: 12px;
   line-height: 16px;
 }
+#update {
+  margin-top: 8px;
+  padding: 0;
+  color: var(--ink);
+  text-decoration: underline;
+}
 #change {
   margin-top: 4px;
   padding: 0;

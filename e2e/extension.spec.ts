@@ -13,6 +13,7 @@ async function launch() {
   // La misma que se descarga desde Ajustes.
   execFileSync('unzip', ['-q', 'dist/voyen-extension.zip', '-d', dir])
   const m = JSON.parse(readFileSync(join(ext, 'manifest.json'), 'utf8'))
+  m.version = '0.0.1' // Una copia vieja: debe avisar que hay otra.
   m.host_permissions = ['http://127.0.0.1/*']
   writeFileSync(join(ext, 'manifest.json'), JSON.stringify(m))
   return chromium.launchPersistentContext(join(dir, 'profile'), {
@@ -191,6 +192,7 @@ test('en la página de una serie sabe dónde vas y anota juntos los que faltan',
     await expect(f.getByLabel('Temporada')).toHaveValue('3')
     await expect(f.getByLabel('Número')).toHaveValue('9')
     await expect(hbo.popup.locator('#hint')).toHaveText('En tu Voyen vas en T3 E5.')
+    await expect(hbo.popup.getByRole('button', { name: 'Hay una versión nueva de la extensión' })).toBeVisible()
     await expect(hbo.popup.locator('#seen-list')).toHaveText('T3 E4, T3 E6 a E8. Se guardan sin fecha.')
     await hbo.popup.screenshot({ path: 'test-results/extension-hbo.png' })
     await hbo.popup.getByRole('button', { name: 'Anotar los 4' }).click()

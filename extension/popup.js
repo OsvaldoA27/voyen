@@ -46,6 +46,8 @@ async function compare() {
     })
     if (!res.ok) return
     r = await res.json()
+    $('#update').hidden = !r.extension || r.extension === chrome.runtime.getManifest().version
+    $('#update').onclick = () => chrome.tabs.create({ url: `${server}/ajustes?ver=conexiones` })
   } catch {
     return // Sin conexión el registro a mano sigue sirviendo.
   }

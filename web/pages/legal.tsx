@@ -74,8 +74,8 @@ const privacy = (): Block[] => [
   [
     t('Música y servidores conectados', 'Music and connected servers'),
     t(
-      'Es opcional. Si conectas ListenBrainz o Last.fm, Voyen les pide tu historial con tu usuario de ese servicio. Si conectas Audiobookshelf o Komga, lee tu avance con la clave que le diste. Solo lee, no les envía nada de tu registro.',
-      'This is optional. If you connect ListenBrainz or Last.fm, Voyen asks them for your history with your username there. If you connect Audiobookshelf or Komga, it reads your progress with the key you gave it. It only reads and sends them nothing from your log.',
+      'Es opcional. Si conectas ListenBrainz o Last.fm, Voyen les pide tu historial con tu usuario de ese servicio. Si conectas Audiobookshelf, Komga, Kodi o GPodder, lee tu avance con la clave que le diste. Solo lee, no les envía nada de tu registro.',
+      'This is optional. If you connect ListenBrainz or Last.fm, Voyen asks them for your history with your username there. If you connect Audiobookshelf, Komga, Kodi or GPodder, it reads your progress with the key you gave it. It only reads and sends them nothing from your log.',
     ),
     t(
       'Para encontrar portadas de discos, envía el nombre del disco y del artista a MusicBrainz. Las claves se guardan en esta instalación, no se vuelven a mostrar y no se incluyen al descargar tus datos.',

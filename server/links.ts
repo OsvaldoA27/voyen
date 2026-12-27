@@ -6,6 +6,8 @@ import { patient } from './net.ts'
 import { audiobookshelf } from './links/audiobookshelf.ts'
 import { komga } from './links/komga.ts'
 import { keepCover, linkAll } from './jobs.ts'
+import { gpodder } from './links/gpodder.ts'
+import { kodi } from './links/kodi.ts'
 import { lastfm } from './links/lastfm.ts'
 import { listenbrainz } from './links/listenbrainz.ts'
 
@@ -26,7 +28,7 @@ export type Service<C = any> = {
   /** Trae lo nuevo. Guarda el avance con `save` para no repetir trabajo si se corta; falla si ya quitaron la conexión. */
   sync: (o: { db: DB; user: number; config: C; cursor: string; save: (cursor: string) => void }) => Promise<void>
 }
-export const SERVICES: Record<string, Service> = { listenbrainz, lastfm, audiobookshelf, komga }
+export const SERVICES: Record<string, Service> = { listenbrainz, lastfm, audiobookshelf, komga, kodi, gpodder }
 
 export type LinkInfo = {
   id: number

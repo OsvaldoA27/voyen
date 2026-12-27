@@ -70,6 +70,16 @@ export function noonOf(day: string, tz: string) {
   }
   return `${day}T12:00:00.000Z`
 }
+/** "2026-12-01 21:30:00" en el reloj de una zona, como instante. */
+export function zoned(local: string, tz: string) {
+  const want = Date.parse(`${local.replace(' ', 'T')}Z`)
+  if (Number.isNaN(want)) return null
+  const clock = (ms: number) => Date.parse(new Date(ms).toLocaleString('sv', { timeZone: tz }).replace(' ', 'T') + 'Z')
+  // Dos pasos: el primero puede caer al otro lado de un cambio de horario.
+  let t = want - (clock(want) - want)
+  t -= clock(t) - want
+  return new Date(t).toISOString()
+}
 /** El instante que manda un cliente. Leer una fecha sola como medianoche UTC la movería al día anterior en América. */
 export const instantOf = (at: string, tz: string) =>
   /^\d{4}-\d\d-\d\d$/.test(at) ? noonOf(at, tz) : new Date(at).toISOString()
