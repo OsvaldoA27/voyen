@@ -1,3 +1,7 @@
+import { createServer } from 'node:http'
+import type { AddressInfo } from 'node:net'
+import { capture } from '../server/capture.ts'
+import { jellyfinHistory } from '../server/media.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { setup } from './helpers.ts'
@@ -196,4 +200,57 @@ test('Trakt: historial, calificaciones y pendientes caen en la misma ficha', () 
   ])
   assert.equal(history(s.db, 1, {}).items.at(-1)!.day, '2024-04-30', 'la hora UTC pasa al día local')
   assert.throws(() => read({}), /Trakt/)
+})
+
+test('Jellyfin: lee por páginas el historial del usuario y no repite lo que llegó en vivo', async () => {
+  const s = setup(),
+    asked: string[] = []
+  const film = {
+    Type: 'Movie',
+    Name: 'Coco',
+    ProductionYear: 2017,
+    ProviderIds: { Tmdb: '354912' },
+    RunTimeTicks: 6300 * 1e7,
+    UserData: { Played: true, LastPlayedDate: '2025-03-01T03:00:00.0000000Z' },
+  }
+  const ep = (n: number) => ({
+    Type: 'Episode',
+    Name: `Parte ${n}`,
+    SeriesName: 'Larga',
+    ParentIndexNumber: 1,
+    IndexNumber: n,
+    UserData: { Played: true, LastPlayedDate: '2025-03-02T03:00:00Z' },
+  })
+  const all = [film, ...Array.from({ length: 520 }, (_, i) => ep(i + 1))]
+  const srv = createServer((q, r) => {
+    const u = new URL(q.url!, 'http://x')
+    asked.push(u.pathname + (u.searchParams.get('StartIndex') ?? ''))
+    r.statusCode = q.headers.authorization === 'MediaBrowser Token="clave"' ? 200 : 401
+    const from = Number(u.searchParams.get('StartIndex'))
+    r.end(
+      JSON.stringify(u.pathname === '/Users' ? [{ Id: 'u1', Name: 'Ana' }] : { Items: all.slice(from, from + 500) }),
+    )
+  })
+  await new Promise<void>(ok => srv.listen(0, '127.0.0.1', ok))
+  const url = `http://127.0.0.1:${(srv.address() as AddressInfo).port}/`
+  try {
+    await assert.rejects(jellyfinHistory(url, 'otra', 'ana'), /no aceptó la clave/)
+    await assert.rejects(jellyfinHistory(url, 'clave', 'luis'), /Hay: Ana/)
+    asked.length = 0
+    const { rows, skipped } = parseImport('jellyfin', JSON.stringify(await jellyfinHistory(url, 'clave', 'ana')))
+    assert.deepEqual([rows.length, skipped, asked], [521, 0, ['/Users', '/Users/u1/Items0', '/Users/u1/Items500']])
+    const r = runImport(s.db, 1, rows)
+    assert.equal(r.events, 521)
+    assert.equal(runImport(s.db, 1, rows).events, 0)
+    const live = capture(s.db, 1, {
+      kind: 'movie',
+      title: 'Coco',
+      year: 2017,
+      at: '2025-03-01T03:00:00Z',
+      source: 'jellyfin',
+    })
+    assert.equal(live.status, 'duplicate')
+  } finally {
+    srv.close()
+  }
 })

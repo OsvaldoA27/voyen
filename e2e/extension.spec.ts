@@ -64,6 +64,19 @@ test('la extensión registra un capítulo al leerlo y permite hacerlo a mano', a
       ),
     ).toMatchObject({ status: 'logged' })
     expect(await last()).toBe(13)
+    // Un enlace compartido no se anota: se abre en tu Voyen para revisarlo.
+    const shared = `${url}/c/kurosawa-0123456789abcdef01234567`
+    await p.goto(shared)
+    const over = await c.newPage()
+    // La ventanita real se abre sobre la pestaña; aquí se le dice cuál es.
+    await over.addInitScript(url => {
+      ;(globalThis as any).chrome.tabs.query = async () => [{ id: 1, url }]
+    }, shared + '?x=1')
+    await over.goto(popup.url())
+    const opened = c.waitForEvent('page')
+    await over.getByRole('button', { name: 'Abrir en mi Voyen' }).click()
+    await expect.poll(async () => (await opened).url()).toBe(`${base}/recibir?de=${encodeURIComponent(shared)}`)
+    await expect(over.locator('#log')).toBeHidden()
     // Sin conexión se guarda y se manda después.
     await sw.evaluate(() => (globalThis as any).chrome.storage.local.set({ server: 'http://127.0.0.1:9' }))
     expect(

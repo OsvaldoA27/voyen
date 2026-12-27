@@ -56,6 +56,8 @@ const slim = (c: lib.Card) => {
     position: p.number != null ? { season: p.season ?? undefined, number: p.number } : undefined,
     seen: p.seen || undefined,
     total: p.total ?? undefined,
+    // Sin esto, el asistente inventa cuánto dura un pendiente.
+    lengthMinutes: c.runtime ?? undefined,
     hours: p.minutes ? +(p.minutes / 60).toFixed(1) : undefined,
     next: p.next ?? undefined,
     nextRelease: p.nextAir ?? undefined,

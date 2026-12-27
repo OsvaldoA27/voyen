@@ -2,12 +2,13 @@ import { kindPlural } from '../lib/kinds.ts'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Books, Check } from '@phosphor-icons/react'
-import { Field } from './fields.tsx'
+import { Field, PasswordField } from './fields.tsx'
 import { api, refresh } from '../lib/api.ts'
 import { dateOf, nf } from '../lib/format.ts'
 import { useAct } from '../lib/hooks.ts'
 import { t } from '../lib/i18n.ts'
 import { posLabel } from '../lib/progress.ts'
+import { useMe } from '../lib/session.ts'
 import { toast } from '../lib/toast.ts'
 
 const HELP: Record<string, () => [string, string, string]> = {
@@ -43,6 +44,14 @@ const HELP: Record<string, () => [string, string, string]> = {
       'On Trakt: Settings, Data, Export. Unzip the file and upload the history first, then the ratings and the watchlist.',
     ),
   ],
+  jellyfin: () => [
+    'Jellyfin',
+    '',
+    t(
+      'Trae lo que ya habías visto. En Jellyfin: Panel, Claves de API, crea una. Voyen la usa una vez y no la guarda.',
+      'Brings what you had already watched. In Jellyfin: Dashboard, API Keys, create one. Voyen uses it once and does not store it.',
+    ),
+  ],
   goodreads: () => [
     'Goodreads',
     '.csv',
@@ -73,11 +82,14 @@ type Prev = {
   sample: { kind: string; title: string; season?: number; number?: number; label?: string; day: string | null }[]
 }
 export function ImportSection() {
-  const [format, setFormat] = useState('netflix'),
+  const me = useMe(),
+    [format, setFormat] = useState('netflix'),
     [text, setText] = useState(''),
     [prev, setPrev] = useState<Prev | null>(null),
     [busy, act] = useAct(),
-    [, accept, help] = HELP[format]()
+    [, accept, help] = HELP[format](),
+    // Leer otro servidor de la red es cosa de quien administra.
+    formats = Object.keys(HELP).filter(k => k !== 'jellyfin' || me?.role === 'admin')
   const job = useQuery<{
       job: { running: boolean; done: number; total: number; matched: number } | null
       unlinked: number
@@ -100,7 +112,7 @@ export function ImportSection() {
     <section id="importar">
       <h2>{t('Importar historial', 'Import history')}</h2>
       <div className="chips" role="group" aria-label={t('Origen', 'Source')}>
-        {Object.keys(HELP).map(k => (
+        {formats.map(k => (
           <button
             key={k}
             className="chip"
@@ -115,25 +127,54 @@ export function ImportSection() {
         ))}
       </div>
       <p className="soft">{help}</p>
-      <Field label={t('Archivo', 'File')}>
-        <input
-          key={format + (text ? '' : '0')}
-          className="input"
-          type="file"
-          accept={accept}
-          onChange={async e => {
-            const f = e.target.files?.[0]
-            if (f) {
-              const x = await f.text()
-              setText(x)
-              look(x)
-            }
+      {format === 'jellyfin' ? (
+        <form
+          className="stack"
+          onSubmit={e => {
+            e.preventDefault()
+            const v = Object.fromEntries(new FormData(e.currentTarget))
+            act(async () => {
+              setPrev(null)
+              const { text: tx } = await api<{ text: string }>('/import/jellyfin', 'POST', v)
+              setText(tx)
+              setPrev(await api('/import/preview', 'POST', { format, text: tx }))
+            })
           }}
-        />
-      </Field>
+        >
+          <Field label={t('Dirección de Jellyfin', 'Jellyfin address')}>
+            <input className="input" name="server" type="url" required placeholder="http://192.168.1.10:8096" />
+          </Field>
+          <Field label={t('Usuario de Jellyfin', 'Jellyfin user')}>
+            <input className="input" name="user" required autoComplete="off" />
+          </Field>
+          <PasswordField label={t('Clave de API', 'API key')} name="key" required autoComplete="off" />
+          <div className="actions">
+            <button className="btn" disabled={busy}>
+              {t('Leer historial', 'Read history')}
+            </button>
+          </div>
+        </form>
+      ) : (
+        <Field label={t('Archivo', 'File')}>
+          <input
+            key={format + (text ? '' : '0')}
+            className="input"
+            type="file"
+            accept={accept}
+            onChange={async e => {
+              const f = e.target.files?.[0]
+              if (f) {
+                const x = await f.text()
+                setText(x)
+                look(x)
+              }
+            }}
+          />
+        </Field>
+      )}
       {busy && (
         <p role="status" className="muted">
-          {t('Leyendo el archivo', 'Reading the file')}
+          {t('Leyendo', 'Reading')}
         </p>
       )}
       {prev && (

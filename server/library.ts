@@ -677,6 +677,7 @@ export function library(
         year: 'w.year is null, w.year desc',
         added: 'e.created_at desc',
         oldest: 'e.created_at',
+        release: `coalesce((select min(u.air_date) from units u where u.work_id=w.id and u.season>0 and u.air_date>=date('now')),'9999'), w.title collate nocase`,
       } as Record<string, string>
     )[f.sort ?? ''] ?? 'e.updated_at desc'
   const where = w.length ? ' and ' + w.join(' and ') : ''

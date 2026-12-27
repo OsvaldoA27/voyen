@@ -106,6 +106,7 @@ export function Library() {
                   ['rating', t('Mejor calificados', 'Highest rated')],
                   ['year', t('Año', 'Year')],
                   ['added', t('Agregados al final', 'Newest added')],
+                  ['release', t('Próximo estreno', 'Next release')],
                   ['oldest', t('Más tiempo esperando', 'Waiting longest')],
                 ]}
               />

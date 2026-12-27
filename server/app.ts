@@ -18,7 +18,7 @@ import { groups } from './groups.ts'
 import { changes, undo } from './assistant.ts'
 import { mcp } from './mcp.ts'
 import { config, saveConfig } from './config.ts'
-import { assign, mediaUsers, route } from './media.ts'
+import { assign, mediaUsers, route, jellyfinHistory } from './media.ts'
 import { calendar, send } from './notices.ts'
 import { exportAll, exportCsv, restoreAll } from './portability.ts'
 import { PROVIDERS, SEARCHABLE, checkTmdb, ctxFor, searchAll } from './providers.ts'
@@ -754,6 +754,17 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
     const b = await body(c, Import),
       r = imp.runImport(db, U(c), imp.parseImport(b.format, b.text, b).rows)
     return c.json({ events: r.events, duplicates: r.duplicates, works: r.works })
+  })
+  app.post('/api/import/jellyfin', admin, async c => {
+    const b = await body(
+      c,
+      z.object({
+        server: z.url({ protocol: /^https?$/ }).max(300),
+        key: z.string().regex(/^[\w-]{16,128}$/, 'Clave no válida'),
+        user: str(80).min(1),
+      }),
+    )
+    return c.json({ text: JSON.stringify(await jellyfinHistory(b.server, b.key, b.user)) })
   })
   app.get('/api/link-job', c => c.json({ job: jobs.jobOf(U(c)), unlinked: jobs.unlinked(db, U(c)).length }))
   app.post('/api/link-job', owner, c => {
