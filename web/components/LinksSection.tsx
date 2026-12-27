@@ -62,6 +62,20 @@ const SERVICES: Record<string, { name: string; admin?: boolean; help: () => stri
       ),
     fields: login('http://192.168.1.10:8080'),
   },
+  jellyfin: {
+    name: 'Jellyfin',
+    admin: true,
+    help: () =>
+      t(
+        'Este va al revés: marca como visto en Jellyfin lo que ya anotaste en Voyen, también lo de antes. Nunca desmarca. Lo que tengas sin fecha queda allá con la de hoy. En Jellyfin, crea la clave en Panel, Claves de API.',
+        'This one goes the other way: it marks as played in Jellyfin what you already logged in Voyen, including past items. It never unmarks. Anything without a date gets today there. In Jellyfin, create the key in Dashboard, API Keys.',
+      ),
+    fields: () => [
+      { name: 'url', label: t('Dirección del servidor', 'Server address'), url: 'http://192.168.1.10:8096' },
+      { name: 'user', label: t('Usuario de Jellyfin', 'Jellyfin user') },
+      { name: 'key', label: t('Clave de API', 'API key'), secret: true },
+    ],
+  },
   gpodder: {
     name: 'GPodder',
     admin: true,

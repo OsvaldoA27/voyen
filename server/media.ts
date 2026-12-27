@@ -36,11 +36,8 @@ export function route(db: DB, owner: number, source: MediaUser['source'], data: 
   return known.profile && db.get('select 1 from users where id=?', known.profile) ? known.profile : owner
 }
 
-/**
- * Lee lo ya visto por un usuario de Jellyfin. Va a una dirección de la red local, así que solo lo puede pedir quien administra;
- * la clave se usa una vez y no se guarda.
- */
-export async function jellyfinHistory(server: string, key: string, user: string): Promise<unknown[]> {
+/** Abre la conexión y busca al usuario por su nombre. */
+export async function jellyfinUser(server: string, key: string, user: string) {
   const get = lan('Jellyfin', server, { authorization: `MediaBrowser Token="${key}"` })
   const users = await get('/Users')
   if (!Array.isArray(users)) throw new AppError(422, 'Esa dirección no es de Jellyfin')
@@ -53,6 +50,15 @@ export async function jellyfinHistory(server: string, key: string, user: string)
         .slice(0, 20)
         .join(', ')}`,
     )
+  return { get, who }
+}
+
+/**
+ * Lee lo ya visto por un usuario de Jellyfin. Va a una dirección de la red local, así que solo lo puede pedir quien administra;
+ * la clave se usa una vez y no se guarda.
+ */
+export async function jellyfinHistory(server: string, key: string, user: string): Promise<unknown[]> {
+  const { get, who } = await jellyfinUser(server, key, user)
   const out: unknown[] = [],
     PAGE = 500
   for (let from = 0; from < 1e5; from += PAGE) {

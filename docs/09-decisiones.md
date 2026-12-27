@@ -42,8 +42,9 @@ Registro corto: qué se decidió, por qué y qué la haría cambiar. Las del arr
 | D36 | Lo que un sitio marca como visto se anota sin fecha y solo cuando se pulsa el botón | No se sabe cuándo se vio, y ponerle hoy falsearía los números del día | No se prevé |
 | D37 | La lista de la serie se recuerda en la pestaña, en `sessionStorage` | Es dato del propio sitio, no sale de ahí y se borra al cerrar la pestaña | No se prevé |
 | D38 | Las plataformas conocidas se autorizan juntas. No se pide "todos los sitios" | Un permiso total leería también el banco y el correo | No se prevé |
-| D39 | Kodi y GPodder salen marcados "en pruebas" | Se escribieron con su documentación y respuestas simuladas. Decirlo cuesta una frase y evita prometer de más | Alguien los comprueba con uno real: se quita el aviso |
+| D39 | A Jellyfin se le marca lo visto, nunca se le desmarca, y lo que desmarques allá se respeta | Es el servidor de otra app: un error de Voyen no debe borrar ahí. Dos obras posibles es duda, y no se toca ninguna | No se prevé |
 | D40 | En Kodi cuenta el número de reproducciones, no la fecha | La fecha cambia al abrir de nuevo un episodio aunque no se termine | No se prevé |
+| D41 | Kodi, GPodder y Audiobookshelf releen 14 días en cada lectura y recuerdan lo ya leído | El teléfono entrega tarde, y oPodSync filtra por cuándo se oyó y no por cuándo se subió. Sin la memoria, lo borrado del diario volvería | No se prevé |
 
 ## Cómo agregar algo
 

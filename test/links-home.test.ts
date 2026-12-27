@@ -3,9 +3,11 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { setup } from './helpers.ts'
+import { eps, setup } from './helpers.ts'
+import { jellyfin } from '../server/links/jellyfin.ts'
 import { kodi } from '../server/links/kodi.ts'
 import { finished, gpodder, mediaKey, record } from '../server/links/gpodder.ts'
+import { logEvent } from '../server/library.ts'
 import { parseFeed } from '../server/providers.ts'
 import { zoned } from '../server/text.ts'
 
@@ -154,6 +156,52 @@ test('gpodder: anota por programa sin duplicar, y si el RSS falla lo intenta des
       db.all('select w.title t,v.label l from events v join works w on w.id=v.work_id').map(e => [e.t, e.l]),
       [['Radio', 'Uno']],
     )
+  } finally {
+    http.close()
+  }
+})
+test('jellyfin: marca lo visto, respeta lo desmarcado allá y ante la duda no toca nada', async () => {
+  const played = new Map<string, string | null>(),
+    movies = [
+      { Id: 'm1', Name: 'Nosferatu', ProductionYear: 1922, ProviderIds: { Imdb: 'tt0013442' } },
+      { Id: 'm2', Name: 'Metropolis', ProductionYear: 1927 },
+      { Id: 'm3', Name: 'Solaris' },
+    ],
+    chapters = [1, 2, 3].map(n => ({ Id: `e${n}`, ParentIndexNumber: 1, IndexNumber: n }))
+  const http = createServer((q, r) => {
+    const u = new URL(q.url!, 'http://x'),
+      id = /PlayedItems\/(\w+)/.exec(u.pathname)?.[1],
+      type = u.searchParams.get('IncludeItemTypes'),
+      left = (l: { Id: string }[]) => l.filter(x => !played.has(x.Id))
+    if (id) played.set(id, u.searchParams.get('datePlayed'))
+    const Items =
+      type === 'Movie' ? left(movies) : type === 'Series' ? [{ Id: 's', Name: 'Los Faros' }] : left(chapters)
+    r.end(JSON.stringify(id ? {} : u.pathname === '/Users' ? [{ Id: 'u', Name: 'Ana' }] : { Items }))
+  })
+  await new Promise<void>(ok => http.listen(0, '127.0.0.1', ok))
+  try {
+    const { db, add } = setup(),
+      config = { url: `http://127.0.0.1:${(http.address() as AddressInfo).port}`, user: 'ana', key: 'x'.repeat(32) }
+    let cursor = ''
+    const sync = () => jellyfin.sync({ db, user: 1, config, cursor, save: c => (cursor = c) })
+    const film = add({ kind: 'movie', title: 'El vampiro', also: [{ provider: 'imdb', externalId: 'tt0013442' }] }),
+      show = add({ kind: 'tv', title: 'Los Faros', units: eps(1, 3) })
+    logEvent(db, 1, film, { at: '2026-12-20T03:00:00Z' })
+    logEvent(db, 1, show, { season: 1, numberFrom: 1, number: 2 })
+    // Otro año, y dos con el mismo nombre.
+    for (const [title, year] of [
+      ['Metropolis', 2001],
+      ['Solaris', 1972],
+      ['Solaris', 2002],
+    ] as const)
+      logEvent(db, 1, add({ kind: 'movie', title, year }), {})
+    await sync()
+    assert.deepEqual([...played.keys()].sort(), ['e1', 'e2', 'm1'])
+    assert.equal(played.get('m1'), '2026-12-20T03:00:00.000Z')
+    played.delete('e2')
+    logEvent(db, 1, show, { season: 1, number: 3 })
+    await sync()
+    assert.deepEqual([...played.keys()].sort(), ['e1', 'e3', 'm1'])
   } finally {
     http.close()
   }

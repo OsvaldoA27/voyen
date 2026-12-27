@@ -8,7 +8,7 @@ Versión 0.3.1. Lo marcado con (0.2.0) se comprobó en esa versión y no se repi
 
 | Prueba | Resultado |
 |---|---|
-| Reglas, API y asistente (`npm test`) | 158 de 158 |
+| Reglas, API y asistente (`npm test`) | 159 de 159 |
 | Navegador (`npm run test:e2e`) | 51 de 51. Incluye perfiles, PIN, listas, enlaces públicos, la extensión, música, hojas CSV, acciones en lote y vistas guardadas |
 | Firefox, Safari (WebKit), iPhone 15 y Pixel 7 emulados | El recorrido completo pasa en los cuatro: cuenta, registro, lista, enlace y perfiles |
 | Fuentes reales (`npm run test:live`) | 10 de 10 sin clave. Las 2 de TMDB pasaron con clave en la 0.2.0 |
@@ -23,6 +23,7 @@ Versión 0.3.1. Lo marcado con (0.2.0) se comprobó en esa versión y no se repi
 | Extensión, detección en sitios reales (0.2.0) | YouTube y WEBTOON reconocen obra y número. Wikipedia, xkcd y Gutenberg no generan registros falsos |
 | ListenBrainz real | 10,000 escuchas en 14 s. Repetir no duplica y lo borrado no vuelve. Un usuario que no existe da un error claro |
 | MusicBrainz y Cover Art Archive | Encuentran portadas. MusicBrainz a veces pide esperar y se reintenta después |
+| Kodi 18, oPodSync y Jellyfin 12.4 reales | Lo visto llega en orden y con su hora, repetir no duplica, lo borrado no vuelve y las claves malas se rechazan. Kodi fue una versión sin pantalla y no la más nueva. AntennaPod se simuló con los avisos que manda |
 | Audiobookshelf 3.0.1 y Komga reales | Sesiones, terminados, tomos y portadas. Leer dos veces no duplica. Rechaza claves malas |
 | Accesibilidad con axe, WCAG A y AA | Sin faltas, en claro y oscuro |
 | Desbordes horizontales | Ninguno a 360, 375, 768, 1440 y 2340 px |
@@ -108,7 +109,6 @@ No es una auditoría externa.
 | La verificación automática en GitHub con las reglas nuevas | Corre con el primer envío de la rama |
 | Plex real | Los avisos exigen Plex Pass. Se probó con mensajes de ejemplo |
 | Un teléfono físico | Se probó en simulador de iPhone y emulador de Android, no en un aparato |
-| Kodi y GPodder | Solo con respuestas simuladas según su documentación. En la interfaz dicen "en pruebas" |
 | La extensión en Netflix, Crunchyroll, HBO Max y sitios con verificación contra robots | Piden cuenta o bloquean navegadores automáticos. Crunchyroll y HBO Max se probaron con réplicas hechas a partir de capturas de pantalla, con la extensión instalada en Chromium |
 | La ventana de permisos de Chrome | No se puede pulsar desde una prueba. Se usa una copia con el permiso dado |
 | Registro legal del nombre Voyen y revisión de los textos legales | Una búsqueda en la web no encontró otra app con ese nombre, pero no se consultaron los registros de marcas. Es trabajo de un abogado |

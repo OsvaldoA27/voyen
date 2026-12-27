@@ -87,11 +87,11 @@ export default function Settings({ me }: { me: Me }) {
               <section>
                 <h2>{t('Tus servidores', 'Your servers')}</h2>
                 <LinksSection
-                  kinds={['audiobookshelf', 'komga', 'kodi', 'gpodder']}
+                  kinds={['audiobookshelf', 'komga', 'kodi', 'gpodder', 'jellyfin']}
                   title={t('Lo que ves, oyes y lees en casa', 'What you watch, hear and read at home')}
                   about={t(
-                    'Voyen los lee cada 15 minutos. Lo que tengas ahí y no aquí se agrega solo.',
-                    'Voyen reads them every 15 minutes. What you have there and not here is added on its own.',
+                    'Se revisan cada 15 minutos. Lo que tengas ahí y no aquí se agrega solo.',
+                    'Checked every 15 minutes. What you have there and not here is added on its own.',
                   )}
                 />
               </section>

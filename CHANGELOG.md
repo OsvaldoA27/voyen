@@ -8,7 +8,8 @@
 - **Un solo permiso para todas las plataformas,** en vez de activarlas una por una. YouTube va aparte, porque anotaría cada video.
 - Al registrar un capítulo puedes incluir los anteriores que falten.
 - La extensión avisa cuando tu Voyen trae una versión más nueva.
-- **Kodi y GPodder, en pruebas.** Lo que ves en Kodi y los podcasts que terminas en AntennaPod y similares, leídos cada 15 minutos. Siguen la documentación de cada uno, pero falta comprobarlos con un servidor real.
+- **Kodi y GPodder.** Lo que ves en Kodi y los podcasts que terminas en AntennaPod y similares, leídos cada 15 minutos.
+- **Mandar lo visto a Jellyfin.** Marca allá lo que anotaste aquí. Nunca desmarca.
 - El registro automático funciona en reproductores que no dicen qué episodio es, si lo abriste desde la lista de la serie.
 
 ### Corregido
