@@ -177,7 +177,7 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
   })
 
   // ---------- Público ----------
-  const session = (c: Context, s: { token: string; maxAge: number }) =>
+  const session = (c: Context, s: { token: string; maxAge?: number }) =>
     setCookie(c, COOKIE, s.token, {
       httpOnly: true,
       sameSite: 'Lax',
@@ -233,9 +233,14 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
   app.post('/api/login', async c => {
     const b = await body(
       c,
-      z.object({ username: str(40), password: z.string().max(200), device: str(60).min(1).optional() }),
+      z.object({
+        username: str(40),
+        password: z.string().max(200),
+        device: str(60).min(1).optional(),
+        keep: z.boolean().default(true),
+      }),
     )
-    const s = await auth.login(db, b.username, b.password, opts.ip?.(c) ?? 'local')
+    const s = await auth.login(db, b.username, b.password, opts.ip?.(c) ?? 'local', b.keep)
     // Una app instalada no usa cookies: recibe un acceso propio, que se revoca en Ajustes.
     if (b.device) {
       const uid = auth.sessionOf(db, s.token)!.user!

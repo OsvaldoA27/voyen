@@ -32,27 +32,28 @@ function attempt(key: string, max: number, minutes: number) {
   // Solo perdona este intento: entrar a la cuenta propia no debe borrar los que se hicieron contra otra.
   return () => void now.n--
 }
-export async function login(db: DB, username: string, password: string, ip: string) {
+export async function login(db: DB, username: string, password: string, ip: string, keep = true) {
   const forgive = attempt(ip, 8, 15),
     u = db.get('select id,password_hash from users where username=?', username)
   // Se calcula siempre el hash para no revelar si el usuario existe o no tiene contraseña.
   const ok = await verify(password, u?.password_hash || NOBODY)
   if (!u?.password_hash || !ok) throw new AppError(401, 'Usuario o contraseña incorrectos')
   forgive()
-  return openSession(db, u.id)
+  return openSession(db, u.id, false, keep)
 }
 /** `home` marca un equipo de la casa: ahí se elige perfil, y `userId` nulo es que nadie ha elegido. */
-export function openSession(db: DB, userId: number | null, home = false) {
+export function openSession(db: DB, userId: number | null, home = false, keep = true) {
   const token = randomBytes(32).toString('base64url')
   db.run('delete from sessions where expires_at<?', now())
   db.run(
     'insert into sessions(token_hash,user_id,expires_at,home) values(?,?,?,?)',
     sha(token),
     userId,
-    new Date(Date.now() + DAYS * 864e5).toISOString(),
+    new Date(Date.now() + (keep ? DAYS : 1) * 864e5).toISOString(),
     +home,
   )
-  return { token, maxAge: DAYS * 86400 }
+  // Sin duración, el navegador olvida la cookie al cerrarse; aquí vence en un día por si no lo hace.
+  return { token, maxAge: keep ? DAYS * 86400 : undefined }
 }
 export const closeSession = (db: DB, token: string) => db.run('delete from sessions where token_hash=?', sha(token))
 export function sessionOf(db: DB, token: string) {

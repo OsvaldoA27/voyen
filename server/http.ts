@@ -12,7 +12,7 @@ export type Kit = {
   dataDir: string
   ip: (c: Context) => string
   /** Guarda la sesión en su cookie. */
-  session: (c: Context, s: { token: string; maxAge: number }) => void
+  session: (c: Context, s: { token: string; maxAge?: number }) => void
 }
 export const COOKIE = 'voyen_session'
 

@@ -23,7 +23,7 @@ import { Household, MyProfile, SharingAtHome } from '../components/ProfilesSecti
 import { MediaUsers } from '../components/MediaUsers.tsx'
 import { SharesSection } from '../components/ShareDialog.tsx'
 import { useSession } from '../lib/session.ts'
-import { fresh } from '../lib/profile.ts'
+import { signOut } from '../lib/profile.ts'
 import { ImportSection } from '../components/ImportSection.tsx'
 
 type Tab = '' | 'perfil' | 'conexiones' | 'asistente' | 'datos' | 'cuenta'
@@ -482,16 +482,7 @@ function Account({ me }: { me: Me }) {
           <button className="btn" disabled={busy}>
             {t('Cambiar contraseña', 'Change password')}
           </button>
-          <button
-            type="button"
-            className="btn quiet"
-            onClick={() =>
-              act(async () => {
-                await api('/logout', 'POST', {})
-                await fresh()
-              })
-            }
-          >
+          <button type="button" className="btn quiet" onClick={() => act(signOut)}>
             {t('Cerrar sesión', 'Sign out')}
           </button>
         </div>

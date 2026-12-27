@@ -19,7 +19,9 @@ export function SignIn({ setup }: { setup: boolean }) {
         await api(
           setup ? '/setup' : '/login',
           'POST',
-          setup ? { ...d, tz: Intl.DateTimeFormat().resolvedOptions().timeZone, lang: getLang() } : d,
+          setup
+            ? { ...d, tz: Intl.DateTimeFormat().resolvedOptions().timeZone, lang: getLang() }
+            : { ...d, keep: d.keep === 'on' },
         )
         await forget()
         await qc.invalidateQueries()
@@ -67,6 +69,12 @@ export function SignIn({ setup }: { setup: boolean }) {
           minLength={setup ? 10 : 1}
           autoComplete={setup ? 'new-password' : 'current-password'}
         />
+        {!setup && (
+          <label className="tick">
+            <input type="checkbox" name="keep" defaultChecked />
+            {t('Mantener la sesión iniciada', 'Keep me signed in')}
+          </label>
+        )}
         {err && (
           <p className="bad" role="alert">
             {err}

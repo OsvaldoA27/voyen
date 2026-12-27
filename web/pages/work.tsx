@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useLocation } from 'wouter'
 import { ArrowSquareOut, DotsThree, Heart } from '@phosphor-icons/react'
@@ -14,6 +14,7 @@ import { Related } from '../components/Related.tsx'
 import { EditWorkDialog } from '../components/EditWorkDialog.tsx'
 import { LinkSourceDialog } from '../components/LinkSourceDialog.tsx'
 import { LogDialog } from '../components/LogDialog.tsx'
+import { Menu } from '../components/Menu.tsx'
 import { Confirm, Modal } from '../components/Modal.tsx'
 import { Ribbon } from '../components/Ribbon.tsx'
 import { SeasonList } from '../components/SeasonList.tsx'
@@ -40,22 +41,8 @@ export function Work({ id, me }: { id: number; me: Me }) {
     [busy, act] = useAct(),
     [, go] = useLocation()
   const [dlg, setDlg] = useState<
-      '' | 'log' | 'edit' | 'list' | 'suggest' | 'share' | 'link' | 'delete' | 'restart' | 'drop'
-    >(''),
-    [more, setMore] = useState(false),
-    menu = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (!more) return
-    const off = (e: Event) => {
-      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !menu.current?.contains(e.target as Node)) setMore(false)
-    }
-    addEventListener('pointerdown', off)
-    addEventListener('keydown', off)
-    return () => {
-      removeEventListener('pointerdown', off)
-      removeEventListener('keydown', off)
-    }
-  }, [more])
+    '' | 'log' | 'edit' | 'list' | 'suggest' | 'share' | 'link' | 'delete' | 'restart' | 'drop'
+  >('')
   useEffect(() => {
     if (w) document.title = `${w.title} · Voyen`
     return () => {
@@ -76,10 +63,6 @@ export function Work({ id, me }: { id: number; me: Me }) {
       }
     },
     p = w.progress
-  const pick = (d: typeof dlg) => {
-    setMore(false)
-    setDlg(d)
-  }
   const seasons = [...new Set(w.units.map(u => u.season))].sort((a, b) => (a || 99) - (b || 99))
   return (
     <div className="page">
@@ -105,64 +88,55 @@ export function Work({ id, me }: { id: number; me: Me }) {
               >
                 <Heart size={22} weight={w.favorite ? 'fill' : 'regular'} />
               </button>
-              <div className="menu" ref={menu}>
-                <button
-                  className="btn quiet icon"
-                  aria-label={t('Más opciones', 'More options')}
-                  aria-expanded={more}
-                  onClick={() => setMore(!more)}
-                >
-                  <DotsThree size={24} weight="bold" />
+              <Menu
+                className="btn quiet icon"
+                label={t('Más opciones', 'More options')}
+                face={<DotsThree size={24} weight="bold" />}
+              >
+                <button className="btn quiet" onClick={() => setDlg('list')}>
+                  {t('Agregar a una lista', 'Add to a list')}
                 </button>
-                {more && (
-                  <div>
-                    <button className="btn quiet" onClick={() => pick('list')}>
-                      {t('Agregar a una lista', 'Add to a list')}
-                    </button>
-                    {!!people.length && (
-                      <button className="btn quiet" onClick={() => pick('suggest')}>
-                        {t('Recomendar en casa', 'Recommend at home')}
-                      </button>
-                    )}
-                    {me.role !== 'child' && (
-                      <button className="btn quiet" onClick={() => pick('share')}>
-                        {t('Compartir enlace', 'Share a link')}
-                      </button>
-                    )}
-                    <button className="btn quiet" onClick={() => pick('edit')}>
-                      {t('Editar ficha', 'Edit details')}
-                    </button>
-                    <button className="btn quiet" onClick={() => pick('link')}>
-                      {w.sources.length
-                        ? t('Cambiar fuente', 'Change source')
-                        : t('Enlazar con una fuente', 'Link to a source')}
-                    </button>
-                    {w.refreshedAt && (
-                      <button
-                        className="btn quiet"
-                        onClick={() => {
-                          setMore(false)
-                          act(async () => {
-                            await api(`/works/${id}/refresh`, 'POST', {})
-                            refresh()
-                            toast(t('Ficha actualizada', 'Details updated'))
-                          })
-                        }}
-                      >
-                        {t('Actualizar datos', 'Refresh data')}
-                      </button>
-                    )}
-                    {p.seen > 0 && (
-                      <button className="btn quiet" onClick={() => pick('restart')}>
-                        {t('Volver a empezar', 'Start over')}
-                      </button>
-                    )}
-                    <button className="btn quiet danger" onClick={() => pick('delete')}>
-                      {t('Quitar de la biblioteca', 'Remove from library')}
-                    </button>
-                  </div>
+                {!!people.length && (
+                  <button className="btn quiet" onClick={() => setDlg('suggest')}>
+                    {t('Recomendar en casa', 'Recommend at home')}
+                  </button>
                 )}
-              </div>
+                {me.role !== 'child' && (
+                  <button className="btn quiet" onClick={() => setDlg('share')}>
+                    {t('Compartir enlace', 'Share a link')}
+                  </button>
+                )}
+                <button className="btn quiet" onClick={() => setDlg('edit')}>
+                  {t('Editar ficha', 'Edit details')}
+                </button>
+                <button className="btn quiet" onClick={() => setDlg('link')}>
+                  {w.sources.length
+                    ? t('Cambiar fuente', 'Change source')
+                    : t('Enlazar con una fuente', 'Link to a source')}
+                </button>
+                {w.refreshedAt && (
+                  <button
+                    className="btn quiet"
+                    onClick={() => {
+                      act(async () => {
+                        await api(`/works/${id}/refresh`, 'POST', {})
+                        refresh()
+                        toast(t('Ficha actualizada', 'Details updated'))
+                      })
+                    }}
+                  >
+                    {t('Actualizar datos', 'Refresh data')}
+                  </button>
+                )}
+                {p.seen > 0 && (
+                  <button className="btn quiet" onClick={() => setDlg('restart')}>
+                    {t('Volver a empezar', 'Start over')}
+                  </button>
+                )}
+                <button className="btn quiet danger" onClick={() => setDlg('delete')}>
+                  {t('Quitar de la biblioteca', 'Remove from library')}
+                </button>
+              </Menu>
             </div>
           </div>
           {(w.recommendedBy || w.lists.length > 0) && (

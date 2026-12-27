@@ -25,6 +25,10 @@ const option = async (name: string) => {
   await page.getByRole('button', { name, exact: true }).click()
 }
 
+const leave = async (name: string) => {
+  await page.getByRole('button', { name: `Cuenta de ${name}` }).click()
+  await page.getByRole('button', { name: 'Cambiar de perfil' }).click()
+}
 const enter = async (name: string, pin?: string) => {
   await page
     .getByRole('button', { name, exact: true })
@@ -41,7 +45,9 @@ test('con una sola persona no aparece nada de perfiles', async () => {
   await work('Coco', { year: 2017, runtime: 105 })
   await page.goto('/')
   await expect(page.locator('.lead')).toBeVisible()
-  await expect(page.locator('.whoami')).toHaveCount(0)
+  await page.locator('.whoami').click()
+  await expect(page.getByRole('button', { name: 'Cerrar sesión' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Cambiar de perfil' })).toHaveCount(0)
   await page.goto('/hoy')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('¿Qué veo hoy?')
   await expect(page.getByText('¿Con quién?')).toHaveCount(0)
@@ -70,7 +76,7 @@ test('crear perfiles y ponerse color y PIN', async () => {
 test('equipo de la casa: elegir, PIN equivocado, cambiar y no mezclar', async () => {
   await page.getByLabel('Este es un equipo de la casa').check()
   await expect(page.getByText('Aquí se preguntará quién eres al abrir')).toBeVisible()
-  await page.getByRole('button', { name: 'Ana, cambiar de perfil' }).click()
+  await leave('Ana')
   await expect(page.getByRole('heading', { name: '¿Quién eres?' })).toBeVisible()
   await check('quién eres')
   await page.getByRole('button', { name: 'Ana' }).click()
@@ -91,12 +97,12 @@ test('equipo de la casa: elegir, PIN equivocado, cambiar y no mezclar', async ()
 })
 test('perfil infantil: solo ve lo que puede usar', async () => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Luis, cambiar de perfil' }).click()
+  await leave('Luis')
   await enter('Mía')
   await page.goto('/ajustes')
   await expect(page.getByRole('group', { name: 'Apartado' }).getByRole('button')).toHaveText(['General', 'Perfil'])
   await expect(page.getByRole('heading', { name: 'Suscripciones' })).toHaveCount(0)
-  await page.getByRole('button', { name: 'Mía, cambiar de perfil' }).click()
+  await leave('Mía')
   await enter('Ana', '2468')
   await expect(page.locator('.lead')).toBeVisible()
 })
@@ -154,7 +160,7 @@ test('recomendar en casa y responder', async () => {
   await dialog().getByLabel('Mensaje, opcional').fill('Para el domingo')
   await dialog().getByRole('button', { name: 'Recomendar' }).click()
   await expect(page.getByText('Recomendación enviada')).toBeVisible()
-  await page.getByRole('button', { name: 'Ana, cambiar de perfil' }).click()
+  await leave('Ana')
   await enter('Luis')
   await page.getByRole('link', { name: 'Te recomendaron algo' }).click()
   await expect(page.locator('.suggestion')).toContainText('Para el domingo')
@@ -164,7 +170,7 @@ test('recomendar en casa y responder', async () => {
   await page.goto('/biblioteca?q=Roma')
   await page.locator('.tile').click()
   await expect(page.getByText('Recomendación de Ana')).toBeVisible()
-  await page.getByRole('button', { name: 'Luis, cambiar de perfil' }).click()
+  await leave('Luis')
   await enter('Ana', '2468')
   await expect(page.locator('.whoami')).toBeVisible()
 })

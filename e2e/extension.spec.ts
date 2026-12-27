@@ -1,6 +1,7 @@
 import { chromium, expect, test } from '@playwright/test'
 import { createServer } from 'node:http'
-import { cpSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { AddressInfo } from 'node:net'
@@ -16,8 +17,9 @@ test('la extensión registra un capítulo al leerlo y permite hacerlo a mano', a
   const url = `http://127.0.0.1:${(site.address() as AddressInfo).port}`,
     base = 'http://127.0.0.1:4798'
   const dir = mkdtempSync(join(tmpdir(), 'voyen-ext-')),
-    ext = join(dir, 'ext')
-  cpSync('extension', ext, { recursive: true })
+    ext = join(dir, 'voyen-extension')
+  // La misma que se descarga desde Ajustes.
+  execFileSync('unzip', ['-q', 'dist/voyen-extension.zip', '-d', dir])
   const m = JSON.parse(readFileSync(join(ext, 'manifest.json'), 'utf8'))
   m.host_permissions = ['http://127.0.0.1/*']
   writeFileSync(join(ext, 'manifest.json'), JSON.stringify(m))

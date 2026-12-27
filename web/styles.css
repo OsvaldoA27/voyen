@@ -1136,7 +1136,19 @@ details[open] > summary .caret {
   box-shadow: var(--shadow);
   display: grid;
 }
-.menu .btn {
+.menu.up > div {
+  right: auto;
+  left: 0;
+  top: auto;
+  bottom: 48px;
+}
+.menu .whoami {
+  width: 100%;
+}
+.menu > div .btn:not(.danger) {
+  color: var(--ink);
+}
+.menu > div .btn {
   justify-content: flex-start;
   padding: 8px 10px;
   font-weight: 400;
@@ -1931,4 +1943,19 @@ input[type='search']::-webkit-search-cancel-button {
   .suggestion {
     grid-template-columns: 72px minmax(0, 1fr);
   }
+}
+
+/* Pasos de instalación */
+.steps {
+  list-style: decimal;
+  display: grid;
+  gap: 20px;
+  margin: 0;
+  padding-left: 20px;
+}
+.steps li {
+  padding-left: 8px;
+}
+.steps li > * + * {
+  margin-top: 8px;
 }

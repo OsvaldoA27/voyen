@@ -25,6 +25,11 @@ export async function fresh(to = '/') {
   qc.clear()
   location.href = to
 }
+export async function signOut() {
+  await api('/logout', 'POST', {})
+  delete sessionStorage.picked
+  await fresh()
+}
 /** Marca que en esta pestaña ya se eligió perfil. */
 export const picked = () => (sessionStorage.picked = '1')
 export async function switchProfile() {
