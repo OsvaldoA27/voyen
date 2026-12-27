@@ -38,4 +38,4 @@ El perfil infantil quita ajustes y enlaces públicos. **No filtra por edad:** lo
 ## Lo que no conviene
 
 - **Un servidor por persona.** Multiplica respaldos y no permite nada en conjunto.
-- **Muchos hogares en una instalación.** Eso ya es la nube y pide un archivo de datos por cuenta. El límite es de 20 perfiles.
+- **Muchos hogares en una instalación.** Para eso está el [modo nube](06-movil-y-nube.md), con un archivo de datos por cuenta. El límite es de 20 perfiles.

@@ -55,6 +55,18 @@ Registro corto: qué se decidió, por qué y qué la haría cambiar. Las del arr
 | D49 | En Netflix, un nombre es serie si lo dice el texto o si tres títulos que empiezan igual se vieron en cuatro días. La persona corrige antes de importar | Netflix entrega un solo texto y no dice el tipo. Una saga de cine también se repite, pero no a ese ritmo | Netflix agrega el tipo a su archivo |
 | D50 | Lo mal clasificado antes se ofrece reparar, no se cambia solo, y se respalda primero | Es el diario de una persona. Solo se tocan fichas que vienen de Netflix y que ninguna fuente reconoció | No se prevé |
 | D51 | Un nombre con varias obras posibles no se enlaza solo | Hay cuatro "Super 8". Una ficha equivocada es peor que una vacía, y a mano toma un toque | No se prevé |
+| D52 | La página pública nace apagada y se arma con una lista permitida, apartado por apartado | Lo que no se nombra no sale. Un campo nuevo en la base no se publica por descuido | No se prevé |
+| D53 | La reseña y las notas son campos distintos | Quien escribió una nota creyendo que era privada no debe verla publicada | No se prevé |
+| D54 | Seguir es leer la página del otro cada hora. No hay solicitud, aviso ni contador de seguidores | Funciona entre servidores sin cuenta central ni moderación. Un contador convierte un diario en una competencia | La comunidad pide ActivityPub y alguien lo mantiene |
+| D55 | No hay comentarios ni muro | Obligan a moderar contenido ajeno, y el producto es un registro personal | No se prevé |
+| D56 | Coincidir es media estrella o menos, y se dice sobre cuántas obras. No hay un porcentaje de afinidad | Un 90% sobre tres obras no significa nada y se ve como un dato serio | No se prevé |
+| D57 | Si alguien apaga su página, la copia de quien lo sigue se vacía en la siguiente lectura. Si solo no contesta, se conserva | Apagar es dejar de querer enseñarlo. Un servidor caído no lo es | No se prevé |
+| D58 | El puerto público es otra aplicación, sin las rutas privadas, y no un filtro sobre la misma | Un filtro olvidado enseña de más. Lo que no está no se puede alcanzar | No se prevé |
+| D59 | La nube es el mismo código con una base, una carpeta y un subdominio por cuenta | Una consulta mal escrita no puede enseñar datos de otra cuenta, porque no están ahí. El navegador separa cookies y permisos por subdominio | Más cuentas de las que caben con la base abierta (200 por proceso) |
+| D60 | En la nube se entra por invitación, sin correo ni panel de administración | Sin correo no hay altas abiertas que sostener. Quien opera usa la terminal: un panel sería otra puerta que cuidar | Alguien opera una nube abierta al público |
+| D61 | En la nube no hay conexiones a servidores de la casa | Para la nube, la red local es la del servidor. Permitirlo dejaría explorarla | No se prevé |
+| D62 | Una cuenta cerrada se borra en el momento, con sus copias, y su nombre no se vuelve a dar | Quien seguía a esa persona no debe acabar leyendo a otra | No se prevé |
+| D63 | Voyen no cobra ni opera una nube propia por ahora | TMDB y MangaBaka limitan el uso comercial, y custodiar historiales ajenos trae obligaciones legales. El modo queda listo y probado | Hay personas que lo piden y permiso escrito de las fuentes |
 
 ## Cómo agregar algo
 
@@ -69,5 +81,7 @@ Registro corto: qué se decidió, por qué y qué la haría cambiar. Las del arr
 | Una herramienta del asistente | `server/assistant/mcp.ts`, con su permiso y su forma de deshacer |
 | Una columna que la hoja CSV no reconoce | Su nombre en `NAMES`, `KINDS` o `STATUS` de `server/transfer/sheet.ts` |
 | Un servicio que se lee solo | Un archivo en `server/links/`, su entrada en `SERVICES` y cómo se presenta en `LinksSection.tsx` |
+| Un apartado de la página pública | Su nombre en `SECTIONS` y su lectura en `server/social/profile.ts`, el interruptor en `PublicPageSection.tsx` y cómo se ve en `web/pages/public.tsx` |
+| Estado en memoria del servidor | Con `perDb` de `server/core/db.ts`: en la nube hay varias bases en el mismo proceso |
 | Una guía | Sus pasos en `web/lib/guides.ts`, `data-guide` en lo que señala y `<Tour id="..." />` en la pantalla |
 | Una pantalla | `web/pages/`, cargada aparte, más la ruta en `Shell.tsx` y en la prueba de accesibilidad |

@@ -15,6 +15,8 @@ Base: `/api`. JSON en ambos sentidos. Los errores responden `{ "error": "mensaje
 | `POST /login` | `{ username, password, device? }` |
 | `GET /public/:code` | Lo que muestra un enlace compartido |
 | `GET /public/:code/covers/:n` · `/public/:code/card.jpg` | Sus imágenes |
+| `GET /public/u/:nombre` | La página pública de una persona. `full=1` trae todo, no solo lo que cabe en pantalla. Es lo que lee otro Voyen para seguirla |
+| `GET /public/u/:nombre/covers/:n` · `/card.jpg` · `/feed.xml` | Sus imágenes y su canal Atom |
 | `GET /profiles/pick` · `POST /profiles/:id/enter` · `/profiles/leave` | Elegir perfil. Solo en un equipo de la casa |
 | `POST /hooks/plex?token=` · `/hooks/jellyfin?token=` | Avisos de esos servidores |
 
@@ -90,9 +92,13 @@ Para un tramo ya visto manda `numberFrom`, `number` y `at: null`. Solo agrega lo
 
 ## Solo con sesión *
 
-`/me/settings`, `/me/profile`, `/me/password`, `/shares`, `/receive`, `/works/:id/together`, `/works/:id/suggest`, `/tokens`, `/import/*`, `/repair/series`, `/export.json`, `/export.csv`, `/restore`, `/kinds`, `/subscriptions`, `/server`, `/me/calendar`, `/me/tmdb-test`, `/me/notify-test`, `/ai-changes`.
+`/me/settings`, `/me/profile`, `/me/public`, `/follows`, `/follows/news`, `/follows/refresh`, `/follows/:id`, `/me/password`, `/shares`, `/receive`, `/works/:id/together`, `/works/:id/suggest`, `/tokens`, `/import/*`, `/repair/series`, `/export.json`, `/export.csv`, `/restore`, `/kinds`, `/subscriptions`, `/server`, `/me/calendar`, `/me/tmdb-test`, `/me/notify-test`, `/ai-changes`.
 
 Solo quien administra: crear y cambiar `/profiles`, `/home-device`, `/media-users`, `/server` e `/import/jellyfin`. Un perfil infantil no importa, exporta, comparte ni crea accesos.
+
+En `PATCH /works/:id`, `review`, `reviewSpoiler` y `hidden` deciden qué sale en la página pública; `notes` nunca sale. En `PATCH /lists/:id`, `public` la incluye.
+
+En el puerto de `PUBLIC_PORT` solo responden `/health`, `/state`, `/credits` y `/public/*`. En modo nube, la entrada tiene `POST /cloud/homes` (`{ invite, handle, password }`) y cada cuenta `POST /cloud/close` * (`{ password }`), que la borra.
 
 La web manda `x-voyen-profile` con el perfil que cree usar. Si ya no es ese, la respuesta es 409 y no se anota nada.
 

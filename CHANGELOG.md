@@ -1,5 +1,22 @@
 # Cambios
 
+## 0.5.0 - 27 de diciembre de 2026
+
+### Nuevo
+
+- **Tu página pública.** Una sola dirección con tus favoritas, en qué vas, reseñas, listas, números y tus enlaces a otros sitios. Tú eliges qué se ve y nace apagada.
+- **Reseñas,** aparte de las notas privadas, con aviso de spoilers. Cualquier obra se puede ocultar de tu página.
+- **Seguir a otras personas,** estén en tu Voyen o en otro: sus novedades, en qué coinciden, lo que le gustó y no has visto, y lo que los dos tienen pendiente. Sin cuenta central y sin aviso a la otra persona.
+- **Canal Atom** de cada página, para leerla desde cualquier lector.
+- **Puerto solo público** (`PUBLIC_PORT`, `compose.public.yml`): enseña lo que compartes y nada más. Es el que conviene abrir a internet.
+- **Dirección pública** en Ajustes, para que los enlaces salgan con la que usan otros.
+- **Modo nube,** para quien quiera dar cuentas a otras personas: un subdominio y un archivo de datos por cuenta, alta por invitación, límite de espacio y cierre de cuenta inmediato (`compose.cloud.yml`).
+
+### Corregido
+
+- Las notas ahora se llaman "Notas privadas", para no confundirlas con una reseña.
+- Fuera de la sesión, el avance de una serie no decía la temporada.
+
 ## 0.4.0 - 27 de diciembre de 2026
 
 ### Nuevo

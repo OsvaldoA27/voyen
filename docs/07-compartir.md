@@ -1,6 +1,6 @@
 # Compartir
 
-Construido en la versión 0.2.0. Pasa de "te recomiendo esto" a tenerlo en tu lista en un toque, aunque cada quien use su propio servidor. No es una red social: no hay muro, seguidores ni mensajes.
+Enlaces desde la versión 0.2.0; página pública y seguir a otros desde la 0.5.0. Pasa de "te recomiendo esto" a tenerlo en tu lista en un toque, aunque cada quien use su propio servidor. No es una red social: no hay muro, contador de seguidores ni mensajes.
 
 ## Qué se comparte
 
@@ -44,9 +44,41 @@ Abrir `/recibir` nunca agrega nada por sí solo.
 - Se pide a los buscadores que no indexen las páginas.
 - Lo recibido es texto ajeno: tamaño limitado, validado, sin HTML y sin acceso a direcciones privadas.
 
-## Límite
+## Tu página pública
 
-Si tu servidor solo existe en tu casa o en Tailscale, nadie más puede abrir el enlace. La app lo avisa. Se resuelve publicando solo `/c/`, `/api/public/` y los archivos de la web en el proxy, o mandando el archivo.
+`https://tu-voyen/u/ana`. Se enciende en Ajustes, Perfil. Lleva tu nombre, una presentación, hasta diez enlaces a otros sitios y los apartados que elijas:
+
+| Apartado | De inicio |
+|---|---|
+| Favoritas, en curso y reseñas | Encendido |
+| Calificaciones, historial por día, pendientes, listas y números del año | Apagado |
+
+- **Reseña y nota son distintas.** La nota nunca sale. La reseña se escribe en la ficha y puede avisar que tiene spoilers: entonces no se lee sin pedirlo, ni viaja en el canal Atom.
+- **Ocultar una obra** la quita de todos los apartados, de tus listas compartidas y de tu año.
+- Las listas salen una por una, no todas de golpe.
+- A los buscadores se les pide no mostrarla, salvo que lo permitas.
+- Un perfil infantil no puede tener página.
+
+## Seguir a alguien
+
+En Gente se pega la dirección de su página, o se pulsa "Seguir en mi Voyen" desde ella. Tu Voyen la lee cada hora y guarda una copia. La otra persona no recibe aviso.
+
+- **Novedades:** sus reseñas y lo que anotó, si publica su historial.
+- **Comparar:** en cuántas obras coinciden de las que calificaron los dos, lo que le gustó y no has visto, lo que ambos tienen pendiente y en qué no coinciden. Hace falta que publique sus calificaciones.
+- Si apaga su página, tu copia se vacía en la siguiente lectura.
+- Solo quien administra puede seguir una dirección de una red privada.
+
+Quien no usa Voyen puede leer el canal Atom: `/api/public/u/ana/feed.xml`.
+
+## Abrirla a internet
+
+Si tu servidor solo existe en tu casa o en Tailscale, nadie más puede abrir tus enlaces. La app lo avisa. Lo recomendable no es exponer todo Voyen, sino el puerto público:
+
+    docker compose -f compose.yml -f compose.public.yml up -d --build
+
+El puerto 4749 solo sirve `/u/`, `/c/` y sus imágenes. Iniciar sesión, la biblioteca y los ajustes no existen ahí. Ponle delante tu proxy, un túnel o Tailscale Funnel (`tailscale funnel --bg --https=8443 4749`), y escribe esa dirección en Ajustes, Cuenta y servidor, Dirección pública.
+
+Sin publicar nada, también puedes mandar el archivo.
 
 ## Después, si la comunidad lo pide
 
