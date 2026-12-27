@@ -13,7 +13,7 @@ Empezar por la nube obligaría a pagar servidores, custodiar historiales ajenos 
 La instalación como app exige HTTPS fuera de `localhost`. Dos caminos:
 
 - **Tailscale.** Red privada entre tus equipos. No abre nada a internet y `tailscale serve 4747` da HTTPS.
-- **Proxy inverso con dominio propio** (Caddy, por ejemplo). En ese caso pon `TRUST_PROXY=1`.
+- **Proxy inverso con dominio propio** (Caddy, por ejemplo). En ese caso responde que sí a "¿Hay un proxy inverso tuyo delante?" en Ajustes.
 
 ## Bases que ya están en el código
 

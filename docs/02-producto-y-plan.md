@@ -15,7 +15,9 @@
 | Web | React + Vite, instalable | Una app detrás de sesión no gana nada con render en servidor |
 | Estilos | CSS propio con variables | La marca no debe parecerse a una librería |
 | Idiomas | Español e inglés desde el inicio | Añadirlos después cuesta más; es petición abierta en Ryot |
-| Licencia | Pendiente, la decide el autor al publicar | Recomendada: AGPL-3.0, obliga a compartir mejoras incluso si se ofrece como servicio |
+| Licencia | AGPL-3.0-only | Permite ofrecerlo como servicio y obliga a compartir las mejoras a quien lo haga con una versión modificada |
+| Listas largas | "Ver más", no páginas | Conserva el lugar donde ibas. El diario se agrupa por mes y salta a una fecha |
+| Plataformas | Vista de la biblioteca, no una sección aparte | La pregunta diaria es en qué voy, no dónde |
 
 ## Reglas del modelo
 
@@ -24,7 +26,21 @@
 3. **Repetir no borra.** Volver a ver una serie abre una vuelta nueva y conserva la anterior.
 4. **Un canal es una obra; sus videos son eventos.** Así 5,000 videos de YouTube no entierran la biblioteca.
 5. **Ante la duda, preguntar.** Una captura sin coincidencia exacta va a "Por confirmar". Al resolverla se guarda el alias.
-6. **Al día no es pendiente.** Una serie vista hasta el último episodio emitido sale de "Sigue con" y vuelve sola cuando hay uno nuevo.
+6. **Al día no es pendiente.** Una serie vista hasta el último episodio emitido sale de "Seguir" y vuelve sola cuando hay uno nuevo.
+
+7. **Una temporada no es otra obra.** Las temporadas viven dentro de la serie. Si la fuente las separa, como suele pasar en anime, se enlazan como relacionadas y pueden formar una saga.
+8. **Una versión es una etiqueta.** Extendida, doblada u otra edición no duplican la obra.
+
+## Qué sale en el banner de Inicio
+
+No son los primeros ni los últimos, sino lo más útil de retomar, sin repetir y con seis como máximo:
+
+1. Donde te quedaste.
+2. Hasta dos con episodio nuevo en los últimos 14 días.
+3. La que está por terminar, desde 80%.
+4. La que olvidaste hace más de 30 días.
+5. Un pendiente que cambia cada día.
+6. Otras en curso, hasta juntar cinco.
 
 ## Alcance de la versión 1
 
@@ -43,10 +59,13 @@
 - [x] Exportar, restaurar y respaldar
 - [x] App instalable con "compartir a Voyen"
 - [x] Docker
+- [x] Banner de Inicio, abrir en el servicio, sagas y vistas por plataforma
+- [x] Calendario, avisos y configuración desde la interfaz
+- [x] Asistente de IA por MCP, con permisos y deshacer
 
 ## Fuera de la versión 1, a propósito
 
-Red social, recomendaciones con IA, música, app nativa (sus bases están en `06-movil-y-nube.md`), varios usuarios en la interfaz, descarga o reproducción de contenido.
+Red social, recomendaciones generadas por Voyen (un asistente conectado sí puede sugerir a partir de tu lista), música, app nativa (sus bases están en `06-movil-y-nube.md`), varios usuarios en la interfaz, descarga o reproducción de contenido.
 
 ## Fases
 

@@ -27,6 +27,14 @@ Bricolage Grotesque en títulos y en la frase "Voy en"; Figtree en lo demás. Pe
 
 De esas apps se toma la imagen ancha, las filas horizontales y el uso de toda la pantalla. No se toma el catálogo infinito: cada portada muestra tu avance y su botón para registrar lo siguiente. Si la fuente no tiene imagen ancha, se usa la portada desenfocada. En la ficha la imagen siempre va desenfocada porque lleva texto encima.
 
+## Piezas
+
+- **Banner:** la imagen se funde con la primera fila. Cambia cada 9 segundos y se detiene al tocarlo, enfocarlo o pasar el puntero. No gira con movimiento reducido.
+- **Seguir:** tarjetas horizontales con el avance. Las demás filas usan portadas verticales.
+- **Listas desplegables:** un solo componente, `Select`. No se usan `select` sueltos.
+- **Ajustes:** cinco pestañas. Lo que se usa una vez queda plegado.
+- **Landing:** cada sección tiene una composición distinta y enseña la app real. No se dibujan pantallas falsas.
+
 ## Reglas
 
 - Cuadrícula de 4 px. Radios: 8 a 10 en controles, 12 a 16 en paneles.

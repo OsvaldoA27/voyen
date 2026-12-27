@@ -115,6 +115,29 @@ Los datos de Trakt y Omniphile vienen de blogs de competidores suyos.
 | Privacidad | Todo local; la extensión pide permiso sitio por sitio |
 | Licencias al abrirlo | Solo fuentes que admiten uso no comercial; ningún código copiado de Ryot, Yamtrack o MAL-Sync |
 
+## 8. Qué se trajo del mercado
+
+| Función | Cómo quedó en Voyen |
+|---|---|
+| Calendario de estrenos | Suscripción iCalendar con dirección secreta |
+| Avisos | Resumen matutino por ntfy, Discord o Gotify |
+| Calificación por episodio | En cada registro, además de la de la obra |
+| Sagas y secuelas | Enlace automático si la fuente las conoce, y sagas propias |
+| Dónde ver | Botón que abre la página exacta, la obra en el servicio o su buscador |
+| Vistas agrupadas | Biblioteca por plataforma y por saga |
+| Asistente de IA | Servidor MCP propio |
+
+**Para después:** perfil público de solo lectura, Audiobookshelf, Kodi, Stremio, Komga, importar de Trakt y Simkl, música y listas compartidas.
+
+### Referencia para el asistente: Drasil
+
+Se revisó el servidor MCP de Drasil (repositorio `yggdrasil`). De ahí vienen los niveles de permiso, saber qué asistente hizo cada cambio, poder deshacerlo y tratar el contenido como datos y no como instrucciones. Voyen cambia cuatro cosas:
+
+- Funciona por HTTP en el mismo puerto, no como proceso local, así que también sirve a distancia.
+- Son 11 herramientas y no unas 80: el modelo elige mejor y gasta menos contexto.
+- Los permisos los aplica el servidor. Un acceso de asistente no abre la API ni al revés.
+- Comprueba errores típicos de un modelo: temporada sin indicar, episodio que no existe, fecha futura o registro repetido.
+
 ## Fuentes
 
 - https://github.com/IgnisDa/ryot y https://demo.ryot.io

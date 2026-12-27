@@ -22,6 +22,7 @@ Base: `/api`. JSON en ambos sentidos. Los errores responden `{ "error": "mensaje
 | `GET /home` | En qué vas, próximos, pendientes y lo último |
 | `GET /search?q=&kind=` | Busca en tu biblioteca y en las fuentes |
 | `GET /library?kind=&status=&q=&tag=&platform=&sort=&offset=` | Biblioteca |
+| `GET /groups?by=platform\|saga` | Biblioteca agrupada |
 | `GET /facets` | Valores para filtros |
 | `POST /works` | Agrega desde una fuente o con `manual` |
 | `GET · PATCH · DELETE /works/:id` | Ficha |
@@ -52,4 +53,19 @@ curl -X POST http://localhost:4747/api/works/12/events \
 
 ## Solo con sesión *
 
-`/me/settings`, `/me/password`, `/tokens`, `/import/*`, `/export.json`, `/export.csv`, `/restore`, `/kinds`, `/subscriptions`.
+`/me/settings`, `/me/password`, `/tokens`, `/import/*`, `/export.json`, `/export.csv`, `/restore`, `/kinds`, `/subscriptions`, `/server`, `/me/calendar`, `/me/tmdb-test`, `/me/notify-test`, `/ai-changes`.
+
+`POST /tokens` acepta `scope`: `app` (por defecto), `ai-read` o `ai-write`.
+
+## MCP
+
+`POST /api/mcp`, JSON-RPC sobre HTTP, con `Authorization: Bearer <acceso de asistente>`. Acepta el protocolo 2026-07-28 y los anteriores desde 2024-11-05.
+
+| Herramienta | Permiso | Uso |
+|---|---|---|
+| `overview` | Leer | En qué vas y qué sigue |
+| `search_library` · `get_work` | Leer | Buscar en lo tuyo y ver una obra |
+| `history` · `stats` · `groups` | Leer | Diario, números y agrupaciones |
+| `find_titles` | Leer | Buscar en las fuentes externas |
+| `add_work` · `log_progress` · `update_work` | Anotar | Agregar, registrar y cambiar estado o notas |
+| `undo_change` | Anotar | Deshacer un cambio del asistente |

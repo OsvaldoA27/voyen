@@ -61,6 +61,13 @@ const privacy = (): Block[] => [
     ),
   ],
   [
+    t('Asistentes de IA', 'AI assistants'),
+    t(
+      'Es opcional y viene apagado. Si conectas uno, lo que consulta de tu biblioteca e historial, incluidas tus notas, se envía al proveedor de ese asistente y queda sujeto a sus condiciones. No puede ver tu contraseña, tus claves ni tus ajustes, y puedes revocar su acceso.',
+      'This is optional and off by default. If you connect one, what it reads from your library and history, including your notes, is sent to that assistant\u2019s provider under its own terms. It cannot see your password, keys or settings, and you can revoke its access.',
+    ),
+  ],
+  [
     t('La extensión', 'The extension'),
     t(
       'Lee el título, el avance y la dirección de la página solo en los sitios que autorizas, y los envía solo a tu Voyen. Puedes retirar el permiso en cualquier momento.',

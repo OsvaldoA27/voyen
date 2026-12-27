@@ -3,9 +3,9 @@
 Un proceso de Node sirve la API y la web compilada. Los datos viven en un archivo SQLite dentro de `DATA_DIR`, junto con las portadas y los respaldos.
 
 ```
-web, extensión, Plex, Jellyfin, app futura
-                  |
-              API REST (Hono)
+web, extensión, Plex, Jellyfin, app futura     asistente de IA
+                  |                                  |
+              API REST (Hono)                   MCP (/api/mcp)
                   |
    reglas (library, capture, stats, importers)
           |                     |
@@ -21,6 +21,11 @@ web, extensión, Plex, Jellyfin, app futura
 | `capture.ts` | Decide qué hacer con lo que llega de fuera |
 | `importers.ts` | Netflix, YouTube, Letterboxd, Goodreads, MyAnimeList |
 | `providers.ts` | Una entrada por fuente, todas con la misma forma: `search` y `details` |
+| `places.ts` | Servicios donde ver la obra y a dónde lleva el botón |
+| `groups.ts` | Biblioteca por plataforma y por saga |
+| `notices.ts` | Calendario y avisos de estrenos |
+| `mcp.ts` · `assistant.ts` | Herramientas del asistente, y registro de sus cambios para deshacerlos |
+| `config.ts` | Ajustes del servidor; las variables de entorno mandan |
 | `net.ts` | Salidas a internet: esperas por servidor y bloqueo de direcciones privadas |
 | `jobs.ts` | Tareas de fondo, imágenes y respaldo |
 | `stats.ts` · `portability.ts` · `auth.ts` · `db.ts` | Números, exportar y restaurar, acceso, base y migraciones |
@@ -42,6 +47,14 @@ Las reglas no conocen HTTP y las rutas no contienen reglas. Agregar una fuente e
 - **Cambiar la contraseña cierra las demás sesiones, no los accesos.** Los de la extensión y el teléfono se revocan en Ajustes.
 - **Las direcciones que vienen de fuera** se revisan al conectar, no antes, para que un cambio de DNS no abra la red local.
 
+- **Un acceso tiene un solo alcance:** `app`, `ai-read` o `ai-write`. El de un asistente no abre la API y el de una app no abre MCP.
+- **Deshacer no pisa lo que cambiaste después.** Si editaste lo mismo a mano, el cambio del asistente se queda.
+- **Las portadas se reducen al guardarlas** (480 px; fondos, 1920 px) en WebP con `sharp`, la única dependencia nativa.
+- **El índice `events_work` cubre las consultas de avance.** Quitarle columnas vuelve a leer la tabla completa.
+
 ## Límites conocidos
+
+- MCP usa un acceso fijo, sin OAuth. Los conectores web que lo exigen no se conectan; Claude Code y los clientes que aceptan cabeceras, sí.
+- Los avisos no salen a direcciones privadas, así que un ntfy en la red local no funciona.
 
 Los atajos deliberados están marcados con `ponytail:` en el código. El principal: el contador de intentos de contraseña vive en memoria y se reinicia con el servidor.
