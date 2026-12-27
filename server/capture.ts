@@ -11,6 +11,9 @@ export type CaptureInput = LogInput & {
   coverUrl?: string | null
   year?: number | null
   externalIds?: { provider: string; externalId: string }[]
+  total?: number | null
+  /** La fuente sabe con certeza qué obra es: si no la tienes, se agrega en lugar de preguntar. */
+  sure?: boolean
 }
 export type CaptureResult = {
   status: 'logged' | 'duplicate' | 'pending' | 'ignored'
@@ -78,15 +81,15 @@ export function capture(db: DB, userId: number, c: CaptureInput): CaptureResult 
     if (db.get('select 1 from ignored where user_id=? and norm=?', userId, n)) return { status: 'ignored' }
     let ids = findExact(db, userId, c)
     // En YouTube el canal es exacto: no hay nada que preguntar.
-    if (!ids.length && kind.slug === 'channel') {
-      const x = c.externalIds?.[0],
-        id = saveWork(db, userId, {
-          kind: 'channel',
-          title: c.title,
-          provider: x?.provider,
-          externalId: x?.externalId,
-          coverUrl: c.coverUrl,
-        })
+    if (!ids.length && (kind.slug === 'channel' || c.sure)) {
+      const id = saveWork(db, userId, {
+        kind: c.kind,
+        title: c.title,
+        creator: c.creator,
+        coverUrl: c.coverUrl,
+        total: c.total,
+        also: c.externalIds,
+      })
       ensureEntry(db, userId, id, 'active')
       ids = [id]
     }

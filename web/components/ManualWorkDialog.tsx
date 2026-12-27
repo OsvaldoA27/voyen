@@ -55,7 +55,7 @@ export function ManualWorkDialog({
           <Field label={t('Año', 'Year')}>
             <input className="input" name="year" type="number" min={0} max={2200} />
           </Field>
-          <Field label={t('Total de capítulos o páginas', 'Total chapters or pages')}>
+          <Field label={t('Total de capítulos, páginas o minutos', 'Total chapters, pages or minutes')}>
             <input className="input" name="total" type="number" min={0} />
           </Field>
         </div>

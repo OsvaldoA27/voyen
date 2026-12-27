@@ -125,7 +125,7 @@ export function LogDialog({
             </Field>
           </div>
         ) : mode === 'position' ? (
-          <Field label={t('¿En qué página vas?', 'What page are you on?')}>
+          <Field label={t(`¿En qué ${unit} vas?`, `What ${unit} are you on?`)}>
             <input
               className="input"
               name="number"
@@ -138,7 +138,7 @@ export function LogDialog({
               defaultValue={event?.number ?? ''}
               placeholder={
                 work.progress?.number
-                  ? t(`Ibas en la ${work.progress.number}`, `You were on ${work.progress.number}`)
+                  ? t(`Lo último: ${work.progress.number}`, `Last: ${work.progress.number}`)
                   : undefined
               }
             />

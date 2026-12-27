@@ -79,15 +79,15 @@ export function musicRoutes(app: App, { db, dataDir }: Kit) {
     sendFile(c, await M.albumArt(db, join(dataDir, 'covers'), U(c), id(c)), 'private, max-age=2592000'),
   )
 }
-export function linkRoutes(app: App, { db }: Kit) {
+export function linkRoutes(app: App, { db, dataDir }: Kit) {
   app.get('/api/links', adult, c => c.json(links(db, U(c))))
   app.post('/api/links', adult, async c => {
     const b = await body(c, z.object({ kind: z.string().max(40), config: z.unknown() }))
-    return c.json({ id: await addLink(db, U(c), b.kind, b.config, c.get('role') === 'admin') }, 201)
+    return c.json({ id: await addLink(db, dataDir, U(c), b.kind, b.config, c.get('role') === 'admin') }, 201)
   })
   app.post('/api/links/:id/sync', adult, c => {
     if (!links(db, U(c)).some(l => l.id === id(c))) throw new AppError(404, 'No existe')
-    void syncLink(db, id(c))
+    void syncLink(db, dataDir, id(c))
     return c.json({ ok: true }, 202)
   })
   app.delete('/api/links/:id', adult, c => {

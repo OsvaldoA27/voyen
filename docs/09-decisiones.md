@@ -33,6 +33,8 @@ Registro corto: qué se decidió, por qué y qué la haría cambiar. Las del arr
 | D27 | La misma canción de dos fuentes a menos de 10 minutos cuenta una vez | Un servicio anota al empezar y otro al acabar. De la misma fuente sí cuenta: es alguien repitiéndola | Alguien reporta pérdidas |
 | D28 | Cada servicio conectado es un archivo en `server/links/` y todos se leen cada 15 minutos | Agregar uno no toca rutas, tareas ni pantallas | No se prevé |
 | D29 | Todo cambio llega a `master` por solicitud, con verificación obligatoria y sin excepción para quien administra | El repositorio es público. Cero aprobaciones porque hoy hay una sola persona | Se suma otra persona: se exige una aprobación |
+| D30 | El audiolibro es un tipo aparte del libro y avanza por minuto | Una página y un minuto no se convierten entre sí sin inventar | No se prevé |
+| D31 | Un tomo leído en Komga no mueve el avance de un manga que ya sigues | Voyen cuenta manga por capítulos, y el tomo 3 no es el capítulo 3. Si no lo seguías, se lleva como cómic, por número | Una fuente libre da qué capítulos trae cada tomo |
 
 ## Cómo agregar algo
 

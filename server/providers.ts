@@ -274,7 +274,7 @@ const mangabaka: Provider = {
 
 const openlibrary: Provider = {
   name: 'Open Library',
-  kinds: ['book', 'comic'],
+  kinds: ['book', 'audiobook', 'comic'],
   credit: { text: 'Datos de libros de Open Library', url: 'https://openlibrary.org' },
   async search(q, kind) {
     const r = await fetchJson(

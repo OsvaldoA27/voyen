@@ -189,7 +189,7 @@ export const refreshStale = (db: DB, limit = 20) =>
 export type Job = { running: boolean; done: number; total: number; matched: number }
 const jobs = new Map<number, Job>()
 export const jobOf = (userId: number) => jobs.get(userId) ?? null
-const LINKABLE = "('movie','tv','anime','manga','novel','book','game')"
+const LINKABLE = "('movie','tv','anime','manga','novel','book','audiobook','game')"
 export const unlinked = (db: DB, userId: number) =>
   db.all(
     `select w.id,w.title,w.kind,w.year from works w join entries e on e.work_id=w.id where e.user_id=? and w.refreshed_at is null and w.kind in ${LINKABLE} order by e.updated_at desc`,
@@ -252,6 +252,14 @@ export const shrink = (body: Uint8Array, art: Art) =>
     .resize({ width: art === 'cover' ? 480 : 1920, withoutEnlargement: true })
     .webp({ quality: art === 'cover' ? 80 : 72 })
     .toBuffer()
+
+/** Guarda una portada que ya se tiene en la mano, sin dirección de dónde volver a bajarla. */
+export async function keepCover(db: DB, dir: string, workId: number, body: Uint8Array) {
+  const small = await shrink(body, 'cover')
+  mkdirSync(dir, { recursive: true })
+  writeFileSync(join(dir, `${workId}.webp`), small)
+  db.run('update works set cover_file=? where id=?', `${workId}.webp`, workId)
+}
 
 const inflight = new Map<string, Promise<string | null>>()
 /** Copia local de la portada o de la imagen ancha de una obra. Se descarga la primera vez que se pide. */

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import type { LinkInfo } from '../../server/links.ts'
 import { Chips } from './Chips.tsx'
@@ -12,6 +12,10 @@ import { t } from '../lib/i18n.ts'
 import { useMe } from '../lib/session.ts'
 
 type FieldDef = { name: string; label: string; secret?: boolean; url?: string }
+const server = (example: string) => (): FieldDef[] => [
+  { name: 'url', label: t('Dirección del servidor', 'Server address'), url: example },
+  { name: 'key', label: t('Clave de API', 'API key'), secret: true },
+]
 /** Cómo se presenta cada servicio de `server/links/`. */
 const SERVICES: Record<string, { name: string; admin?: boolean; help: () => string; fields: () => FieldDef[] }> = {
   listenbrainz: {
@@ -22,6 +26,26 @@ const SERVICES: Record<string, { name: string; admin?: boolean; help: () => stri
         'Free and open. On listenbrainz.org, Settings, Connect services, you can link your Spotify account: what you play there arrives here on its own.',
       ),
     fields: () => [{ name: 'user', label: t('Usuario de ListenBrainz', 'ListenBrainz user') }],
+  },
+  audiobookshelf: {
+    name: 'Audiobookshelf',
+    admin: true,
+    help: () =>
+      t(
+        'Anota cada sesión de tus audiolibros con el minuto en que quedaste, y los episodios de podcast que terminas. En Audiobookshelf, crea la clave en Ajustes, Claves de API.',
+        'Logs every audiobook session with the minute you stopped at, and the podcast episodes you finish. In Audiobookshelf, create the key in Settings, API Keys.',
+      ),
+    fields: server('http://192.168.1.10:13378'),
+  },
+  komga: {
+    name: 'Komga',
+    admin: true,
+    help: () =>
+      t(
+        'Anota cada número, tomo o capítulo que terminas. En Komga, crea la clave en Mi cuenta, Claves de API.',
+        'Logs every issue, volume or chapter you finish. In Komga, create the key in My account, API Keys.',
+      ),
+    fields: server('http://192.168.1.10:25600'),
   },
   lastfm: {
     name: 'Last.fm',
@@ -46,18 +70,19 @@ export function LinksSection({ kinds, title, about }: { kinds: string[]; title: 
     [busy, act] = useAct()
   const q = useQuery<LinkInfo[]>({
     queryKey: ['links'],
-    queryFn: async () => {
-      const l = await api<LinkInfo[]>('/links'),
-        was = qc.getQueryData<LinkInfo[]>(['links'])
-      // Terminó una lectura: lo que se ve en pantalla ya cambió.
-      if (was?.some(x => x.running && !l.find(y => y.id === x.id)?.running)) {
-        refresh()
-        qc.invalidateQueries({ queryKey: ['me'] })
-      }
-      return l
-    },
-    refetchInterval: x => (x.state.data?.some(l => l.running) ? 2000 : false),
+    queryFn: () => api('/links'),
+    refetchInterval: x => (x.state.data?.some(l => l.running) ? 1000 : false),
   })
+  // Al terminar una lectura, lo que se ve en pantalla ya cambió.
+  const running = !!q.data?.some(l => l.running),
+    was = useRef(false)
+  useEffect(() => {
+    if (was.current && !running) {
+      refresh()
+      qc.invalidateQueries({ queryKey: ['me'] })
+    }
+    was.current = running
+  }, [running])
   if (!can.length) return null
   const mine = q.data?.filter(l => kinds.includes(l.kind)) ?? [],
     s = SERVICES[kind]

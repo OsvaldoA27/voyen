@@ -1,7 +1,11 @@
+import { join } from 'node:path'
 import { z } from 'zod'
 import { type DB, now } from './db.ts'
 import { AppError } from './errors.ts'
 import { patient } from './net.ts'
+import { audiobookshelf } from './links/audiobookshelf.ts'
+import { komga } from './links/komga.ts'
+import { keepCover, linkAll } from './jobs.ts'
 import { lastfm } from './links/lastfm.ts'
 import { listenbrainz } from './links/listenbrainz.ts'
 
@@ -17,10 +21,12 @@ export type Service<C = any> = {
   local?: boolean
   /** Comprueba los datos y devuelve cómo llamarla en la lista. */
   check: (c: C) => Promise<string>
+  /** La portada de una obra por su número en ese servidor. Se usa si ninguna fuente la tiene. */
+  cover?: (c: C, externalId: string) => Promise<Uint8Array>
   /** Trae lo nuevo. Guarda el avance con `save` para no repetir trabajo si se corta. */
   sync: (o: { db: DB; user: number; config: C; cursor: string; save: (cursor: string) => void }) => Promise<void>
 }
-export const SERVICES: Record<string, Service> = { listenbrainz, lastfm }
+export const SERVICES: Record<string, Service> = { listenbrainz, lastfm, audiobookshelf, komga }
 
 export type LinkInfo = {
   id: number
@@ -37,7 +43,7 @@ export const links = (db: DB, userId: number): LinkInfo[] =>
     running: running.has(r.id),
   }))
 
-export async function addLink(db: DB, userId: number, kind: string, raw: unknown, isAdmin: boolean) {
+export async function addLink(db: DB, dir: string, userId: number, kind: string, raw: unknown, isAdmin: boolean) {
   const s = Object.hasOwn(SERVICES, kind) ? SERVICES[kind] : null
   if (!s) throw new AppError(404, 'No existe')
   if (s.local && !isAdmin) throw new AppError(403, 'Solo quien administra puede hacer esto')
@@ -56,23 +62,25 @@ export async function addLink(db: DB, userId: number, kind: string, raw: unknown
     JSON.stringify(r.data),
     now(),
   )
-  void syncLink(db, Number(lastInsertRowid))
+  void syncLink(db, dir, Number(lastInsertRowid))
   return Number(lastInsertRowid)
 }
 export const removeLink = (db: DB, userId: number, id: number) =>
   db.run('delete from links where id=? and user_id=?', id, userId)
 
-export async function syncLink(db: DB, id: number) {
+export async function syncLink(db: DB, dir: string, id: number) {
   const l = db.get('select * from links where id=?', id)
   if (!l || running.has(id)) return
   running.add(id)
+  const s = SERVICES[l.kind],
+    config = JSON.parse(l.config)
   let error: string | null = null
   try {
     await patient.run(true, () =>
-      SERVICES[l.kind].sync({
+      s.sync({
         db,
         user: l.user_id,
-        config: JSON.parse(l.config),
+        config,
         cursor: l.cursor,
         save: c => {
           // Se pudo quitar a medio camino: no se sigue escribiendo.
@@ -81,17 +89,29 @@ export async function syncLink(db: DB, id: number) {
         },
       }),
     )
+    if (s.cover)
+      for (const w of db.all(
+        `select w.id, x.external_id x from works w join external_ids x on x.work_id=w.id
+        where w.user_id=? and x.provider=? and w.cover_url is null and w.cover_file is null`,
+        l.user_id,
+        l.kind,
+      ))
+        await s
+          .cover(config, w.x)
+          .then(b => keepCover(db, join(dir, 'covers'), w.id, b))
+          .catch(() => {}) // Sin portada se ve el icono del tipo.
   } catch (e) {
     error = e instanceof AppError ? e.message : 'No se pudo leer'
     if (!(e instanceof AppError)) console.error(`Conexión ${l.kind}:`, e)
-  } finally {
-    running.delete(id)
   }
   db.run('update links set synced_at=?, error=? where id=?', now(), error, id)
+  running.delete(id)
+  // Estos servidores dan poco más que el título: sinopsis, año y demás se buscan en las fuentes de siempre.
+  if (s.local && process.env.NO_JOBS !== '1') void linkAll(db, l.user_id)
 }
 let all: Promise<void> | null = null
 /** Una tras otra: son tareas de fondo y no deben competir con lo que hay en pantalla. */
-export const syncAll = (db: DB) =>
+export const syncAll = (db: DB, dir: string) =>
   (all ??= (async () => {
-    for (const { id } of db.all('select id from links order by synced_at')) await syncLink(db, id)
+    for (const { id } of db.all('select id from links order by synced_at')) await syncLink(db, dir, id)
   })().finally(() => (all = null)))

@@ -375,8 +375,8 @@ export function logEvent(db: DB, userId: number, workId: number, i: LogInput): {
     const number = kind.mode === 'once' || kind.mode === 'time' ? null : (i.number ?? null)
     let from = number == null ? null : (i.numberFrom ?? null)
     if (kind.mode === 'position') {
-      if (number == null) throw new AppError(422, 'Indica en qué página vas')
-      if (row.total && number > row.total) throw new AppError(422, `Solo tiene ${row.total} páginas`)
+      if (number == null) throw new AppError(422, 'Indica hasta dónde llegaste')
+      if (row.total && number > row.total) throw new AppError(422, `Solo llega a ${row.total}`)
       const prev =
         db.get('select max(number) m from events where user_id=? and work_id=? and run=?', userId, workId, row.run)
           ?.m ?? 0

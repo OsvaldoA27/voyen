@@ -1,6 +1,6 @@
 // Tipos de medio. `mode` decide cómo se mide el avance:
 //   once: se ve completo de una vez · episodes: temporada + número
-//   count: capítulos sueltos · position: vas en la página N · time: sesiones de minutos
+//   count: capítulos sueltos · position: vas en la página o el minuto N · time: sesiones de minutos
 export type Mode = 'once' | 'episodes' | 'count' | 'position' | 'time'
 export type Kind = {
   slug: string
@@ -21,6 +21,7 @@ export const BUILTIN: Kind[] = [
   { slug: 'manga', mode: 'count', minutes: 6, group: 'comic' },
   { slug: 'novel', mode: 'count', minutes: 12, group: 'text' },
   { slug: 'book', mode: 'position', minutes: 1.6, group: 'text' },
+  { slug: 'audiobook', mode: 'position', minutes: 1, group: 'audio' },
   { slug: 'comic', mode: 'count', minutes: 20, group: 'comic' },
   { slug: 'channel', mode: 'count', minutes: 12, group: 'channel' },
   { slug: 'video', mode: 'once', minutes: 12, group: 'video' },

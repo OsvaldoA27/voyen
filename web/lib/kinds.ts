@@ -25,6 +25,13 @@ const KIND: Record<string, () => [one: string, many: string, unit: string, short
     t('Pág. ', 'P. '),
     t('Anotar página', 'Log page'),
   ],
+  audiobook: () => [
+    t('Audiolibro', 'Audiobook'),
+    t('Audiolibros', 'Audiobooks'),
+    t('minuto', 'minute'),
+    'Min. ',
+    t('Anotar minuto', 'Log minute'),
+  ],
   comic: () => [t('Cómic', 'Comic'), t('Cómics', 'Comics'), t('número', 'issue'), '#', t('Ya leí', 'Read')],
   channel: () => [t('Canal', 'Channel'), t('Canales', 'Channels'), t('video', 'video'), '', t('Ya vi', 'Watched')],
   video: () => ['Video', 'Videos', '', '', t('Ya lo vi', 'Watched it')],

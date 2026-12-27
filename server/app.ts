@@ -455,7 +455,7 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
       kinds = isUrl ? ['video'] : kind ? [kind] : SEARCHABLE.filter(k => k !== 'video')
     const r = await searchAll(
       q,
-      kinds.filter(k => SEARCHABLE.includes(k) || k === 'comic'),
+      kinds.filter(k => SEARCHABLE.includes(k) || k === 'comic' || k === 'audiobook'),
       ctxFor(db, U(c)),
     )
     const owned = new Map(

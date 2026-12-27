@@ -18,6 +18,7 @@ import { type Me } from '../lib/types.ts'
 import { formData } from '../lib/form.ts'
 import { AssistantChanges, AssistantSection } from '../components/AssistantSection.tsx'
 import { Chips } from '../components/Chips.tsx'
+import { LinksSection } from '../components/LinksSection.tsx'
 import { MusicSection } from '../components/MusicSection.tsx'
 import { ConnectionsSection } from '../components/ConnectionsSection.tsx'
 import { Household, MyProfile, SharingAtHome } from '../components/ProfilesSection.tsx'
@@ -81,6 +82,19 @@ export default function Settings({ me }: { me: Me }) {
             <NoticesSection me={me} />
             <ConnectionsSection />
             <MusicSection />
+            {me.role === 'admin' && (
+              <section>
+                <h2>{t('Tus servidores', 'Your servers')}</h2>
+                <LinksSection
+                  kinds={['audiobookshelf', 'komga']}
+                  title={t('Audiolibros y cómics', 'Audiobooks and comics')}
+                  about={t(
+                    'Voyen los lee cada 15 minutos. Lo que tengas ahí y no aquí se agrega solo.',
+                    'Voyen reads them every 15 minutes. What you have there and not here is added on its own.',
+                  )}
+                />
+              </section>
+            )}
             {me.role === 'admin' && me.profiles > 1 && <MediaUsers meId={me.id} />}
           </>
         )}

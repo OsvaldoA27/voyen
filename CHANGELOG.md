@@ -5,6 +5,8 @@
 ### Nuevo
 
 - **Música.** Artistas, discos y canciones por periodo, con portada, tiempo, lo que suena ahora y tu historial. Se anota sola desde cualquier app que envíe a ListenBrainz (Web Scrobbler, Pano Scrobbler), desde tu cuenta de ListenBrainz o Last.fm, o trayendo tu historial de Spotify, YouTube Music y ListenBrainz.
+- **Audiobookshelf y Komga.** Voyen lee cada 15 minutos lo que oíste y leíste en tus servidores, con portada. Lo que no tenías se agrega solo.
+- **Audiolibros** como tipo propio, por minuto.
 - Los importadores aceptan el .zip o .gz tal como lo entrega cada servicio, y varios archivos a la vez.
 
 ### Cambia

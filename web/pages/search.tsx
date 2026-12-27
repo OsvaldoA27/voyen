@@ -10,7 +10,7 @@ import { type Hit, useAct, useDebounced, useSearch } from '../lib/hooks.ts'
 import { t } from '../lib/i18n.ts'
 import { toast } from '../lib/toast.ts'
 
-export const KINDS = ['movie', 'tv', 'anime', 'manga', 'novel', 'book', 'comic', 'game', 'podcast']
+export const KINDS = ['movie', 'tv', 'anime', 'manga', 'novel', 'book', 'audiobook', 'comic', 'game', 'podcast']
 
 export function Search() {
   const [sp, setSp] = useSearchParams(),
