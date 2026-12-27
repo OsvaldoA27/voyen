@@ -1,3 +1,4 @@
+import { Code } from './Code.tsx'
 import { Field } from './fields.tsx'
 import { api, qc } from '../lib/api.ts'
 import { formData } from '../lib/form.ts'
@@ -28,9 +29,7 @@ export function NoticesSection({ me }: { me: Me }) {
           <p className="legend">
             {t('Suscríbete a esta dirección desde tu calendario', 'Subscribe to this address from your calendar')}
           </p>
-          <code className="code">
-            {location.origin}/api/calendar/{p.calendarKey}.ics
-          </code>
+          <Code>{`${location.origin}/api/calendar/${p.calendarKey}.ics`}</Code>
           <p className="muted small">
             {t(
               'Quien la tenga puede ver tus estrenos, y nada más. El calendario debe poder llegar a tu Voyen.',

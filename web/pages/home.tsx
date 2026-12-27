@@ -32,7 +32,7 @@ export function Home() {
             <Link className="btn main-action big" href="/buscar">
               {t('Buscar algo', 'Find something')}
             </Link>
-            <Link className="btn big" href="/ajustes#importar">
+            <Link className="btn big" href="/ajustes?ver=datos">
               {t('Importar historial', 'Import history')}
             </Link>
           </div>
@@ -71,11 +71,12 @@ export function Home() {
       )}
       {!!rest.length && (
         <Shelf
-          title={t('También vas en', 'Also in progress')}
+          wide
+          title={t('Seguir', 'Continue')}
           more={
-            rest.length > 20 && (
+            h.continueTotal > 20 && (
               <Link className="link" href="/biblioteca?status=active">
-                {t(`Ver los ${h.continue.length}`, `See all ${h.continue.length}`)}
+                {t(`Ver los ${h.continueTotal}`, `See all ${h.continueTotal}`)}
               </Link>
             )
           }

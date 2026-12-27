@@ -3,7 +3,17 @@ import { CaretLeft, CaretRight } from '@phosphor-icons/react'
 import { t } from '../lib/i18n.ts'
 
 /** Fila horizontal de portadas. Se recorre con rueda, dedo, teclado o flechas. */
-export function Shelf({ title, more, children }: { title: string; more?: ReactNode; children: ReactNode }) {
+export function Shelf({
+  title,
+  more,
+  wide,
+  children,
+}: {
+  title: string
+  more?: ReactNode
+  wide?: boolean
+  children: ReactNode
+}) {
   const track = useRef<HTMLUListElement>(null)
   const [edge, setEdge] = useState({ start: true, end: true })
   const measure = () => {
@@ -48,7 +58,7 @@ export function Shelf({ title, more, children }: { title: string; more?: ReactNo
           )}
         </div>
       </div>
-      <ul ref={track} onScroll={measure}>
+      <ul ref={track} className={wide ? 'wide' : undefined} onScroll={measure}>
         {children}
       </ul>
     </section>

@@ -1,6 +1,7 @@
 import { Hono, type Context } from 'hono'
 import { getCookie, setCookie, deleteCookie } from 'hono/cookie'
 import { bodyLimit } from 'hono/body-limit'
+import { compress } from 'hono/compress'
 import { z } from 'zod'
 import { createReadStream, statSync } from 'node:fs'
 import { Readable } from 'node:stream'
@@ -14,6 +15,8 @@ import * as imp from './importers.ts'
 import * as jobs from './jobs.ts'
 import { stats } from './stats.ts'
 import { groups } from './groups.ts'
+import { changes, undo } from './assistant.ts'
+import { mcp } from './mcp.ts'
 import { config, saveConfig } from './config.ts'
 import { calendar, send } from './notices.ts'
 import { exportAll, exportCsv, restoreAll } from './portability.ts'
@@ -90,6 +93,7 @@ const Password = z.string().min(10, 'Usa al menos 10 caracteres').max(200)
 
 export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => string; secureCookie?: boolean }) {
   const app = new Hono<Env>()
+  app.use(compress())
   const body = async <T extends z.ZodType>(c: Context, s: T): Promise<z.output<T>> => {
     let j: unknown
     try {
@@ -245,6 +249,21 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
     return c.body(calendar(db, u.id), 200, { 'content-type': 'text/calendar; charset=utf-8' })
   })
 
+  // ---------- Asistentes de IA ----------
+  app.all('/api/mcp', c => {
+    if (c.req.method !== 'POST') return c.body(null, 405, { allow: 'POST' })
+    // Una página ajena abierta en el navegador no debe poder hablar con un Voyen local.
+    const origin = c.req.header('origin')
+    if (origin && (!URL.canParse(origin) || new URL(origin).host !== c.req.header('host')))
+      throw new AppError(403, 'Origen no permitido')
+    const a = auth.accessOf(db, /^Bearer (.+)$/i.exec(c.req.header('authorization') ?? '')?.[1] ?? '')
+    if (!a || a.scope === 'app')
+      return c.json({ error: 'Usa un acceso para asistentes, creado en Ajustes' }, 401, {
+        'www-authenticate': 'Bearer',
+      })
+    return mcp(c, db, a)
+  })
+
   // ---------- Con sesión o token ----------
   app.use('/api/*', async (c, next) => {
     const bearer = /^Bearer (.+)$/i.exec(c.req.header('authorization') ?? '')?.[1],
@@ -332,14 +351,17 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
   app.get('/api/tokens', owner, c =>
     c.json(
       db.all(
-        'select id,name,created_at as createdAt,last_used_at as lastUsedAt from tokens where user_id=? order by id desc',
+        'select id,name,scope,created_at as createdAt,last_used_at as lastUsedAt from tokens where user_id=? order by id desc',
         U(c),
       ),
     ),
   )
-  app.post('/api/tokens', owner, async c =>
-    c.json(auth.createToken(db, U(c), (await body(c, z.object({ name: str(60).min(1) }))).name), 201),
-  )
+  app.post('/api/tokens', owner, async c => {
+    const b = await body(c, z.object({ name: str(60).min(1), scope: z.enum(auth.SCOPES).default('app') }))
+    return c.json(auth.createToken(db, U(c), b.name, b.scope), 201)
+  })
+  app.get('/api/ai-changes', owner, c => c.json(changes(db, U(c))))
+  app.post('/api/ai-changes/:id/undo', owner, c => c.json(undo(db, U(c), id(c))))
   app.delete('/api/tokens/:id', owner, c => {
     db.run('delete from tokens where id=? and user_id=?', id(c), U(c))
     return c.json({ ok: true })

@@ -1,4 +1,4 @@
-import { DatabaseSync, type SQLInputValue } from 'node:sqlite'
+import { DatabaseSync, type SQLInputValue, type StatementSync } from 'node:sqlite'
 import { mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 
@@ -75,6 +75,19 @@ alter table entries add column saga text;
 alter table events add column rating real;
 `,
   `create table config (key text primary key, value text not null);`,
+  `
+alter table tokens add column scope text not null default 'app';
+create table ai_changes (
+  id integer primary key, user_id integer not null references users on delete cascade, who text not null, action text not null,
+  work_id integer references works on delete set null, title text not null, detail text not null, undo text not null,
+  created_at text not null, undone_at text
+);
+create index ai_changes_user on ai_changes(user_id, id);
+create index ai_changes_work on ai_changes(work_id);
+drop index events_work;
+create index events_work on events(user_id, work_id, run, platform, minutes);
+create index events_at on events(user_id, at, id);
+`,
 ]
 
 export type DB = ReturnType<typeof openDb>
@@ -87,11 +100,21 @@ export function openDb(file: string) {
   const { user_version: v } = raw.prepare('pragma user_version').get() as { user_version: number }
   if (v > MIGRATIONS.length) throw new Error(`La base de datos es de una versión más nueva (${v}). Actualiza Voyen.`)
   let depth = 0
+  // Preparar una consulta cuesta más que correrla, y una lista repite las mismas decenas de veces.
+  const ready = new Map<string, StatementSync>()
+  const prepare = (sql: string) => {
+    let s = ready.get(sql)
+    if (!s) {
+      if (ready.size > 400) ready.clear()
+      ready.set(sql, (s = raw.prepare(sql)))
+    }
+    return s
+  }
   const db = {
     raw,
-    get: (sql: string, ...p: SQLInputValue[]) => raw.prepare(sql).get(...p) as Row | undefined,
-    all: (sql: string, ...p: SQLInputValue[]) => raw.prepare(sql).all(...p) as Row[],
-    run: (sql: string, ...p: SQLInputValue[]) => raw.prepare(sql).run(...p),
+    get: (sql: string, ...p: SQLInputValue[]) => prepare(sql).get(...p) as Row | undefined,
+    all: (sql: string, ...p: SQLInputValue[]) => prepare(sql).all(...p) as Row[],
+    run: (sql: string, ...p: SQLInputValue[]) => prepare(sql).run(...p),
     // Anidable: solo la transacción externa confirma. `fn` debe ser síncrona.
     tx<T>(fn: () => T): T {
       if (depth) return fn()

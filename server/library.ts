@@ -695,7 +695,9 @@ export function home(db: DB, userId: number) {
   const going = active.filter(c => !c.progress.upToDate && c.kind !== 'channel')
   return {
     featured: featured(db, userId, going, today),
-    continue: going,
+    // Inicio enseña veinte; el resto está en la biblioteca.
+    continue: going.slice(0, 24),
+    continueTotal: going.length,
     upToDate: active.filter(c => c.progress.upToDate && c.kind !== 'channel').length,
     upcoming,
     planned,
@@ -711,10 +713,13 @@ export type Reason = 'last' | 'new' | 'ending' | 'idle' | 'planned' | 'active'
  * lo que está por terminar, lo que dejaste olvidado y un pendiente que cambia cada día.
  */
 export function featured(db: DB, userId: number, going: Card[], today: string) {
-  const out: (Card & { reason: Reason })[] = [],
+  const out: (Card & { reason: Reason; genres: string[]; summary: string | null })[] = [],
     ago = (n: number) => new Date(Date.parse(today) - n * 864e5).toISOString().slice(0, 10)
   const put = (reason: Reason, c?: Card) => {
-    if (c && out.length < 6 && !out.some(x => x.id === c.id)) out.push({ ...c, reason })
+    if (c && out.length < 6 && !out.some(x => x.id === c.id)) {
+      const w = db.get('select summary, genres from works where id=?', c.id)!
+      out.push({ ...c, reason, genres: JSON.parse(w.genres), summary: w.summary })
+    }
   }
   // Una portada vacía no invita a nada: lo que no tiene imagen se queda en la fila de abajo.
   const art = going.filter(c => c.backdrop || c.cover),
@@ -781,7 +786,7 @@ export function history(
   }
   const limit = f.limit ?? 60
   const rows = db.all(
-    `select v.*, w.title, w.kind, w.cover_url, w.cover_file, w.refreshed_at, w.created_at as wc from events v join works w on w.id=v.work_id where ${w.join(' and ')} order by v.at is null, v.at desc, v.id desc limit ?`,
+    `select v.*, w.title, w.kind, w.cover_url, w.cover_file, w.refreshed_at, w.created_at as wc from events v join works w on w.id=v.work_id where ${w.join(' and ')} order by ${f.workId ? 'v.at is null, ' : ''}v.at desc, v.id desc limit ?`,
     ...p,
     limit + 1,
   )

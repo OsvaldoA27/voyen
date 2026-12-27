@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { useSearchParams } from 'wouter'
+import { CaretRight } from '@phosphor-icons/react'
 import { useQuery } from '@tanstack/react-query'
 import type { stats } from '../../server/stats.ts'
 import { Confirm } from '../components/Modal.tsx'
@@ -14,41 +16,95 @@ import { t } from '../lib/i18n.ts'
 import { toast } from '../lib/toast.ts'
 import { type Me } from '../lib/types.ts'
 import { formData } from '../lib/form.ts'
+import { AssistantChanges, AssistantSection } from '../components/AssistantSection.tsx'
+import { Chips } from '../components/Chips.tsx'
 import { ConnectionsSection } from '../components/ConnectionsSection.tsx'
 import { ImportSection } from '../components/ImportSection.tsx'
 
+type Tab = '' | 'conexiones' | 'asistente' | 'datos' | 'cuenta'
+
 export default function Settings({ me }: { me: Me }) {
+  const [sp, setSp] = useSearchParams(),
+    tabs = [
+      ['', 'General'],
+      ['conexiones', t('Conexiones', 'Connections')],
+      ['asistente', t('Asistente de IA', 'AI assistant')],
+      ['datos', t('Tus datos', 'Your data')],
+      ['cuenta', t('Cuenta y servidor', 'Account and server')],
+    ] as const,
+    tab = (tabs.find(([k]) => k === sp.get('ver'))?.[0] ?? '') as Tab
   useEffect(() => {
     if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView()
   }, [])
   return (
     <div className="page">
       <h1>{t('Ajustes', 'Settings')}</h1>
-      <div className="settings">
-        <General me={me} />
-        <Tmdb me={me} />
-        <ConnectionsSection />
-        <NoticesSection me={me} />
-        <ServerSection me={me} />
-        <ImportSection />
-        <Subs />
-        <Kinds me={me} />
-        <Data />
-        <Account me={me} />
-        <section>
-          <h2>{t('Fuentes de datos', 'Data sources')}</h2>
-          <ul className="stack small soft" style={{ gap: 8 }}>
-            {me.credits.map(c => (
-              <li key={c.url}>
-                <External href={c.url}>{c.text}</External>
-              </li>
-            ))}
-          </ul>
-        </section>
+      <Chips<Tab>
+        label={t('Apartado', 'Section')}
+        value={tab}
+        options={tabs}
+        onPick={k => setSp(k ? { ver: k } : {}, { replace: true })}
+      />
+      <div className="settings" key={tab}>
+        {tab === '' && (
+          <>
+            <General me={me} />
+            <Subs />
+            <Kinds me={me} />
+          </>
+        )}
+        {tab === 'conexiones' && (
+          <>
+            <Tmdb me={me} />
+            <NoticesSection me={me} />
+            <ConnectionsSection />
+          </>
+        )}
+        {tab === 'asistente' && (
+          <>
+            <AssistantSection />
+            <AssistantChanges />
+          </>
+        )}
+        {tab === 'datos' && (
+          <>
+            <ImportSection />
+            <Data />
+          </>
+        )}
+        {tab === 'cuenta' && (
+          <>
+            <Account me={me} />
+            <ServerSection me={me} />
+            <Sources me={me} />
+          </>
+        )}
       </div>
     </div>
   )
 }
+const Sources = ({ me }: { me: Me }) => (
+  <section>
+    <h2>{t('Fuentes de datos', 'Data sources')}</h2>
+    <ul className="stack small soft" style={{ gap: 8 }}>
+      {me.credits.map(c => (
+        <li key={c.url}>
+          <External href={c.url}>{c.text}</External>
+        </li>
+      ))}
+    </ul>
+  </section>
+)
+/** Los formularios que se usan una vez quedan plegados: la página enseña lo que ya tienes. */
+const Fold = ({ label, children }: { label: string; children: ReactNode }) => (
+  <details className="fold">
+    <summary>
+      <CaretRight className="caret" size={16} aria-hidden />
+      {label}
+    </summary>
+    {children}
+  </details>
+)
 const save = async (b: object) => {
   await api('/me/settings', 'PATCH', b)
   await qc.invalidateQueries({ queryKey: ['me'] })
@@ -76,7 +132,18 @@ function General({ me }: { me: Me }) {
           label={t('Zona horaria', 'Time zone')}
           value={s.tz}
           onPick={tz => act(() => save({ tz }))}
-          options={(zones.includes(s.tz) ? zones : [s.tz, ...zones]).map(z => [z, z.replaceAll('_', ' ')] as const)}
+          options={(zones.includes(s.tz) ? zones : [s.tz, ...zones])
+            .map(
+              z =>
+                [
+                  z,
+                  z
+                    .replace(/^[^/]+\//, '')
+                    .replaceAll('/', ', ')
+                    .replaceAll('_', ' '),
+                ] as const,
+            )
+            .sort((a, b) => a[1].localeCompare(b[1]))}
         />
       </div>
       <p className="muted small">
@@ -169,36 +236,38 @@ function Subs() {
           </tbody>
         </table>
       )}
-      <form
-        onSubmit={e => {
-          const f = e.currentTarget,
-            d = formData(e)
-          act(async () => {
-            await api('/subscriptions', 'POST', {
-              platform: d.platform,
-              price: +d.price,
-              currency: d.currency.toUpperCase(),
+      <Fold label={t('Agregar suscripción', 'Add subscription')}>
+        <form
+          onSubmit={e => {
+            const f = e.currentTarget,
+              d = formData(e)
+            act(async () => {
+              await api('/subscriptions', 'POST', {
+                platform: d.platform,
+                price: +d.price,
+                currency: d.currency.toUpperCase(),
+              })
+              f.reset()
+              refresh()
             })
-            f.reset()
-            refresh()
-          })
-        }}
-        className="fields"
-        style={{ alignItems: 'end' }}
-      >
-        <Field label={t('Plataforma', 'Platform')}>
-          <input className="input" name="platform" required maxLength={80} />
-        </Field>
-        <Field label={t('Precio al mes', 'Price per month')}>
-          <input className="input" name="price" type="number" min={0} step="0.01" required />
-        </Field>
-        <Field label={t('Moneda', 'Currency')}>
-          <input className="input" name="currency" defaultValue="MXN" required pattern="[A-Za-z]{3}" />
-        </Field>
-        <button className="btn" disabled={busy}>
-          {t('Agregar', 'Add')}
-        </button>
-      </form>
+          }}
+          className="fields"
+          style={{ alignItems: 'end' }}
+        >
+          <Field label={t('Plataforma', 'Platform')}>
+            <input className="input" name="platform" required maxLength={80} />
+          </Field>
+          <Field label={t('Precio al mes', 'Price per month')}>
+            <input className="input" name="price" type="number" min={0} step="0.01" required />
+          </Field>
+          <Field label={t('Moneda', 'Currency')}>
+            <input className="input" name="currency" defaultValue="MXN" required pattern="[A-Za-z]{3}" />
+          </Field>
+          <button className="btn" disabled={busy}>
+            {t('Agregar', 'Add')}
+          </button>
+        </form>
+      </Fold>
     </section>
   )
 }
@@ -240,58 +309,60 @@ function Kinds({ me }: { me: Me }) {
           </tbody>
         </table>
       )}
-      <form
-        onSubmit={e => {
-          const f = e.currentTarget,
-            d = formData(e)
-          act(async () => {
-            await api('/kinds', 'POST', { ...d, minutes: +d.minutes })
-            f.reset()
-            again()
-          })
-        }}
-        className="fields"
-        style={{ alignItems: 'end' }}
-      >
-        <Field label={t('Nombre', 'Name')}>
-          <input
-            className="input"
-            name="label"
-            required
-            minLength={2}
-            maxLength={30}
-            placeholder={t('Concierto', 'Concert')}
+      <Fold label={t('Crear un tipo', 'Create a type')}>
+        <form
+          onSubmit={e => {
+            const f = e.currentTarget,
+              d = formData(e)
+            act(async () => {
+              await api('/kinds', 'POST', { ...d, minutes: +d.minutes })
+              f.reset()
+              again()
+            })
+          }}
+          className="fields"
+          style={{ alignItems: 'end' }}
+        >
+          <Field label={t('Nombre', 'Name')}>
+            <input
+              className="input"
+              name="label"
+              required
+              minLength={2}
+              maxLength={30}
+              placeholder={t('Concierto', 'Concert')}
+            />
+          </Field>
+          <Field label={t('En plural', 'Plural')}>
+            <input
+              className="input"
+              name="plural"
+              required
+              minLength={2}
+              maxLength={30}
+              placeholder={t('Conciertos', 'Concerts')}
+            />
+          </Field>
+          <Select
+            label={t('Se mide por', 'Measured by')}
+            name="mode"
+            options={[
+              ['once', t('Una sola vez', 'Just once')],
+              ['count', t('Partes numeradas', 'Numbered parts')],
+              ['time', t('Tiempo', 'Time')],
+            ]}
           />
-        </Field>
-        <Field label={t('En plural', 'Plural')}>
-          <input
-            className="input"
-            name="plural"
-            required
-            minLength={2}
-            maxLength={30}
-            placeholder={t('Conciertos', 'Concerts')}
-          />
-        </Field>
-        <Select
-          label={t('Se mide por', 'Measured by')}
-          name="mode"
-          options={[
-            ['once', t('Una sola vez', 'Just once')],
-            ['count', t('Partes numeradas', 'Numbered parts')],
-            ['time', t('Tiempo', 'Time')],
-          ]}
-        />
-        <Field label={t('Nombre de cada parte', 'Name of each part')}>
-          <input className="input" name="unit" maxLength={20} placeholder={t('lección', 'lesson')} />
-        </Field>
-        <Field label={t('Minutos aproximados', 'Approximate minutes')}>
-          <input className="input" name="minutes" type="number" min={1} max={1000} defaultValue={60} required />
-        </Field>
-        <button className="btn" disabled={busy}>
-          {t('Crear', 'Create')}
-        </button>
-      </form>
+          <Field label={t('Nombre de cada parte', 'Name of each part')}>
+            <input className="input" name="unit" maxLength={20} placeholder={t('lección', 'lesson')} />
+          </Field>
+          <Field label={t('Minutos aproximados', 'Approximate minutes')}>
+            <input className="input" name="minutes" type="number" min={1} max={1000} defaultValue={60} required />
+          </Field>
+          <button className="btn" disabled={busy}>
+            {t('Crear', 'Create')}
+          </button>
+        </form>
+      </Fold>
     </section>
   )
 }

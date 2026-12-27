@@ -403,7 +403,8 @@ textarea.input {
   cursor: pointer;
   padding-right: 40px;
   white-space: nowrap;
-  overflow: hidden;
+  overflow: clip;
+  overflow-clip-margin: content-box;
   text-overflow: ellipsis;
   background: var(--card) var(--caret) no-repeat right 12px center / 16px;
   transition: border-color 0.15s var(--ease);
@@ -626,7 +627,7 @@ textarea.input {
   isolation: isolate;
   display: grid;
   margin: calc(var(--gap) * -1) calc(var(--gap) * -1) 0;
-  min-height: clamp(480px, 66dvh, 800px);
+  min-height: clamp(520px, 80dvh, 1000px);
 }
 .lead .slide {
   display: flex;
@@ -638,7 +639,26 @@ textarea.input {
   animation: appear 0.45s var(--ease);
 }
 .lead:has(.turns) .slide {
-  padding-bottom: 72px;
+  padding-bottom: 76px;
+}
+/* La imagen sigue detrás de la primera fila, para que la portada no termine en un corte. */
+.lead .backdrop {
+  bottom: -120px;
+}
+.lead .about {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  max-width: 60ch;
+}
+.lead .next:empty {
+  display: none;
+}
+@media (max-width: 700px), (max-height: 760px) {
+  .lead .about {
+    display: none;
+  }
 }
 @keyframes appear {
   from {
@@ -657,8 +677,11 @@ textarea.input {
   display: flex;
   align-items: center;
 }
+.turn[aria-current='true'] {
+  width: 72px;
+}
 .turn {
-  width: 44px;
+  width: 40px;
   height: 40px;
   padding: 0 4px;
   border: 0;
@@ -756,6 +779,41 @@ textarea.input {
 }
 .continue .row {
   gap: 4px;
+}
+.shelf ul.wide {
+  grid-auto-columns: clamp(248px, 17.5vw, 400px);
+}
+.still {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.still .frame {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 9;
+  margin-bottom: 8px;
+  overflow: hidden;
+  border-radius: 10px;
+}
+.still .cover {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  border-radius: 0;
+}
+.still .tall .cover img {
+  object-position: 50% 22%;
+}
+.still .ribbon {
+  position: absolute;
+  inset: auto 0 0;
+}
+.still .left {
+  flex: none;
+}
+.still b {
+  font-weight: 500;
 }
 .continue .btn:not(.icon) {
   flex: 1;
@@ -1302,6 +1360,25 @@ td {
     13px/20px ui-monospace,
     monospace;
   user-select: all;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.code-box {
+  position: relative;
+}
+.code-box .btn {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+}
+.code-box:has(.btn) .code {
+  padding-right: 48px;
+}
+td .btn {
+  white-space: nowrap;
+}
+.fold > form {
+  margin-top: 16px;
 }
 
 input[type='search']::-webkit-search-cancel-button {
@@ -1327,8 +1404,8 @@ input[type='search']::-webkit-search-cancel-button {
   }
   .lead .backdrop img {
     width: 100%;
-    height: 58%;
-    mask-image: linear-gradient(0deg, transparent 8%, #000 70%);
+    height: 62%;
+    mask-image: linear-gradient(0deg, transparent 22%, #000 80%);
   }
 }
 @media (max-width: 760px) {
@@ -1389,6 +1466,16 @@ input[type='search']::-webkit-search-cancel-button {
     --gap: 16px;
     --tile: 136px;
   }
+  .lead .backdrop {
+    bottom: 0;
+  }
+  .lead .backdrop img {
+    height: 52%;
+  }
+  .lead .slide {
+    align-items: end;
+    padding-top: min(34dvh, 260px);
+  }
   .lead {
     min-height: min(80dvh, 640px);
     margin-top: -12px;
@@ -1413,6 +1500,8 @@ input[type='search']::-webkit-search-cancel-button {
   .lead .do,
   .lead .do .btn {
     width: 100%;
+    padding-inline: 12px;
+    white-space: nowrap;
   }
   .lead .do {
     flex-wrap: nowrap;

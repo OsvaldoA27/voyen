@@ -56,7 +56,7 @@ export const ThemeSelect = ({ value, onPick }: { value: string; onPick: (v: stri
     value={value}
     onPick={onPick}
     options={[
-      ['auto', t('Como el sistema', 'Match system')],
+      ['auto', t('Automático', 'Automatic')],
       ['light', t('Claro', 'Light')],
       ['dark', t('Oscuro', 'Dark')],
     ]}

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'wouter'
 import type { Card } from '../../server/library.ts'
+import { Chips } from '../components/Chips.tsx'
 import { Tile } from '../components/cards.tsx'
 import { LibraryGroups } from '../components/LibraryGroups.tsx'
 import { More } from '../components/More.tsx'
@@ -62,24 +63,16 @@ export function Library() {
             t(total === 1 ? '1 obra' : `${nf(total)} obras`, total === 1 ? '1 title' : `${nf(total)} titles`)}
         </span>
       </header>
-      <div className="chips" role="group" aria-label={t('Ver por', 'View by')}>
-        {(
-          [
-            ['', t('Obras', 'Titles')],
-            ['platform', t('Por plataforma', 'By platform')],
-            ['saga', t('Por saga', 'By saga')],
-          ] as const
-        ).map(([k, l]) => (
-          <button
-            key={k}
-            className="chip"
-            aria-pressed={view === k}
-            onClick={() => setSp(k ? { ver: k } : {}, { replace: true })}
-          >
-            {l}
-          </button>
-        ))}
-      </div>
+      <Chips
+        label={t('Ver por', 'View by')}
+        value={view}
+        options={[
+          ['', t('Obras', 'Titles')],
+          ['platform', t('Por plataforma', 'By platform')],
+          ['saga', t('Por saga', 'By saga')],
+        ]}
+        onPick={k => setSp(k ? { ver: k } : {}, { replace: true })}
+      />
       {view && <LibraryGroups by={view} />}
       {!view && (
         <>

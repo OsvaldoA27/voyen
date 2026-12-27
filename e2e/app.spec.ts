@@ -167,14 +167,39 @@ test('historial largo por partes, episodio calificado y saga', async () => {
 })
 test('calendario y servidor desde Ajustes', async () => {
   await page.goto('/ajustes')
+  await page.getByRole('button', { name: 'Conexiones' }).click()
   await page.getByRole('button', { name: 'Crear calendario' }).click()
   const url = (await page.locator('#estrenos .code').textContent())!
   expect((await page.request.get(url)).headers()['content-type']).toContain('text/calendar')
+  await page.getByRole('button', { name: 'Cuenta y servidor' }).click()
   await page.getByLabel('Dirección del código fuente').fill('https://example.org/voyen')
   await page.getByRole('button', { name: 'Guardar servidor' }).click()
   await expect(page.getByText('Servidor guardado')).toBeVisible()
   await page.goto('/privacidad')
   await expect(page.getByRole('link', { name: 'Código fuente' })).toHaveAttribute('href', 'https://example.org/voyen')
+})
+test('asistente de IA: se conecta, registra y se puede deshacer', async ({ request }) => {
+  await page.goto('/ajustes?ver=asistente')
+  await page.getByLabel('Nombre', { exact: true }).fill('Claude')
+  await page.getByLabel('Permiso').selectOption('ai-write')
+  await page.getByRole('button', { name: 'Crear acceso' }).click()
+  const cmd = (await page.locator('#asistente .code').first().textContent())!,
+    [, url, key] = /voyen (\S+) --header "Authorization: Bearer (\S+)"/.exec(cmd)!
+  await axe('asistente')
+  const use = async (name: string, args: object) => {
+    const r = await request.post(url, {
+      headers: { authorization: `Bearer ${key}` },
+      data: { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } },
+    })
+    return JSON.parse((await r.json()).result.content[0].text)
+  }
+  const { items } = await use('search_library', { query: 'witcher' })
+  await use('update_work', { id: items[0].id, addTags: ['desde la IA'] })
+  await page.reload()
+  await expect(page.getByText('Lee y registra')).toBeVisible()
+  await page.getByRole('button', { name: /^Deshacer: The Witcher/ }).click()
+  await expect(page.getByRole('cell', { name: 'Deshecho' })).toBeVisible()
+  expect((await use('get_work', { id: items[0].id })).tags ?? []).not.toContain('desde la IA')
 })
 test('importar Netflix, sin duplicar', async () => {
   const file = {
@@ -183,7 +208,7 @@ test('importar Netflix, sin duplicar', async () => {
     buffer: Buffer.from('Title,Date\n"Dark: Season 1: Secrets","25/12/2024"\n"Coco","24/12/2024"\n'),
   }
   for (const again of [false, true]) {
-    await page.goto('/ajustes')
+    await page.goto('/ajustes?ver=datos')
     await page.getByLabel('Archivo', { exact: true }).setInputFiles(file)
     await expect(page.getByText('2 registros de 2 obras')).toBeVisible()
     if (again) {
@@ -195,7 +220,7 @@ test('importar Netflix, sin duplicar', async () => {
   }
 })
 test('captura externa dudosa se confirma una vez y se aprende', async () => {
-  await page.goto('/ajustes')
+  await page.goto('/ajustes?ver=conexiones')
   await page.getByLabel('Nombre', { exact: true }).first().fill('Extensión')
   await page.getByRole('button', { name: 'Crear acceso' }).click()
   const token = (await page.locator('#conexiones .code').first().textContent())!,
@@ -237,6 +262,10 @@ test('todas las páginas: accesibles, sin desbordes, en claro, oscuro y móvil',
       '/numeros',
       '/por-confirmar',
       '/ajustes',
+      '/ajustes?ver=conexiones',
+      '/ajustes?ver=asistente',
+      '/ajustes?ver=datos',
+      '/ajustes?ver=cuenta',
       '/obra/1',
       '/privacidad',
       '/no-existe',
@@ -266,6 +295,7 @@ test('inglés, cerrar sesión, contraseña errónea y volver', async () => {
   await page.goto('/ajustes')
   await page.getByLabel('Idioma').selectOption('en')
   await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible()
+  await page.getByRole('button', { name: 'Account and server' }).click()
   await page.getByRole('button', { name: 'Sign out' }).click()
   await page.getByRole('main').getByRole('link', { name: 'Sign in' }).first().click()
   await page.getByLabel('Username').fill(USER)

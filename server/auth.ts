@@ -53,19 +53,30 @@ export async function changePassword(db: DB, userId: number, current: string, ne
   })
 }
 
-export function createToken(db: DB, userId: number, name: string) {
+/** `app` usa la API; `ai-read` y `ai-write` solo sirven en el servidor MCP. */
+export const SCOPES = ['app', 'ai-read', 'ai-write'] as const
+export type Scope = (typeof SCOPES)[number]
+export type Access = { user: number; scope: Scope; name: string }
+
+export function createToken(db: DB, userId: number, name: string, scope: Scope = 'app') {
   const token = `voy_${randomBytes(24).toString('base64url')}`
   const { lastInsertRowid } = db.run(
-    'insert into tokens(user_id,name,token_hash,created_at) values(?,?,?,?)',
+    'insert into tokens(user_id,name,token_hash,created_at,scope) values(?,?,?,?,?)',
     userId,
     name,
     sha(token),
     now(),
+    scope,
   )
   return { id: Number(lastInsertRowid), token }
 }
+export function accessOf(db: DB, token: string): Access | undefined {
+  const t = db.get('select id,user_id,scope,name from tokens where token_hash=?', sha(token))
+  if (!t) return
+  db.run('update tokens set last_used_at=? where id=?', now(), t.id)
+  return { user: t.user_id, scope: t.scope, name: t.name }
+}
 export function userByToken(db: DB, token: string) {
-  const t = db.get('select id,user_id from tokens where token_hash=?', sha(token))
-  if (t) db.run('update tokens set last_used_at=? where id=?', now(), t.id)
-  return t?.user_id as number | undefined
+  const a = accessOf(db, token)
+  return a?.scope === 'app' ? a.user : undefined
 }

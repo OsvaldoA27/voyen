@@ -56,7 +56,7 @@ export function Inbox() {
               'Anything the extension, Plex or Jellyfin detects but cannot be matched shows up here.',
             )}
           </p>
-          <Link className="btn" href="/ajustes#conexiones">
+          <Link className="btn" href="/ajustes?ver=conexiones#conexiones">
             {t('Conectar', 'Connect')}
           </Link>
         </div>

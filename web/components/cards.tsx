@@ -4,7 +4,9 @@ import { Advance, Open } from './Advance.tsx'
 import { Cover } from './Cover.tsx'
 import { Ribbon } from './Ribbon.tsx'
 import { kindName } from '../lib/kinds.ts'
-import { whereAmI } from '../lib/progress.ts'
+import { nf } from '../lib/format.ts'
+import { t } from '../lib/i18n.ts'
+import { posLabel, whereAmI } from '../lib/progress.ts'
 
 export function Row({ c }: { c: Card }) {
   return (
@@ -26,16 +28,36 @@ export function Row({ c }: { c: Card }) {
     </li>
   )
 }
-/** Portada en curso: a dónde ir, en qué vas y el botón para avanzar. */
-export const Continue = ({ c }: { c: Card }) => (
-  <li className="continue">
-    <Tile c={c} />
-    <div className="row">
-      <Advance c={c} compact />
-      <Open c={c} compact />
-    </div>
-  </li>
-)
+/** Lo que sigue, no la obra: imagen ancha, qué parte toca, cuánto falta y el botón para avanzar. */
+export function Continue({ c }: { c: Card }) {
+  const p = c.progress,
+    left = p.total && p.mode !== 'time' ? p.total - p.seen : 0
+  return (
+    <li className="continue">
+      <Link href={`/obra/${c.id}`} className="still">
+        <div className={`frame ${c.backdrop ? '' : 'tall'}`}>
+          <Cover src={c.backdrop ?? c.cover} kind={c.kind} />
+          <Ribbon c={c} />
+        </div>
+        <div className="row between muted small num">
+          <span className="clip">
+            {p.next?.number != null ? c.title : [kindName(c.kind), c.year].filter(Boolean).join(', ')}
+          </span>
+          {left > 0 && (
+            <span className="left">{t(left === 1 ? 'Queda 1' : `Quedan ${nf(left)}`, `${nf(left)} left`)}</span>
+          )}
+        </div>
+        <b className="clip">
+          {p.next?.number != null ? [posLabel(c.kind, p.next), p.next.title].filter(Boolean).join(': ') : c.title}
+        </b>
+      </Link>
+      <div className="row">
+        <Advance c={c} compact />
+        <Open c={c} compact />
+      </div>
+    </li>
+  )
+}
 export function Tile({ c }: { c: Card }) {
   return (
     <Link href={`/obra/${c.id}`} className="tile">

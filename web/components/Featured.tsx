@@ -12,7 +12,7 @@ import { kindName } from '../lib/kinds.ts'
 import { posLabel, whereAmI } from '../lib/progress.ts'
 
 const EVERY = 9000
-type Slide = Card & { reason: Reason }
+type Slide = Card & { reason: Reason; genres: string[]; summary: string | null }
 const days = (d: string) => Math.max(0, Math.round((Date.parse(today()) - Date.parse(d.slice(0, 10))) / 864e5))
 function why(c: Slide) {
   const p = c.progress,
@@ -89,14 +89,18 @@ export function Featured({ items }: { items: Slide[] }) {
             <h2>{c.title}</h2>
           </Link>
           <p className="where num">{p.number != null ? whereAmI(c, true) : whereAmI(c)}</p>
-          <p className="soft">
+          <p className="soft next">
             {p.next?.number != null
               ? t(`Sigue ${posLabel(c.kind, p.next)}`, `Next up ${posLabel(c.kind, p.next)}`) +
                 (p.next.title ? `: ${p.next.title}` : '')
               : p.total && p.number != null
                 ? t(`de ${p.total}`, `of ${p.total}`)
-                : [kindName(c.kind), c.year].filter(Boolean).join(', ')}
+                : ''}
           </p>
+          <p className="muted small">
+            {[kindName(c.kind), c.year, ...c.genres.slice(0, 2)].filter(Boolean).join(', ')}
+          </p>
+          {c.summary && <p className="soft about">{c.summary}</p>}
           <Ribbon c={c} />
           <div className="row wrap do">
             <Advance c={c} big />
