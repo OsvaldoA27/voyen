@@ -2,10 +2,11 @@ import { useState } from 'react'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import type { HistoryItem } from '../../server/library.ts'
 import { LogRow } from '../components/LogRow.tsx'
-import { KindChips, SearchBox } from '../components/fields.tsx'
+import { More } from '../components/More.tsx'
+import { Field, KindChips, SearchBox } from '../components/fields.tsx'
 import { Failed, Loading } from '../components/states.tsx'
 import { api } from '../lib/api.ts'
-import { dayName, hours } from '../lib/format.ts'
+import { dayName, hours, today } from '../lib/format.ts'
 import { useDebounced, useFacets } from '../lib/hooks.ts'
 import { t } from '../lib/i18n.ts'
 
@@ -13,10 +14,12 @@ export function Diary() {
   const [q, setQ] = useState(''),
     d = useDebounced(q),
     [kind, setKind] = useState(''),
+    [until, setUntil] = useState(''),
     f = useFacets().data
   const r = useInfiniteQuery<{ items: HistoryItem[]; next: string | null }>({
-    queryKey: ['history', d, kind],
-    initialPageParam: '',
+    queryKey: ['history', d, kind, until],
+    // Ir a una fecha es empezar la lista al final de ese día.
+    initialPageParam: until ? `${new Date(`${until}T23:59:59.999`).toISOString()}_0` : '',
     queryFn: ({ pageParam }) =>
       api(
         `/history?${new URLSearchParams({ ...(d && { q: d }), ...(kind && { kind }), ...(pageParam ? { before: pageParam as string } : {}) })}`,
@@ -36,6 +39,16 @@ export function Diary() {
           onChange={e => setQ(e.target.value)}
           placeholder={t('Título, episodio o nota', 'Title, episode or note')}
         />
+        <div className="row wrap" style={{ alignItems: 'end' }}>
+          <Field label={t('Ir a una fecha', 'Go to a date')}>
+            <input className="input" type="date" max={today()} value={until} onChange={e => setUntil(e.target.value)} />
+          </Field>
+          {until && (
+            <button className="btn quiet" onClick={() => setUntil('')}>
+              {t('Volver a hoy', 'Back to today')}
+            </button>
+          )}
+        </div>
         <KindChips kinds={f?.kinds.map(k => k.k)} value={kind} onChange={setKind} />
       </div>
       {r.error ? (
@@ -59,21 +72,12 @@ export function Diary() {
               </ul>
             </section>
           ))}
-          {r.hasNextPage && (
-            <button
-              className="btn"
-              style={{ marginTop: 16 }}
-              disabled={r.isFetchingNextPage}
-              onClick={() => r.fetchNextPage()}
-            >
-              {t('Ver días anteriores', 'Show earlier days')}
-            </button>
-          )}
+          <More q={r} label={t('Ver días anteriores', 'Show earlier days')} />
         </div>
       ) : (
         <div className="empty">
           <h2>
-            {d || kind
+            {d || kind || until
               ? t('Nada con esos filtros', 'Nothing matches those filters')
               : t('Tu diario empieza con el primer registro', 'Your diary starts with the first entry')}
           </h2>

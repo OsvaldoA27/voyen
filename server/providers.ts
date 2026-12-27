@@ -3,6 +3,8 @@ import type { Details, Unit } from './library.ts'
 import { AppError } from './errors.ts'
 import { fetchJson, safeGet } from './net.ts'
 import { norm, similarity, stripHtml } from './text.ts'
+import { type Place, placeOf, places, placesFromClaims } from './places.ts'
+import type { Relation } from './groups.ts'
 
 export type Candidate = {
   provider: string
@@ -27,6 +29,23 @@ const enc = encodeURIComponent
 const year = (d?: string | null) => (d && /^\d{4}/.test(d) ? +d.slice(0, 4) : null)
 const some = <T>(a: (T | null | undefined | '' | false)[]) => a.filter(Boolean) as T[]
 
+const claimsOf = async (id: string) =>
+  (await fetchJson(`https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&ids=${id}&props=claims`))
+    .entities?.[id]?.claims
+/** Página exacta de una serie en cada servicio, a partir de su identificador de IMDb. Es un extra: si falla, no estorba. */
+async function placesByImdb(imdb: string | null | undefined, kind: string): Promise<Place[]> {
+  if (!/^tt\d+$/.test(imdb ?? '')) return []
+  try {
+    const r = await fetchJson(
+        `https://www.wikidata.org/w/api.php?action=query&list=search&format=json&srlimit=1&srsearch=haswbstatement:P345=${imdb}`,
+      ),
+      id = r.query?.search?.[0]?.title
+    return id ? placesFromClaims(await claimsOf(id), kind) : []
+  } catch {
+    return []
+  }
+}
+
 const tvmaze: Provider = {
   name: 'TVmaze',
   kinds: ['tv'],
@@ -44,7 +63,8 @@ const tvmaze: Provider = {
   },
   async details(id) {
     const s = await fetchJson(`https://api.tvmaze.com/shows/${enc(id)}?embed[]=episodes&embed[]=akas&embed[]=images`)
-    const channel = (s.webChannel ?? s.network)?.name
+    const channel = (s.webChannel ?? s.network)?.name,
+      official = placeOf(s.officialSite)
     return {
       provider: 'tvmaze',
       externalId: String(s.id),
@@ -60,8 +80,11 @@ const tvmaze: Provider = {
       runtime: s.averageRuntime ?? s.runtime,
       ended: s.status === 'Ended',
       genres: s.genres,
-      watch: some([channel]),
-      links: some([{ label: 'TVmaze', url: s.url }, s.officialSite && { label: 'Sitio oficial', url: s.officialSite }]),
+      watch: places([official], await placesByImdb(s.externals?.imdb, 'tv'), [channel && { name: channel }]),
+      links: some([
+        { label: 'TVmaze', url: s.url },
+        s.officialSite && !official && { label: 'Sitio oficial', url: s.officialSite },
+      ]),
       aliases: (s._embedded?.akas ?? []).map((a: any) => a.name),
       also: some([
         s.externals?.imdb && { provider: 'imdb', externalId: s.externals.imdb },
@@ -81,6 +104,18 @@ const tvmaze: Provider = {
 }
 
 const JSONAPI = { headers: { accept: 'application/vnd.api+json' } }
+const KITSU_ROLE: Record<string, Relation['role']> = {
+  prequel: 'before',
+  sequel: 'after',
+  adaptation: 'adaptation',
+  side_story: 'related',
+  parent_story: 'related',
+  spinoff: 'related',
+  alternative_version: 'related',
+  alternative_setting: 'related',
+  full_story: 'related',
+  summary: 'related',
+}
 const kitsu: Provider = {
   name: 'Kitsu',
   kinds: ['anime'],
@@ -100,8 +135,17 @@ const kitsu: Provider = {
       }))
   },
   async details(id) {
-    const { data: d } = await fetchJson(`https://kitsu.app/api/edge/anime/${enc(id)}`, JSONAPI),
-      a = d.attributes
+    const { data: d, included = [] } = await fetchJson(
+        `https://kitsu.app/api/edge/anime/${enc(id)}?include=streamingLinks.streamer,mediaRelationships.destination`,
+        JSONAPI,
+      ),
+      a = d.attributes,
+      inc = new Map<string, any>(included.map((x: any) => [`${x.type}/${x.id}`, x])),
+      ref = (x: any, rel: string) => {
+        const r = x.relationships?.[rel]?.data
+        return r && inc.get(`${r.type}/${r.id}`)
+      },
+      of = (type: string) => included.filter((x: any) => x.type === type)
     return {
       provider: 'kitsu',
       externalId: d.id,
@@ -116,12 +160,41 @@ const kitsu: Provider = {
       total: a.episodeCount,
       ended: a.status === 'finished',
       links: [{ label: 'Kitsu', url: `https://kitsu.app/anime/${a.slug}` }],
+      watch: places(
+        of('streamingLinks').map((x: any) => ({
+          name: ref(x, 'streamer')?.attributes.siteName ?? '',
+          url: x.attributes.url,
+        })),
+      ),
+      relations: of('mediaRelationships').flatMap((x: any): Relation[] => {
+        const to = ref(x, 'destination'),
+          role = KITSU_ROLE[x.attributes.role]
+        if (!to || !role || to.attributes.nsfw) return []
+        const manga = to.type === 'manga'
+        return [
+          {
+            // El manga vive en otra fuente, que también conoce este identificador.
+            provider: manga ? 'kitsu-manga' : 'kitsu',
+            externalId: to.id,
+            kind: manga ? (to.attributes.subtype === 'novel' ? 'novel' : 'manga') : 'anime',
+            title: to.attributes.titles?.en || to.attributes.canonicalTitle,
+            year: year(to.attributes.startDate),
+            role,
+          },
+        ]
+      }),
       aliases: some([...(Object.values(a.titles ?? {}) as string[]), ...(a.abbreviatedTitles ?? [])]),
     }
   },
 }
 
 const mbCover = (c: any, big: boolean) => (big ? c?.x350?.x2 : c?.x250?.x1) ?? c?.raw?.url ?? null
+const BAKA_ROLE: Record<string, Relation['role']> = {
+  prequel: 'before',
+  sequel: 'after',
+  source: 'adaptation',
+  adaptation: 'adaptation',
+}
 const mangabaka: Provider = {
   name: 'MangaBaka',
   kinds: ['manga', 'novel'],
@@ -148,7 +221,14 @@ const mangabaka: Provider = {
       }))
   },
   async details(id, kind) {
-    const { data: d } = await fetchJson(`https://api.mangabaka.org/v1/series/${enc(id)}`)
+    const base = `https://api.mangabaka.org/v1/series/${enc(id)}`,
+      { data: d } = await fetchJson(base),
+      related = Object.keys(d.relationships ?? {}).length
+        ? await fetchJson(`${base}/related`).then(
+            r => r.data ?? {},
+            () => ({}),
+          )
+        : {}
     return {
       provider: 'mangabaka',
       externalId: String(d.id),
@@ -163,6 +243,24 @@ const mangabaka: Provider = {
       ended: ['completed', 'cancelled'].includes(d.status),
       genres: d.genres ?? [],
       links: [{ label: 'MangaBaka', url: d.canonical_url ?? `https://mangabaka.org/${d.id}` }],
+      watch: places(
+        (d.links_v2 ?? [])
+          .filter((l: any) => l.type === 'webplatform' && ['es', 'en'].includes(l.language))
+          .map((l: any) => ({ name: l.name_display ?? l.name, url: l.url })),
+      ),
+      relations: Object.entries<any[]>(related).flatMap(([role, list]) =>
+        list
+          .filter(x => x.type !== 'other' && !/porn/.test(x.content_rating ?? ''))
+          .map((x): Relation => ({
+            provider: 'mangabaka',
+            externalId: String(x.id),
+            kind: x.type === 'novel' ? 'novel' : 'manga',
+            title: x.title,
+            year: x.year,
+            role: BAKA_ROLE[role] ?? 'related',
+          })),
+      ),
+      also: some([d.source?.kitsu?.id && { provider: 'kitsu-manga', externalId: String(d.source.kitsu.id) }]),
       aliases: some([
         d.native_title,
         d.romanized_title,
@@ -195,10 +293,11 @@ const openlibrary: Provider = {
   async details(id, kind) {
     if (!/^OL\d+W$/.test(id)) throw new AppError(422, 'Identificador no válido')
     const r = await fetchJson(
-      `https://openlibrary.org/search.json?q=key:/works/${id}&limit=1&fields=key,title,author_name,cover_i,first_publish_year,number_of_pages_median,subject`,
+      `https://openlibrary.org/search.json?q=key:/works/${id}&limit=1&fields=key,title,author_name,cover_i,first_publish_year,number_of_pages_median,subject,ebook_access,ia,id_project_gutenberg`,
     )
     const d = r.docs[0]
     if (!d) throw new AppError(404, 'Open Library no tiene ese libro')
+    const free = d.ebook_access === 'public' && (d.ia as string[] | undefined)?.find(x => !/0000|^(isbn|bwb)_/.test(x))
     const w = await fetchJson(`https://openlibrary.org/works/${id}.json`).catch(() => ({}))
     return {
       provider: 'openlibrary',
@@ -212,6 +311,14 @@ const openlibrary: Provider = {
       total: kind === 'book' ? d.number_of_pages_median : null,
       genres: (d.subject ?? []).slice(0, 5),
       links: [{ label: 'Open Library', url: `https://openlibrary.org/works/${id}` }],
+      // Solo libros de lectura libre. Los escaneos con «0000» en la clave son de préstamo.
+      watch: places([
+        d.id_project_gutenberg?.[0] && {
+          name: 'Project Gutenberg',
+          url: `https://www.gutenberg.org/ebooks/${enc(d.id_project_gutenberg[0])}`,
+        },
+        free && { name: 'Internet Archive', url: `https://archive.org/details/${enc(free)}` },
+      ]),
     }
   },
 }
@@ -231,6 +338,42 @@ const wdYear = (e: any) =>
   Math.min(
     ...(e.claims?.P577 ?? []).map((c: any) => +(c.mainsnak?.datavalue?.value?.time ?? '').slice(1, 5)).filter(Boolean),
   )
+/** Lo anterior y lo siguiente en la serie. Wikidata lo pone suelto o dentro de «parte de la serie». */
+async function sequels(e: any, kind: string, lang: string): Promise<Relation[]> {
+  const ids = (p: string): string[] =>
+    some([
+      ...(e.claims?.[p] ?? []).map((c: any) => c.mainsnak?.datavalue?.value?.id),
+      ...(e.claims?.P179 ?? []).flatMap((c: any) => (c.qualifiers?.[p] ?? []).map((q: any) => q.datavalue?.value?.id)),
+    ])
+  const roles = new Map<string, Relation['role']>([
+    ...ids('P156').map(x => [x, 'after'] as const),
+    ...ids('P155').map(x => [x, 'before'] as const),
+  ])
+  if (!roles.size) return []
+  try {
+    const r = await fetchJson(
+      `https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&ids=${[...roles.keys()].slice(0, 10).join('|')}&props=labels|claims&languages=es|en|mul`,
+    )
+    return Object.values<any>(r.entities ?? {}).flatMap(x => {
+      const y = wdYear(x),
+        title = wdLabel(x, lang)
+      return title
+        ? [
+            {
+              provider: 'wikidata',
+              externalId: x.id,
+              kind,
+              title,
+              year: Number.isFinite(y) ? y : null,
+              role: roles.get(x.id)!,
+            },
+          ]
+        : []
+    })
+  } catch {
+    return []
+  }
+}
 const wiki = async (site: string, params: string): Promise<any[]> =>
   (
     await fetchJson(
@@ -318,6 +461,8 @@ const wikidata: Provider = {
       summary: b?.extract || a?.extract || e.descriptions?.[c.lang]?.value,
       runtime: kind === 'movie' ? Math.round(+wdClaim(e, 'P2047')?.amount) || null : null,
       ended: true,
+      watch: places(placesFromClaims(e.claims, kind)),
+      relations: await sequels(e, kind, c.lang),
       links: some([
         loc
           ? { label: 'Wikipedia', url: `https://es.wikipedia.org/wiki/${enc(loc)}` }
@@ -347,6 +492,11 @@ const tm = (path: string, c: Ctx, params = '') => {
     bearer ? { headers: { authorization: `Bearer ${c.tmdbKey}` } } : {},
   )
 }
+/** Falla con un mensaje claro si la clave no sirve. */
+export const checkTmdb = (c: Ctx) =>
+  tm('configuration', c).catch(e => {
+    throw e.message.endsWith('401') ? new AppError(422, 'TMDB no reconoce esa clave') : e
+  })
 const tmdb: Provider = {
   name: 'TMDB',
   kinds: ['movie', 'tv'],
@@ -386,7 +536,17 @@ const tmdb: Provider = {
           })
     }
     const w = d['watch/providers']?.results?.[c.region],
-      alt = d.alternative_titles?.titles ?? d.alternative_titles?.results ?? []
+      alt = d.alternative_titles?.titles ?? d.alternative_titles?.results ?? [],
+      wd = d.external_ids?.wikidata_id
+    // TMDB dice qué hay en tu país; Wikidata, la página exacta. Solo se enlaza lo que TMDB confirma.
+    const here = places(
+        [...(w?.flatrate ?? []), ...(w?.free ?? []), ...(w?.ads ?? [])].map((x: any) => ({ name: x.provider_name })),
+      ),
+      direct =
+        here.length && /^Q\d+$/.test(wd ?? '') ? placesFromClaims(await claimsOf(wd).catch(() => ({})), kind) : [],
+      saga = d.belongs_to_collection
+        ? ((await tm(`collection/${d.belongs_to_collection.id}`, c).catch(() => null))?.parts ?? [])
+        : []
     return {
       provider: 'tmdb',
       externalId: id,
@@ -405,12 +565,24 @@ const tmdb: Provider = {
       runtime: d.runtime || d.episode_run_time?.[0] || null,
       ended: kind === 'movie' || ['Ended', 'Canceled'].includes(d.status),
       genres: d.genres?.map((g: any) => g.name),
-      watch: [
-        ...new Set<string>(
-          [...(w?.flatrate ?? []), ...(w?.free ?? []), ...(w?.ads ?? [])].map((x: any) => x.provider_name),
-        ),
-      ],
-      links: [{ label: 'TMDB', url: `https://www.themoviedb.org/${id}` }],
+      watch: places(
+        direct.filter(p => here.some(h => h.name === p.name)),
+        here,
+      ),
+      relations: saga
+        .filter((x: any) => String(x.id) !== n)
+        .map((x: any): Relation => ({
+          provider: 'tmdb',
+          externalId: `movie/${x.id}`,
+          kind: 'movie',
+          title: x.title,
+          year: year(x.release_date),
+          role: (x.release_date || '9999') < (d.release_date || '9999') ? 'before' : 'after',
+        })),
+      links: some([
+        w?.link && { label: 'Opciones para verla', url: w.link },
+        { label: 'TMDB', url: `https://www.themoviedb.org/${id}` },
+      ]),
       aliases: alt.map((x: any) => x.title),
       units,
       also: some([
@@ -526,6 +698,7 @@ const youtube: Provider = {
       creator: d.author_name,
       coverUrl: `https://i.ytimg.com/vi/${id}/hqdefault.jpg`,
       ended: true,
+      watch: [{ name: 'YouTube', url }],
       links: [{ label: 'YouTube', url }],
     }
   },

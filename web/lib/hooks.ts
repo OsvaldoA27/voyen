@@ -30,6 +30,7 @@ export type Facets = {
   devices: string[]
   companions: string[]
   tags: string[]
+  sagas: string[]
   kinds: { k: string; n: number }[]
   statuses: { s: string; n: number }[]
 }

@@ -44,6 +44,24 @@ export function PasswordField({
     </div>
   )
 }
+/** Texto libre con sugerencias de lo que ya escribiste antes. */
+export function Suggest({
+  label,
+  options = [],
+  ...input
+}: { label: string; options?: string[] } & Omit<InputHTMLAttributes<HTMLInputElement>, 'list'>) {
+  const id = useId()
+  return (
+    <Field label={label}>
+      <input {...input} className="input" list={id} />
+      <datalist id={id}>
+        {options.map(o => (
+          <option key={o} value={o} />
+        ))}
+      </datalist>
+    </Field>
+  )
+}
 export const SearchBox = ({
   label,
   ...input

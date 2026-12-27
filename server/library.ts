@@ -2,6 +2,8 @@ import { type DB, type Row, now } from './db.ts'
 import { BUILTIN, type Kind, type Status } from './kinds.ts'
 import { localDay, norm } from './text.ts'
 import { AppError, notFound } from './errors.ts'
+import { bestOpen, type Place, searchIn } from './places.ts'
+import { relatedTo, type Relation } from './groups.ts'
 
 export type Unit = {
   season: number
@@ -26,7 +28,8 @@ export type Details = {
   ended?: boolean | null
   genres?: string[]
   links?: { label: string; url: string }[]
-  watch?: string[]
+  watch?: Place[]
+  relations?: Relation[]
   aliases?: string[]
   units?: Unit[]
   also?: { provider: string; externalId: string }[]
@@ -43,6 +46,7 @@ export type LogInput = {
   companions?: string | null
   note?: string | null
   url?: string | null
+  rating?: number | null
   source?: string
   dedupeKey?: string | null
 }
@@ -99,6 +103,7 @@ export function saveWork(db: DB, d: Details, workId?: number): number {
       JSON.stringify(d.genres ?? []),
       JSON.stringify(d.links ?? []),
       JSON.stringify(d.watch ?? []),
+      JSON.stringify(d.relations ?? []),
       d.provider ? now() : null,
     ] as const
     if (id) {
@@ -108,7 +113,7 @@ export function saveWork(db: DB, d: Details, workId?: number): number {
       db.run(
         `update works set kind=?,title=?,original_title=coalesce(?,original_title),year=coalesce(?,year),creator=coalesce(?,creator),
         cover_url=coalesce(?,cover_url),summary=coalesce(?,summary),runtime=coalesce(?,runtime),total=coalesce(?,total),ended=coalesce(?,ended),
-        genres=?,links=?,watch=?,refreshed_at=? where id=?`,
+        genres=?,links=?,watch=?,relations=?,refreshed_at=? where id=?`,
         ...v,
         id,
       )
@@ -116,8 +121,8 @@ export function saveWork(db: DB, d: Details, workId?: number): number {
     } else {
       id = Number(
         db.run(
-          `insert into works(kind,title,original_title,year,creator,cover_url,summary,runtime,total,ended,genres,links,watch,refreshed_at,created_at)
-        values(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+          `insert into works(kind,title,original_title,year,creator,cover_url,summary,runtime,total,ended,genres,links,watch,relations,refreshed_at,created_at)
+        values(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
           ...v,
           now(),
         ).lastInsertRowid,
@@ -207,7 +212,7 @@ export type Progress = {
   percent: number | null
   minutes: number
   views: number
-  next: { season: number | null; number: number | null; title?: string | null } | null
+  next: { season: number | null; number: number | null; title?: string | null; date?: string | null } | null
   upToDate: boolean
   nextAir: { season: number; number: number; title: string | null; date: string } | null
   lastAt: string | null
@@ -289,7 +294,7 @@ export function progressOf(db: DB, row: Row, today = new Date().toISOString().sl
       seen,
       total: units.length,
       percent: pct(seen, units.length),
-      next: n ? { season: n.season, number: n.number, title: n.title } : null,
+      next: n ? { season: n.season, number: n.number, title: n.title, date: n.air_date } : null,
       upToDate: !n && !!last,
       nextAir: f ? { season: f.season, number: f.number, title: f.title, date: f.air_date } : null,
     }
@@ -378,8 +383,8 @@ export function logEvent(db: DB, userId: number, workId: number, i: LogInput): {
     const minutes = i.minutes ?? estimate(db, row, kind, { season, from, number, label: i.label ?? null })
     const s = (v?: string | null) => v?.trim() || null
     const { lastInsertRowid } = db.run(
-      `insert into events(user_id,work_id,run,season,number_from,number,label,minutes,estimated,at,day,platform,device,companions,note,url,source,dedupe_key,created_at)
-      values(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+      `insert into events(user_id,work_id,run,season,number_from,number,label,minutes,estimated,at,day,platform,device,companions,note,url,rating,source,dedupe_key,created_at)
+      values(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
       userId,
       workId,
       row.run,
@@ -396,6 +401,7 @@ export function logEvent(db: DB, userId: number, workId: number, i: LogInput): {
       s(i.companions),
       s(i.note),
       s(i.url),
+      i.rating ?? null,
       i.source ?? 'manual',
       i.dedupeKey ?? null,
       now(),
@@ -446,7 +452,7 @@ export function updateEvent(db: DB, userId: number, id: number, i: LogInput) {
         ? estimate(db, row, kind, { season, from, number, label: null })
         : e.minutes
     db.run(
-      'update events set season=?,number_from=?,number=?,label=?,minutes=?,estimated=?,at=?,day=?,platform=?,device=?,companions=?,note=?,url=? where id=?',
+      'update events set season=?,number_from=?,number=?,label=?,minutes=?,estimated=?,at=?,day=?,platform=?,device=?,companions=?,note=?,url=?,rating=? where id=?',
       season,
       from,
       number,
@@ -460,6 +466,7 @@ export function updateEvent(db: DB, userId: number, id: number, i: LogInput) {
       pick('companions', e.companions),
       pick('note', e.note),
       pick('url', e.url),
+      pick('rating', e.rating),
       id,
     )
     settle(db, userId, e.work_id, false)
@@ -572,7 +579,16 @@ export function removeEntry(db: DB, userId: number, workId: number) {
 
 // ---------- Vistas ----------
 
+/** Lugares guardados. Las fichas anteriores solo tenían el nombre. */
+const placesOf = (row: Row) =>
+  (JSON.parse(row.watch) as (Place | string)[]).map(p => (typeof p === 'string' ? { name: p } : p))
+
 export function card(db: DB, row: Row, today?: string) {
+  const last = db.get(
+    'select platform from events where user_id=? and work_id=? and platform is not null order by id desc limit 1',
+    row.user_id,
+    row.work_id,
+  )?.platform
   const stamp = (row.refreshed_at ?? row.created_at).slice(0, 19)
   return {
     id: row.work_id as number,
@@ -587,7 +603,9 @@ export function card(db: DB, row: Row, today?: string) {
     rating: row.rating,
     favorite: !!row.favorite,
     tags: JSON.parse(row.tags),
-    resumeUrl: row.resume_url,
+    resumeUrl: row.resume_url as string | null,
+    open: bestOpen(placesOf(row), { resume: row.resume_url, last, title: row.title }),
+    saga: row.saga as string | null,
     run: row.run,
     addedAt: row.added_at,
     updatedAt: row.updated_at,
@@ -598,7 +616,7 @@ export function card(db: DB, row: Row, today?: string) {
 }
 export type Card = ReturnType<typeof card>
 
-const SELECT =
+export const SELECT =
   'select e.*, w.*, e.created_at as added_at from entries e join works w on w.id=e.work_id where e.user_id=?'
 
 export function library(
@@ -674,8 +692,10 @@ export function home(db: DB, userId: number) {
   const planned = db
     .all(`${SELECT} and e.status='planned' order by e.created_at desc limit 12`, userId)
     .map(r => card(db, r, today))
+  const going = active.filter(c => !c.progress.upToDate && c.kind !== 'channel')
   return {
-    continue: active.filter(c => !c.progress.upToDate && c.kind !== 'channel'),
+    featured: featured(db, userId, going, today),
+    continue: going,
     upToDate: active.filter(c => c.progress.upToDate && c.kind !== 'channel').length,
     upcoming,
     planned,
@@ -683,6 +703,48 @@ export function home(db: DB, userId: number) {
     recent: history(db, userId, { limit: 6 }).items,
     empty: !db.get('select 1 from entries where user_id=?', userId),
   }
+}
+
+export type Reason = 'last' | 'new' | 'ending' | 'idle' | 'planned' | 'active'
+/**
+ * Lo que conviene ver primero, no lo último agregado: donde te quedaste, episodios recién salidos,
+ * lo que está por terminar, lo que dejaste olvidado y un pendiente que cambia cada día.
+ */
+export function featured(db: DB, userId: number, going: Card[], today: string) {
+  const out: (Card & { reason: Reason })[] = [],
+    ago = (n: number) => new Date(Date.parse(today) - n * 864e5).toISOString().slice(0, 10)
+  const put = (reason: Reason, c?: Card) => {
+    if (c && out.length < 6 && !out.some(x => x.id === c.id)) out.push({ ...c, reason })
+  }
+  // Una portada vacía no invita a nada: lo que no tiene imagen se queda en la fila de abajo.
+  const art = going.filter(c => c.backdrop || c.cover),
+    pool = art.length ? art : going
+  const free = () => pool.filter(c => !out.some(x => x.id === c.id))
+  put('last', pool[0])
+  for (const c of free()
+    .filter(c => c.progress.next?.date && c.progress.next.date >= ago(14))
+    .sort((a, b) => b.progress.next!.date!.localeCompare(a.progress.next!.date!))
+    .slice(0, 2))
+    put('new', c)
+  put(
+    'ending',
+    free()
+      .filter(c => (c.progress.percent ?? 0) >= 80)
+      .sort((a, b) => b.progress.percent! - a.progress.percent!)[0],
+  )
+  put(
+    'idle',
+    free()
+      .filter(c => c.progress.seen && c.updatedAt.slice(0, 10) < ago(30))
+      .sort((a, b) => b.progress.minutes - a.progress.minutes)[0],
+  )
+  const planned = db.all(
+    `${SELECT} and e.status='planned' order by w.backdrop_url is null, w.cover_url is null, e.created_at limit 30`,
+    userId,
+  )
+  if (planned.length) put('planned', card(db, planned[Math.floor(Date.parse(today) / 864e5) % planned.length], today))
+  for (const c of free()) if (out.length < 5) put('active', c)
+  return out
 }
 
 export function history(
@@ -708,8 +770,14 @@ export function history(
   }
   if (f.before) {
     const [at, id] = f.before.split('_')
-    w.push('(v.at<? or (v.at=? and v.id<?))')
-    p.push(at, at, Number(id) || 0)
+    // Lo que no tiene fecha va al final, así que también se recorre por página.
+    if (at) {
+      w.push(`(v.at<? or (v.at=? and v.id<?)${f.workId ? ' or v.at is null' : ''})`)
+      p.push(at, at, Number(id) || 0)
+    } else {
+      w.push('v.at is null and v.id<?')
+      p.push(Number(id) || 0)
+    }
   }
   const limit = f.limit ?? 60
   const rows = db.all(
@@ -737,23 +805,29 @@ export function history(
     companions: e.companions,
     note: e.note,
     url: e.url,
+    rating: e.rating as number | null,
     source: e.source,
   }))
   const last = items.at(-1)
-  return { items, next: rows.length > limit && last?.at ? `${last.at}_${last.id}` : null }
+  return { items, next: rows.length > limit && last ? `${last.at ?? ''}_${last.id}` : null }
 }
 export type HistoryItem = ReturnType<typeof history>['items'][number]
 
 export function workDetail(db: DB, userId: number, workId: number) {
   const r = entryRow(db, userId, workId)
-  const evs = history(db, userId, { workId, limit: 500 }).items
-  const cur = evs.filter(e => e.run === r.run && e.number != null)
+  const cur = db.all(
+    'select id,season,number_from,number from events where user_id=? and work_id=? and run=? and number is not null',
+    userId,
+    workId,
+    r.run,
+  )
   return {
     ...card(db, r, localDay(now(), tzOf(db, userId))),
     summary: r.summary,
     genres: JSON.parse(r.genres) as string[],
     links: JSON.parse(r.links) as { label: string; url: string }[],
-    watch: JSON.parse(r.watch) as string[],
+    watch: placesOf(r).map(p => ({ ...p, search: p.url ? undefined : searchIn(p.name, r.title) })),
+    related: relatedTo(db, userId, r),
     notes: r.notes as string,
     dropReason: r.drop_reason as string | null,
     total: r.total as number | null,
@@ -775,11 +849,13 @@ export function workDetail(db: DB, userId: number, workId: number) {
           runtime: number | null
           airDate: string | null
         }),
-        seen: cur.some(
-          e => (e.season ?? 1) === u.season && u.number >= (e.numberFrom ?? e.number) && u.number <= e.number,
-        ),
+        seen: cur.some(e => inEvent(e, u.season, u.number)),
+        // El registro que se puede quitar con un toque: solo si es de este episodio y de ningún otro.
+        eventId: (cur.find(
+          e => (e.season ?? 1) === u.season && e.number === u.number && (e.number_from ?? e.number) === e.number,
+        )?.id ?? null) as number | null,
       })),
-    events: evs,
+    eventCount: db.get('select count(*) n from events where user_id=? and work_id=?', userId, workId)!.n as number,
   }
 }
 export type WorkDetail = ReturnType<typeof workDetail>

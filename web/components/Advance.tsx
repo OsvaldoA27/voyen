@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ArrowSquareOut } from '@phosphor-icons/react'
 import type { Card } from '../../server/library.ts'
+import { External } from './External.tsx'
 import { LogDialog } from './LogDialog.tsx'
 import { logNext } from '../lib/actions.ts'
 import { useAct } from '../lib/hooks.ts'
@@ -28,10 +29,20 @@ export function Advance({ c, big, compact }: { c: Card; big?: boolean; compact?:
     </>
   )
 }
-export const Resume = ({ c, big }: { c: Card; big?: boolean }) =>
-  c.resumeUrl ? (
-    <a className={`btn ${big ? 'big' : ''}`} href={c.resumeUrl} target="_blank" rel="noreferrer">
+/** Te lleva a la obra: donde te quedaste o a su página en el servicio donde la ves. */
+export const Open = ({ c, big, compact }: { c: Card; big?: boolean; compact?: boolean }) => {
+  if (!c.open) return null
+  const { name, url } = c.open,
+    label = name ? t(`Abrir en ${name}`, `Open in ${name}`) : t('Seguir', 'Resume')
+  return (
+    <External
+      className={`btn ${compact ? 'quiet icon' : ''} ${big ? 'big' : ''}`}
+      href={url}
+      aria-label={compact ? `${label}: ${c.title}` : undefined}
+      title={compact ? label : undefined}
+    >
       <ArrowSquareOut size={18} aria-hidden />
-      {t('Seguir', 'Resume')}
-    </a>
-  ) : null
+      {!compact && label}
+    </External>
+  )
+}

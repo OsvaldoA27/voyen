@@ -24,12 +24,9 @@ export function SeasonList({ w, s, open }: { w: WorkDetail; s: number; open: boo
     })
   const toggle = (u: (typeof us)[number]) => {
     if (!u.seen) return log({ number: u.number, label: u.title, at: new Date().toISOString() })
-    const e = w.events.find(
-      e => e.run === w.run && (e.season ?? 1) === s && e.number === u.number && (e.numberFrom ?? e.number) === e.number,
-    )
-    e
+    u.eventId
       ? act(async () => {
-          await api(`/events/${e.id}`, 'DELETE')
+          await api(`/events/${u.eventId}`, 'DELETE')
           refresh()
         })
       : toast(t('Es parte de un rango. Edítalo en el historial', 'It is part of a range. Edit it in the history'))

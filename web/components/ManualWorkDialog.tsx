@@ -3,10 +3,10 @@ import { useQuery } from '@tanstack/react-query'
 import { useLocation } from 'wouter'
 import { Modal } from './Modal.tsx'
 import { Field, FormActions } from './fields.tsx'
+import { KindSelect } from './Select.tsx'
 import { api, refresh } from '../lib/api.ts'
 import { useAct } from '../lib/hooks.ts'
 import { t } from '../lib/i18n.ts'
-import { kindName } from '../lib/kinds.ts'
 import { type Me } from '../lib/types.ts'
 
 export function ManualWorkDialog({
@@ -52,15 +52,7 @@ export function ManualWorkDialog({
           <input className="input" name="title" required defaultValue={title} autoFocus maxLength={500} />
         </Field>
         <div className="fields">
-          <Field label={t('Tipo', 'Type')}>
-            <select className="input" name="kind" defaultValue={kind || 'movie'}>
-              {me?.kinds.map(k => (
-                <option key={k.slug} value={k.slug}>
-                  {kindName(k.slug)}
-                </option>
-              ))}
-            </select>
-          </Field>
+          <KindSelect me={me} value={kind || 'movie'} />
           <Field label={t('Año', 'Year')}>
             <input className="input" name="year" type="number" min={0} max={2200} />
           </Field>

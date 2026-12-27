@@ -2,7 +2,8 @@ import { useState, type FormEvent } from 'react'
 import { DeviceMobile } from '@phosphor-icons/react'
 import type { Card, HistoryItem } from '../../server/library.ts'
 import { Modal } from './Modal.tsx'
-import { Field, FormActions } from './fields.tsx'
+import { Stars } from './Stars.tsx'
+import { Field, FormActions, Suggest } from './fields.tsx'
 import { undo } from '../lib/actions.ts'
 import { api, refresh } from '../lib/api.ts'
 import { hours, today } from '../lib/format.ts'
@@ -31,8 +32,11 @@ export function LogDialog({
     [busy, act] = useAct(),
     next = work.progress?.next
   const [when, setWhen] = useState(event ? (event.at ? 'date' : 'unknown') : 'now'),
-    [plat, setPlat] = useState(event?.platform ?? '')
-  const unit = kindUnit(work.kind)
+    [plat, setPlat] = useState(event?.platform ?? ''),
+    [rating, setRating] = useState(event?.rating ?? null)
+  const unit = kindUnit(work.kind),
+    // Lo que se ve de una vez ya tiene la calificación de su ficha.
+    rated = mode === 'episodes' || mode === 'count'
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     const d = new FormData(e.currentTarget),
@@ -48,6 +52,7 @@ export function LogDialog({
       companions: s('companions'),
       note: s('note'),
       url: s('url'),
+      ...(rated && { rating }),
       at:
         when === 'now'
           ? new Date().toISOString()
@@ -129,10 +134,18 @@ export function LogDialog({
             {event && <input type="hidden" name="from" value={event.numberFrom ?? ''} />}
           </Field>
         ) : null}
-        {(work.kind === 'channel' || event?.label) && (
-          <Field label={t('Título', 'Title')}>
-            <input className="input" name="label" defaultValue={event?.label ?? ''} />
-          </Field>
+        {(work.kind === 'channel' || mode === 'once' || event?.label) && (
+          <Suggest
+            label={mode === 'once' ? t('Versión, opcional', 'Version, optional') : t('Título', 'Title')}
+            name="label"
+            maxLength={500}
+            defaultValue={event?.label ?? ''}
+            options={
+              mode === 'once'
+                ? [t('Extendida', 'Extended'), t('Del director', "Director's cut"), t('Doblada', 'Dubbed'), 'IMAX']
+                : []
+            }
+          />
         )}
         {mode === 'time' && (
           <div className="fields">
@@ -188,16 +201,14 @@ export function LogDialog({
           </Field>
         )}
         <div className="stack" style={{ gap: 8 }}>
-          <Field label={t('Dónde', 'Where')}>
-            <input
-              className="input"
-              list="platforms"
-              value={plat}
-              onChange={e => setPlat(e.target.value)}
-              placeholder={t('Netflix, cine, Kindle', 'Netflix, cinema, Kindle')}
-              maxLength={80}
-            />
-          </Field>
+          <Suggest
+            label={t('Dónde', 'Where')}
+            options={f?.platforms}
+            value={plat}
+            onChange={e => setPlat(e.target.value)}
+            placeholder={t('Netflix, cine, Kindle', 'Netflix, cinema, Kindle')}
+            maxLength={80}
+          />
           {!!f?.platforms.length && (
             <div className="chips">
               {f.platforms.slice(0, 5).map(p => (
@@ -214,31 +225,27 @@ export function LogDialog({
             </div>
           )}
         </div>
-        <details open={!!(event?.companions || event?.device || event?.note)}>
+        <details open={!!(event?.companions || event?.device || event?.note || event?.rating)}>
           <summary className="soft">
             <DeviceMobile size={18} aria-hidden />
             {t('Más detalles', 'More details')}
           </summary>
           <div className="stack" style={{ paddingTop: 8 }}>
             <div className="fields">
-              <Field label={t('Con quién', 'With whom')}>
-                <input
-                  className="input"
-                  name="companions"
-                  list="companions"
-                  defaultValue={event?.companions ?? ''}
-                  maxLength={200}
-                />
-              </Field>
-              <Field label={t('Dispositivo', 'Device')}>
-                <input
-                  className="input"
-                  name="device"
-                  list="devices"
-                  defaultValue={event?.device ?? ''}
-                  maxLength={80}
-                />
-              </Field>
+              <Suggest
+                label={t('Con quién', 'With whom')}
+                name="companions"
+                options={f?.companions}
+                defaultValue={event?.companions ?? ''}
+                maxLength={200}
+              />
+              <Suggest
+                label={t('Dispositivo', 'Device')}
+                name="device"
+                options={f?.devices}
+                defaultValue={event?.device ?? ''}
+                maxLength={80}
+              />
               {mode !== 'time' && (
                 <Field label={t('Minutos (si no, se estima)', 'Minutes (otherwise estimated)')}>
                   <input
@@ -252,6 +259,12 @@ export function LogDialog({
                 </Field>
               )}
             </div>
+            {rated && (
+              <div className="field">
+                <span>{t('Calificación de esta parte', 'Rating for this part')}</span>
+                <Stars value={rating} onChange={setRating} now />
+              </div>
+            )}
             <Field label={t('Enlace', 'Link')}>
               <input className="input" name="url" type="url" defaultValue={event?.url ?? ''} />
             </Field>
@@ -260,21 +273,6 @@ export function LogDialog({
             </Field>
           </div>
         </details>
-        <datalist id="platforms">
-          {f?.platforms.map(p => (
-            <option key={p} value={p} />
-          ))}
-        </datalist>
-        <datalist id="companions">
-          {f?.companions.map(p => (
-            <option key={p} value={p} />
-          ))}
-        </datalist>
-        <datalist id="devices">
-          {f?.devices.map(p => (
-            <option key={p} value={p} />
-          ))}
-        </datalist>
         <FormActions close={close} submit={t('Guardar', 'Save')} busy={busy} />
       </form>
     </Modal>

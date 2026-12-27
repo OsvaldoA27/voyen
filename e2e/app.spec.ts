@@ -116,6 +116,66 @@ test('calificar con teclado, abandonar con motivo y notas', async () => {
   await page.getByRole('dialog').getByRole('button', { name: 'Abandonar' }).click()
   await expect(page.getByText('Lo dejaste porque: Me aburrió')).toBeVisible()
 })
+test('portada: gira a mano, se detiene y recuerda lo que miras', async () => {
+  await page.goto('/')
+  const lead = page.locator('.lead')
+  await expect(lead.getByRole('button', { name: 'Detener el giro' })).toBeVisible()
+  const first = await lead.getByRole('heading', { level: 2 }).textContent()
+  await lead.getByRole('button', { name: 'Siguiente' }).click()
+  await expect(lead.getByRole('heading', { level: 2 })).not.toHaveText(first!)
+  await expect(lead.getByRole('button', { name: 'Girar solo' })).toBeVisible()
+  await lead.getByRole('button', { name: 'Anterior' }).click()
+  await expect(lead.getByRole('heading', { level: 2 })).toHaveText(first!)
+})
+test('historial largo por partes, episodio calificado y saga', async () => {
+  await add('Serie larga', 'tv', 40)
+  const id = page.url().split('/').pop()
+  for (let n = 1; n <= 30; n++)
+    await page.request.post(`/api/works/${id}/events`, {
+      data: { season: 1, number: n, at: new Date(Date.UTC(2025, 0, n * 3)).toISOString(), platform: 'Netflix' },
+    })
+  await page.reload()
+  await expect(page.locator('.log')).toHaveCount(12)
+  await page.getByRole('button', { name: 'Ver más, quedan 18' }).click()
+  await expect(page.locator('.log')).toHaveCount(30)
+  await expect(page.getByRole('link', { name: 'Abrir en Netflix' })).toHaveAttribute('href', /netflix\.com\/search/)
+  await page.getByRole('button', { name: 'Con detalles' }).click()
+  const d = page.getByRole('dialog')
+  await d.getByText('Más detalles').click()
+  await d.getByLabel('Calificación').focus()
+  for (let i = 0; i < 8; i++) await page.keyboard.press('ArrowRight')
+  await d.getByRole('button', { name: 'Guardar' }).click()
+  await expect(page.locator('.log').first()).toContainText('4 de 5')
+  for (const w of ['Serie larga', 'The Witcher']) {
+    await page.goto(`/biblioteca?q=${w}`)
+    await page.locator('.tile', { hasText: w }).click()
+    await page.getByRole('button', { name: 'Más opciones' }).click()
+    await page.getByRole('button', { name: 'Editar ficha' }).click()
+    await page.getByRole('dialog').getByLabel('Saga o franquicia').fill('Continente')
+    await page.getByRole('dialog').getByRole('button', { name: 'Guardar' }).click()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+  }
+  await expect(page.locator('.related')).toContainText('Serie larga')
+  await page.goto('/biblioteca')
+  await page.getByRole('button', { name: 'Por saga' }).click()
+  await expect(page.getByRole('heading', { name: 'Continente' })).toBeVisible()
+  await page.getByRole('button', { name: 'Por plataforma' }).click()
+  await expect(page.getByRole('heading', { name: 'Netflix' })).toBeVisible()
+  await page.goto('/diario')
+  await page.getByLabel('Ir a una fecha').fill('2025-01-10')
+  await expect(page.locator('.log').first()).toContainText('T1 E3')
+})
+test('calendario y servidor desde Ajustes', async () => {
+  await page.goto('/ajustes')
+  await page.getByRole('button', { name: 'Crear calendario' }).click()
+  const url = (await page.locator('#estrenos .code').textContent())!
+  expect((await page.request.get(url)).headers()['content-type']).toContain('text/calendar')
+  await page.getByLabel('Dirección del código fuente').fill('https://example.org/voyen')
+  await page.getByRole('button', { name: 'Guardar servidor' }).click()
+  await expect(page.getByText('Servidor guardado')).toBeVisible()
+  await page.goto('/privacidad')
+  await expect(page.getByRole('link', { name: 'Código fuente' })).toHaveAttribute('href', 'https://example.org/voyen')
+})
 test('importar Netflix, sin duplicar', async () => {
   const file = {
     name: 'n.csv',
@@ -138,7 +198,7 @@ test('captura externa dudosa se confirma una vez y se aprende', async () => {
   await page.goto('/ajustes')
   await page.getByLabel('Nombre', { exact: true }).first().fill('Extensión')
   await page.getByRole('button', { name: 'Crear acceso' }).click()
-  const token = (await page.locator('.code').first().textContent())!,
+  const token = (await page.locator('#conexiones .code').first().textContent())!,
     send = (number: number) =>
       page.request
         .post('/api/captures', {
@@ -156,7 +216,7 @@ test('captura externa dudosa se confirma una vez y se aprende', async () => {
   expect((await send(12)).status).toBe('logged')
 })
 test('todas las páginas: accesibles, sin desbordes, en claro, oscuro y móvil', async ({ browser }) => {
-  test.setTimeout(90_000)
+  test.setTimeout(120_000)
   const storageState = await page.context().storageState()
   const check = async ([w, h, scheme]: readonly [number, number, 'light' | 'dark']) => {
     const context = await browser.newContext({
@@ -171,6 +231,8 @@ test('todas las páginas: accesibles, sin desbordes, en claro, oscuro y móvil',
       '/',
       '/buscar',
       '/biblioteca',
+      '/biblioteca?ver=platform',
+      '/biblioteca?ver=saga',
       '/diario',
       '/numeros',
       '/por-confirmar',

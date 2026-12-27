@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { External } from '../components/External.tsx'
 import { SiteFooter } from '../components/SiteFooter.tsx'
 import { SiteHeader } from '../components/SiteHeader.tsx'
 import { api } from '../lib/api.ts'
@@ -9,11 +10,6 @@ import { usePrefs } from '../lib/prefs.ts'
 
 const UPDATED = '2026-12-26'
 type Block = [title: string, ...paragraphs: ReactNode[]]
-const A = ({ href, children }: { href: string; children: ReactNode }) => (
-  <a className="link" href={href} target="_blank" rel="noreferrer">
-    {children}
-  </a>
-)
 
 const privacy = (): Block[] => [
   [
@@ -51,6 +47,17 @@ const privacy = (): Block[] => [
     t(
       'En los resultados de búsqueda, tu navegador carga las portadas directamente desde esas fuentes, que ven tu dirección IP. Las portadas de tu biblioteca se sirven desde tu instalación.',
       'In search results, your browser loads covers directly from those sources, which can see your IP address. Covers in your library are served from your installation.',
+    ),
+  ],
+  [
+    t('Calendario, avisos y enlaces', 'Calendar, notices and links'),
+    t(
+      'Si activas los avisos, Voyen envía cada mañana los títulos que se estrenan al servicio que elijas. El calendario se lee con una dirección secreta que puedes cambiar o desactivar.',
+      'If you turn on notices, Voyen sends the titles released each morning to the service you choose. The calendar is read through a secret address you can change or turn off.',
+    ),
+    t(
+      'Los botones para abrir una obra llevan a sitios de terceros, con sus propias condiciones. Voyen no recibe comisión.',
+      'Buttons that open a title lead to third-party sites with their own terms. Voyen earns no commission.',
     ),
   ],
   [
@@ -114,8 +121,12 @@ const terms = (): Block[] => [
   [
     t('Licencia', 'License'),
     t(
-      'Voyen es un proyecto personal en desarrollo. La licencia del código se anunciará cuando se publique.',
-      'Voyen is a personal project under development. The code license will be announced when it is published.',
+      'El código de Voyen es libre, bajo la GNU Affero General Public License, versión 3. Puedes usarlo, estudiarlo, modificarlo y compartirlo. Quien ofrezca una versión modificada por internet debe entregar su código a quienes la usan.',
+      'The Voyen code is free software under the GNU Affero General Public License, version 3. You may use, study, modify and share it. Anyone offering a modified version over the internet must give its source to those who use it.',
+    ),
+    t(
+      'La licencia cubre el código, no el nombre ni el logotipo.',
+      'The license covers the code, not the name or logo.',
     ),
   ],
 ]
@@ -141,7 +152,7 @@ const credits = (sources: { text: string; url: string }[]): Block[] => [
     <ul key="s">
       {sources.map(s => (
         <li key={s.url}>
-          <A href={s.url}>{s.text}</A>
+          <External href={s.url}>{s.text}</External>
         </li>
       ))}
     </ul>,
@@ -155,7 +166,7 @@ const credits = (sources: { text: string; url: string }[]): Block[] => [
     <ul key="i" className="two-cols">
       {COMMONS.map(([name, file]) => (
         <li key={file}>
-          <A href={`https://commons.wikimedia.org/wiki/File:${encodeURIComponent(file)}`}>{name}</A>
+          <External href={`https://commons.wikimedia.org/wiki/File:${encodeURIComponent(file)}`}>{name}</External>
         </li>
       ))}
     </ul>,
@@ -163,9 +174,9 @@ const credits = (sources: { text: string; url: string }[]): Block[] => [
   [
     t('Tipografía e íconos', 'Type and icons'),
     <p key="t">
-      <A href="https://github.com/ateliertriay/bricolage">Bricolage Grotesque</A> {t('y', 'and')}{' '}
-      <A href="https://github.com/erikdkennedy/figtree">Figtree</A>, SIL Open Font License 1.1.{' '}
-      <A href="https://phosphoricons.com">Phosphor Icons</A>, MIT.
+      <External href="https://github.com/ateliertriay/bricolage">Bricolage Grotesque</External> {t('y', 'and')}{' '}
+      <External href="https://github.com/erikdkennedy/figtree">Figtree</External>, SIL Open Font License 1.1.{' '}
+      <External href="https://phosphoricons.com">Phosphor Icons</External>, MIT.
     </p>,
   ],
   [

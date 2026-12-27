@@ -39,6 +39,7 @@ export const nextLabel = (c: Card) => {
     : `${v} ${posLabel(c.kind, p.next)}`
 }
 export const eventLabel = (e: HistoryItem) => [posLabel(e.kind, e), e.label].filter(Boolean).join(' · ')
+export const STATUS = ['active', 'planned', 'done', 'paused', 'dropped']
 export const statusName = (s: string) =>
   ({
     planned: t('Pendiente', 'Planned'),

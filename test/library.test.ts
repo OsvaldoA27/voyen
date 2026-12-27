@@ -7,7 +7,7 @@ import { stats } from '../server/stats.ts'
 test('serie: avance, siguiente, hueco y al día', () => {
   const { db, add, prog, status } = setup()
   const id = add({ kind: 'tv', title: 'Dark', ended: true, units: [...eps(1, 3), ...eps(2, 2)] })
-  assert.deepEqual(prog(id).next, { season: 1, number: 1, title: 'T1 Ep 1' })
+  assert.deepEqual(prog(id).next, { season: 1, number: 1, title: 'T1 Ep 1', date: '2020-01-01' })
   L.logNext(db, 1, id, {})
   L.logEvent(db, 1, id, { season: 1, number: 3 })
   assert.equal(status(id), 'active')

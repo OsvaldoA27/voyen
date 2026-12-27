@@ -1,10 +1,14 @@
+import { useQuery } from '@tanstack/react-query'
 import { Link } from 'wouter'
 import { t } from '../lib/i18n.ts'
 import { changePrefs, usePrefs } from '../lib/prefs.ts'
 import { Brand } from './Brand.tsx'
+import { External } from './External.tsx'
+import { LangSelect, ThemeSelect } from './Select.tsx'
 
 export function SiteFooter({ signedIn, setup }: { signedIn: boolean; setup: boolean }) {
-  const { lang, theme } = usePrefs()
+  const { lang, theme } = usePrefs(),
+    source = useQuery<{ source: string | null }>({ queryKey: ['state'], enabled: false }).data?.source
   return (
     <footer className="site-footer">
       <div className="cols">
@@ -37,28 +41,16 @@ export function SiteFooter({ signedIn, setup }: { signedIn: boolean; setup: bool
           <Link href="/privacidad">{t('Privacidad', 'Privacy')}</Link>
           <Link href="/terminos">{t('Términos de uso', 'Terms of use')}</Link>
           <Link href="/creditos">{t('Créditos y licencias', 'Credits and licenses')}</Link>
+          {source && (
+            <External className="" href={source}>
+              {t('Código fuente', 'Source code')}
+            </External>
+          )}
         </nav>
         {!signedIn && (
           <div className="prefs">
-            <label className="field">
-              <span>{t('Tema', 'Theme')}</span>
-              <select className="input" value={theme} onChange={e => changePrefs({ theme: e.target.value })}>
-                <option value="auto">{t('Como el sistema', 'Match system')}</option>
-                <option value="light">{t('Claro', 'Light')}</option>
-                <option value="dark">{t('Oscuro', 'Dark')}</option>
-              </select>
-            </label>
-            <label className="field">
-              <span>{t('Idioma', 'Language')}</span>
-              <select
-                className="input"
-                value={lang}
-                onChange={e => changePrefs({ lang: e.target.value as 'es' | 'en' })}
-              >
-                <option value="es">Español</option>
-                <option value="en">English</option>
-              </select>
-            </label>
+            <ThemeSelect value={theme} onPick={v => changePrefs({ theme: v })} />
+            <LangSelect value={lang} onPick={v => changePrefs({ lang: v })} />
           </div>
         )}
       </div>

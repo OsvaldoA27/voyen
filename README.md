@@ -33,14 +33,14 @@ DATA_DIR=data-demo npm start
 
 Todo es opcional y va en `.env` (ver `.env.example`) o en variables de entorno.
 
-| Variable | Uso | Por defecto |
-|---|---|---|
-| `PORT` | Puerto | `4747` |
-| `HOST` | Dirección donde escucha | `127.0.0.1` (en Docker, `0.0.0.0`) |
-| `DATA_DIR` | Carpeta de datos | `data` |
-| `TMDB_KEY` | Títulos en español y dónde ver cada cosa | |
-| `TRUST_PROXY` | `1` si hay un proxy inverso tuyo delante | |
-| `CONTACT` | Contacto que se envía a Wikipedia y Open Library | |
+| Variable      | Uso                                              | Por defecto                        |
+| ------------- | ------------------------------------------------ | ---------------------------------- |
+| `PORT`        | Puerto                                           | `4747`                             |
+| `HOST`        | Dirección donde escucha                          | `127.0.0.1` (en Docker, `0.0.0.0`) |
+| `DATA_DIR`    | Carpeta de datos                                 | `data`                             |
+| `TMDB_KEY`    | Títulos en español y dónde ver cada cosa         |                                    |
+| `TRUST_PROXY` | `1` si hay un proxy inverso tuyo delante         |                                    |
+| `CONTACT`     | Contacto que se envía a Wikipedia y Open Library |                                    |
 
 Para usarlo fuera de casa o instalarlo en el teléfono necesitas HTTPS: ver `docs/06-movil-y-nube.md`.
 

@@ -3,7 +3,16 @@ import { useEffect, useRef, useState } from 'react'
 import { t } from '../lib/i18n.ts'
 
 /** Media estrella por paso. Responde al instante y guarda cuando dejas de mover el control. */
-export function Stars({ value: saved, onChange }: { value: number | null; onChange: (v: number | null) => void }) {
+export function Stars({
+  value: saved,
+  onChange,
+  now,
+}: {
+  value: number | null
+  onChange: (v: number | null) => void
+  /** Dentro de un formulario no hay nada que agrupar: avisa en cada cambio. */
+  now?: boolean
+}) {
   const [value, setValue] = useState(saved)
   const pending = useRef<{ timer: ReturnType<typeof setTimeout>; v: number | null } | null>(null)
   useEffect(() => setValue(saved), [saved])
@@ -16,6 +25,7 @@ export function Stars({ value: saved, onChange }: { value: number | null; onChan
   const change = (v: number | null) => {
     if (pending.current) clearTimeout(pending.current.timer)
     setValue(v)
+    if (now) return onChange(v)
     pending.current = { v, timer: setTimeout(flush, 400) }
   }
   const row = (w: 'fill' | 'regular') => [1, 2, 3, 4, 5].map(i => <Star key={i} size={26} weight={w} />)
@@ -41,7 +51,7 @@ export function Stars({ value: saved, onChange }: { value: number | null; onChan
         />
       </div>
       {value != null && (
-        <button className="btn quiet small" onClick={() => change(null)}>
+        <button type="button" className="btn quiet small" onClick={() => change(null)}>
           {t('Quitar', 'Clear')}
         </button>
       )}

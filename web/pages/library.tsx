@@ -3,18 +3,22 @@ import { useInfiniteQuery } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'wouter'
 import type { Card } from '../../server/library.ts'
 import { Tile } from '../components/cards.tsx'
-import { Field, KindChips, SearchBox } from '../components/fields.tsx'
+import { LibraryGroups } from '../components/LibraryGroups.tsx'
+import { More } from '../components/More.tsx'
+import { Select } from '../components/Select.tsx'
+import { KindChips, SearchBox } from '../components/fields.tsx'
 import { Failed, Loading } from '../components/states.tsx'
 import { api } from '../lib/api.ts'
 import { nf } from '../lib/format.ts'
 import { useFacets } from '../lib/hooks.ts'
 import { t } from '../lib/i18n.ts'
-import { statusName } from '../lib/progress.ts'
+import { STATUS, statusName } from '../lib/progress.ts'
 
 export function Library() {
   const [sp, setSp] = useSearchParams(),
     g = (k: string) => sp.get(k) ?? '',
-    f = useFacets().data
+    f = useFacets().data,
+    view = g('ver') === 'platform' || g('ver') === 'saga' ? (g('ver') as 'platform' | 'saga') : ''
   const set = (k: string, v: string) =>
     setSp(
       p => {
@@ -39,6 +43,7 @@ export function Library() {
       n.set('offset', String(pageParam))
       return api(`/library?${n}`)
     },
+    enabled: !view,
     getNextPageParam: (l, all) => {
       const n = all.reduce((s, x) => s + x.items.length, 0)
       return n < l.total ? n : undefined
@@ -52,105 +57,119 @@ export function Library() {
       <header>
         <h1>{t('Biblioteca', 'Library')}</h1>
         <span className="muted num" role="status">
-          {q.data && t(total === 1 ? '1 obra' : `${nf(total)} obras`, total === 1 ? '1 title' : `${nf(total)} titles`)}
+          {!view &&
+            q.data &&
+            t(total === 1 ? '1 obra' : `${nf(total)} obras`, total === 1 ? '1 title' : `${nf(total)} titles`)}
         </span>
       </header>
-      <div className="filters">
-        <SearchBox
-          label={t('Buscar en tu biblioteca', 'Search your library')}
-          value={text}
-          onChange={e => setText(e.target.value)}
-          placeholder={t('Título, autor o nombre alterno', 'Title, author or alternate name')}
-        />
-        <KindChips kinds={f?.kinds.map(k => k.k)} value={g('kind')} onChange={k => set('kind', k)} />
-        <div className="fields">
-          <Field label={t('Estado', 'Status')}>
-            <select className="input" value={g('status')} onChange={e => set('status', e.target.value)}>
-              <option value="">{t('Cualquiera', 'Any')}</option>
-              {['active', 'planned', 'done', 'paused', 'dropped'].map(s => (
-                <option key={s} value={s}>
-                  {statusName(s)} ({f?.statuses.find(x => x.s === s)?.n ?? 0})
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label={t('Orden', 'Sort')}>
-            <select className="input" value={g('sort')} onChange={e => set('sort', e.target.value)}>
-              <option value="">{t('Actividad reciente', 'Recent activity')}</option>
-              <option value="title">{t('Título', 'Title')}</option>
-              <option value="rating">{t('Mejor calificados', 'Highest rated')}</option>
-              <option value="year">{t('Año', 'Year')}</option>
-              <option value="added">{t('Agregados al final', 'Newest added')}</option>
-              <option value="oldest">{t('Más tiempo esperando', 'Waiting longest')}</option>
-            </select>
-          </Field>
-          {!!f?.platforms.length && (
-            <Field label={t('Dónde', 'Where')}>
-              <select className="input" value={g('platform')} onChange={e => set('platform', e.target.value)}>
-                <option value="">{t('Cualquier lugar', 'Anywhere')}</option>
-                {f.platforms.map(p => (
-                  <option key={p}>{p}</option>
-                ))}
-              </select>
-            </Field>
-          )}
-          {!!f?.tags.length && (
-            <Field label={t('Etiqueta', 'Tag')}>
-              <select className="input" value={g('tag')} onChange={e => set('tag', e.target.value)}>
-                <option value="">{t('Cualquiera', 'Any')}</option>
-                {f.tags.map(p => (
-                  <option key={p}>{p}</option>
-                ))}
-              </select>
-            </Field>
-          )}
-        </div>
+      <div className="chips" role="group" aria-label={t('Ver por', 'View by')}>
+        {(
+          [
+            ['', t('Obras', 'Titles')],
+            ['platform', t('Por plataforma', 'By platform')],
+            ['saga', t('Por saga', 'By saga')],
+          ] as const
+        ).map(([k, l]) => (
+          <button
+            key={k}
+            className="chip"
+            aria-pressed={view === k}
+            onClick={() => setSp(k ? { ver: k } : {}, { replace: true })}
+          >
+            {l}
+          </button>
+        ))}
       </div>
-      {q.error ? (
-        <Failed error={q.error} retry={() => q.refetch()} />
-      ) : !q.data ? (
-        <Loading />
-      ) : items.length ? (
+      {view && <LibraryGroups by={view} />}
+      {!view && (
         <>
-          <div className="grid">
-            {items.map(c => (
-              <Tile key={c.id} c={c} />
-            ))}
+          <div className="filters">
+            <SearchBox
+              label={t('Buscar en tu biblioteca', 'Search your library')}
+              value={text}
+              onChange={e => setText(e.target.value)}
+              placeholder={t('Título, autor o nombre alterno', 'Title, author or alternate name')}
+            />
+            <KindChips kinds={f?.kinds.map(k => k.k)} value={g('kind')} onChange={k => set('kind', k)} />
+            <div className="fields">
+              <Select
+                label={t('Estado', 'Status')}
+                value={g('status')}
+                onPick={v => set('status', v)}
+                options={[
+                  ['', t('Cualquiera', 'Any')],
+                  ...STATUS.map(s => [s, `${statusName(s)} (${f?.statuses.find(x => x.s === s)?.n ?? 0})`] as const),
+                ]}
+              />
+              <Select
+                label={t('Orden', 'Sort')}
+                value={g('sort')}
+                onPick={v => set('sort', v)}
+                options={[
+                  ['', t('Actividad reciente', 'Recent activity')],
+                  ['title', t('Título', 'Title')],
+                  ['rating', t('Mejor calificados', 'Highest rated')],
+                  ['year', t('Año', 'Year')],
+                  ['added', t('Agregados al final', 'Newest added')],
+                  ['oldest', t('Más tiempo esperando', 'Waiting longest')],
+                ]}
+              />
+              {!!f?.platforms.length && (
+                <Select
+                  label={t('Dónde', 'Where')}
+                  value={g('platform')}
+                  onPick={v => set('platform', v)}
+                  options={[['', t('Cualquier lugar', 'Anywhere')], ...f.platforms]}
+                />
+              )}
+              {!!f?.tags.length && (
+                <Select
+                  label={t('Etiqueta', 'Tag')}
+                  value={g('tag')}
+                  onPick={v => set('tag', v)}
+                  options={[['', t('Cualquiera', 'Any')], ...f.tags]}
+                />
+              )}
+            </div>
           </div>
-          {q.hasNextPage && (
-            <button
-              className="btn"
-              style={{ justifySelf: 'center' }}
-              disabled={q.isFetchingNextPage}
-              onClick={() => q.fetchNextPage()}
-            >
-              {t('Ver más', 'Show more')}
-            </button>
+          {q.error ? (
+            <Failed error={q.error} retry={() => q.refetch()} />
+          ) : !q.data ? (
+            <Loading />
+          ) : items.length ? (
+            <>
+              <div className="grid">
+                {items.map(c => (
+                  <Tile key={c.id} c={c} />
+                ))}
+              </div>
+              <More q={q} label={t('Ver más', 'Show more')} />
+            </>
+          ) : (
+            <div className="empty">
+              <h2>
+                {sp.size
+                  ? t('Nada con esos filtros', 'Nothing matches those filters')
+                  : t('Tu biblioteca está vacía', 'Your library is empty')}
+              </h2>
+              {sp.size ? (
+                <button
+                  className="btn"
+                  onClick={() => {
+                    setText('')
+                    setSp({})
+                  }}
+                >
+                  {t('Quitar filtros', 'Clear filters')}
+                </button>
+              ) : (
+                <Link className="btn main-action" href="/buscar">
+                  {t('Buscar algo', 'Find something')}
+                </Link>
+              )}
+            </div>
           )}
         </>
-      ) : (
-        <div className="empty">
-          <h2>
-            {sp.size
-              ? t('Nada con esos filtros', 'Nothing matches those filters')
-              : t('Tu biblioteca está vacía', 'Your library is empty')}
-          </h2>
-          {sp.size ? (
-            <button
-              className="btn"
-              onClick={() => {
-                setText('')
-                setSp({})
-              }}
-            >
-              {t('Quitar filtros', 'Clear filters')}
-            </button>
-          ) : (
-            <Link className="btn main-action" href="/buscar">
-              {t('Buscar algo', 'Find something')}
-            </Link>
-          )}
-        </div>
       )}
     </div>
   )

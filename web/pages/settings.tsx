@@ -3,6 +3,10 @@ import { useQuery } from '@tanstack/react-query'
 import type { stats } from '../../server/stats.ts'
 import { Confirm } from '../components/Modal.tsx'
 import { Field, PasswordField } from '../components/fields.tsx'
+import { External } from '../components/External.tsx'
+import { ServerSection } from '../components/ServerSection.tsx'
+import { NoticesSection } from '../components/NoticesSection.tsx'
+import { LangSelect, Select, ThemeSelect } from '../components/Select.tsx'
 import { api, qc, refresh } from '../lib/api.ts'
 import { money, nf } from '../lib/format.ts'
 import { useAct } from '../lib/hooks.ts'
@@ -24,6 +28,8 @@ export default function Settings({ me }: { me: Me }) {
         <General me={me} />
         <Tmdb me={me} />
         <ConnectionsSection />
+        <NoticesSection me={me} />
+        <ServerSection me={me} />
         <ImportSection />
         <Subs />
         <Kinds me={me} />
@@ -34,9 +40,7 @@ export default function Settings({ me }: { me: Me }) {
           <ul className="stack small soft" style={{ gap: 8 }}>
             {me.credits.map(c => (
               <li key={c.url}>
-                <a className="link" href={c.url} target="_blank" rel="noreferrer">
-                  {c.text}
-                </a>
+                <External href={c.url}>{c.text}</External>
               </li>
             ))}
           </ul>
@@ -58,35 +62,22 @@ function General({ me }: { me: Me }) {
     <section>
       <h2>{t('Apariencia y región', 'Appearance and region')}</h2>
       <div className="fields">
-        <Field label={t('Tema', 'Theme')}>
-          <select className="input" value={s.theme} onChange={e => act(() => save({ theme: e.target.value }))}>
-            <option value="auto">{t('Como el sistema', 'Match system')}</option>
-            <option value="light">{t('Claro', 'Light')}</option>
-            <option value="dark">{t('Oscuro', 'Dark')}</option>
-          </select>
-        </Field>
-        <Field label={t('Idioma', 'Language')}>
-          <select className="input" value={s.lang} onChange={e => act(() => save({ lang: e.target.value }))}>
-            <option value="es">Español</option>
-            <option value="en">English</option>
-          </select>
-        </Field>
-        <Field label={t('País', 'Country')}>
-          <select className="input" value={s.region} onChange={e => act(() => save({ region: e.target.value }))}>
-            {['MX', 'AR', 'CL', 'CO', 'ES', 'PE', 'US', 'UY', 'BR', 'EC', 'GT', 'CR', 'GB', 'CA'].map(r => (
-              <option key={r} value={r}>
-                {new Intl.DisplayNames([s.lang], { type: 'region' }).of(r)}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <Field label={t('Zona horaria', 'Time zone')}>
-          <select className="input" value={s.tz} onChange={e => act(() => save({ tz: e.target.value }))}>
-            {(zones.includes(s.tz) ? zones : [s.tz, ...zones]).map(z => (
-              <option key={z}>{z}</option>
-            ))}
-          </select>
-        </Field>
+        <ThemeSelect value={s.theme} onPick={theme => act(() => save({ theme }))} />
+        <LangSelect value={s.lang} onPick={lang => act(() => save({ lang }))} />
+        <Select
+          label={t('País', 'Country')}
+          value={s.region}
+          onPick={region => act(() => save({ region }))}
+          options={['MX', 'AR', 'CL', 'CO', 'ES', 'PE', 'US', 'UY', 'BR', 'EC', 'GT', 'CR', 'GB', 'CA'].map(
+            r => [r, new Intl.DisplayNames([s.lang], { type: 'region' }).of(r)!] as const,
+          )}
+        />
+        <Select
+          label={t('Zona horaria', 'Time zone')}
+          value={s.tz}
+          onPick={tz => act(() => save({ tz }))}
+          options={(zones.includes(s.tz) ? zones : [s.tz, ...zones]).map(z => [z, z.replaceAll('_', ' ')] as const)}
+        />
       </div>
       <p className="muted small">
         {t('La zona horaria se aplica a los registros nuevos.', 'The time zone applies to new entries.')}
@@ -109,9 +100,7 @@ function Tmdb({ me }: { me: Me }) {
               'Opcional y gratis. Agrega títulos en español, mejores portadas y en qué plataforma está cada cosa.',
               'Optional and free. Adds localized titles, better covers and which platform has each title.',
             )}{' '}
-        <a className="link" href="https://www.themoviedb.org/settings/api" target="_blank" rel="noreferrer">
-          {t('Conseguir clave', 'Get a key')}
-        </a>
+        <External href="https://www.themoviedb.org/settings/api">{t('Conseguir clave', 'Get a key')}</External>
       </p>
       <form
         className="row wrap"
@@ -122,7 +111,8 @@ function Tmdb({ me }: { me: Me }) {
           act(async () => {
             await save({ tmdbKey: d.key })
             f.reset()
-            toast(d.key ? t('Clave guardada', 'Key saved') : t('Clave borrada', 'Key removed'))
+            if (d.key) await api('/me/tmdb-test', 'POST', {})
+            toast(d.key ? t('Clave guardada y comprobada', 'Key saved and checked') : t('Clave borrada', 'Key removed'))
           })
         }}
       >
@@ -283,13 +273,15 @@ function Kinds({ me }: { me: Me }) {
             placeholder={t('Conciertos', 'Concerts')}
           />
         </Field>
-        <Field label={t('Se mide por', 'Measured by')}>
-          <select className="input" name="mode">
-            <option value="once">{t('Una sola vez', 'Just once')}</option>
-            <option value="count">{t('Partes numeradas', 'Numbered parts')}</option>
-            <option value="time">{t('Tiempo', 'Time')}</option>
-          </select>
-        </Field>
+        <Select
+          label={t('Se mide por', 'Measured by')}
+          name="mode"
+          options={[
+            ['once', t('Una sola vez', 'Just once')],
+            ['count', t('Partes numeradas', 'Numbered parts')],
+            ['time', t('Tiempo', 'Time')],
+          ]}
+        />
         <Field label={t('Nombre de cada parte', 'Name of each part')}>
           <input className="input" name="unit" maxLength={20} placeholder={t('lección', 'lesson')} />
         </Field>

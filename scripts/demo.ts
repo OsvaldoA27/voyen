@@ -89,8 +89,7 @@ async function show(
 await show('Dark', 2017, 330, 99, 'Netflix', { with: 'Mariana', rating: 5 })
 await show('Severance', 2022, 150, 99, 'Apple TV', { rating: 4.5 })
 await show('The Bear', 2022, 240, 18, 'Disney+', { with: 'Mariana', rating: 4.5, every: 3 })
-const andor = await show('Andor', 2022, 26, 15, 'Disney+', { every: 1 })
-set(andor, { resume_url: 'https://www.disneyplus.com' })
+await show('Andor', 2022, 26, 15, 'Disney+', { every: 1 })
 const got = await show('The Witcher', 2019, 200, 5, 'Netflix')
 set(got, { status: 'dropped', drop_reason: 'Me aburrió', rating: 2 })
 
@@ -117,7 +116,9 @@ for (const [q, y] of [
 const fri = await add('anime', 'Frieren Beyond Journey', 2023)
 for (let n = 1, d = 75; n <= 19; n++, d -= 1 + Math.floor(rnd() * 5))
   log(fri, { number: n, at: ago(Math.max(1, d), 22), platform: 'Crunchyroll', device: 'iPad' })
-set(fri, { resume_url: 'https://www.crunchyroll.com' })
+// La misma historia en otra temporada y en papel: aparecen juntas en la vista por saga.
+await add('anime', "Frieren: Beyond Journey's End Season 2", 2026)
+await add('manga', 'Frieren: Beyond Journey’s End', 2020)
 const mob = await add('anime', 'Mob Psycho 100', 2016)
 for (let n = 1; n <= 12; n++) log(mob, { number: n, at: ago(200 - n), platform: 'Crunchyroll' })
 set(mob, { rating: 4.5 })

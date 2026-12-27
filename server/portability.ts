@@ -76,7 +76,7 @@ export function exportCsv(db: DB, userId: number) {
     return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
   }
   const rows = db.all(
-    `select v.at,v.day,w.kind,w.title,w.year,v.season,v.number_from,v.number,v.label,round(v.minutes) minutes,v.platform,v.device,v.companions,v.note,e.rating,v.url,v.source
+    `select v.at,v.day,w.kind,w.title,w.year,v.season,v.number_from,v.number,v.label,round(v.minutes) minutes,v.platform,v.device,v.companions,v.note,e.rating,v.url,v.source,v.rating entry_rating,e.saga
     from events v join works w on w.id=v.work_id join entries e on e.work_id=v.work_id and e.user_id=v.user_id where v.user_id=? order by v.at`,
     userId,
   )
@@ -98,6 +98,8 @@ export function exportCsv(db: DB, userId: number) {
     'rating',
     'url',
     'source',
+    'entry_rating',
+    'saga',
   ]
   return '\uFEFF' + [head.join(','), ...rows.map(r => head.map(h => cell(r[h])).join(','))].join('\r\n')
 }

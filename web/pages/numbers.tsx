@@ -8,6 +8,7 @@ import { Failed, Loading } from '../components/states.tsx'
 import { api } from '../lib/api.ts'
 import { dateOf, hours, money, nf } from '../lib/format.ts'
 import { t } from '../lib/i18n.ts'
+import { Select } from '../components/Select.tsx'
 import { kindMode, kindPlural, kindUnit } from '../lib/kinds.ts'
 
 type S = ReturnType<typeof stats>
@@ -30,15 +31,13 @@ export default function Numbers() {
       <header>
         <h1>{t('Números', 'Stats')}</h1>
         {s.years.length > 0 && (
-          <label>
-            <span className="sr">{t('Periodo', 'Period')}</span>
-            <select className="input" value={year} onChange={e => setYear(e.target.value)}>
-              <option value="">{t('Todo el tiempo', 'All time')}</option>
-              {s.years.map(y => (
-                <option key={y}>{y}</option>
-              ))}
-            </select>
-          </label>
+          <Select
+            bare
+            label={t('Periodo', 'Period')}
+            value={year}
+            onPick={setYear}
+            options={[['', t('Todo el tiempo', 'All time')], ...s.years.map(String)]}
+          />
         )}
       </header>
       {!s.minutes ? (

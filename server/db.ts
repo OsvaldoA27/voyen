@@ -69,6 +69,12 @@ alter table works add column backdrop_url text;
 alter table works add column backdrop_file text;
 create index events_stats on events(user_id, day, platform, device, companions, minutes, estimated, work_id, number, number_from);
 `,
+  `
+alter table works add column relations text not null default '[]';
+alter table entries add column saga text;
+alter table events add column rating real;
+`,
+  `create table config (key text primary key, value text not null);`,
 ]
 
 export type DB = ReturnType<typeof openDb>

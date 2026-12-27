@@ -88,7 +88,7 @@ test('flujo por API: crear, avanzar, editar, deshacer y borrar', async () => {
   ).json
   const e = (await c.call('POST', `/api/works/${id}/next`, {})).json
   let w = (await c.call('GET', `/api/works/${id}`)).json
-  assert.deepEqual([w.status, w.progress.next.number, w.events.length], ['active', 2, 1])
+  assert.deepEqual([w.status, w.progress.next.number, w.eventCount], ['active', 2, 1])
   w = (
     await c.call('PATCH', `/api/works/${id}`, {
       rating: 4.5,
@@ -101,7 +101,7 @@ test('flujo por API: crear, avanzar, editar, deshacer y borrar', async () => {
   assert.deepEqual([w.rating, w.tags, w.favorite, w.dropReason], [4.5, ['a', 'b'], true, 'Lento'])
   assert.equal((await c.call('PATCH', `/api/works/${id}`, { rating: 4.3 })).status, 422)
   await c.call('DELETE', `/api/events/${e.id}`)
-  assert.equal((await c.call('GET', `/api/works/${id}`)).json.events.length, 0)
+  assert.equal((await c.call('GET', `/api/works/${id}`)).json.eventCount, 0)
   assert.equal((await c.call('DELETE', `/api/works/${id}`)).status, 200)
   assert.equal((await c.call('GET', `/api/works/${id}`)).status, 404)
 })

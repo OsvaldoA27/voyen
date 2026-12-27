@@ -5,7 +5,7 @@ import { Cover } from './Cover.tsx'
 import { LogDialog } from './LogDialog.tsx'
 import { Confirm } from './Modal.tsx'
 import { api, refresh } from '../lib/api.ts'
-import { dateOf } from '../lib/format.ts'
+import { dateOf, nf } from '../lib/format.ts'
 import { t } from '../lib/i18n.ts'
 import { kindName } from '../lib/kinds.ts'
 import { eventLabel } from '../lib/progress.ts'
@@ -14,7 +14,12 @@ export function LogRow({ e, showWork = true }: { e: HistoryItem; showWork?: bool
   const [edit, setEdit] = useState(false),
     [del, setDel] = useState(false),
     what = eventLabel(e)
-  const meta = [e.platform, e.companions && t(`con ${e.companions}`, `with ${e.companions}`), e.device]
+  const meta = [
+    e.rating && t(`${nf(e.rating, 1)} de 5`, `${nf(e.rating, 1)} out of 5`),
+    e.platform,
+    e.companions && t(`con ${e.companions}`, `with ${e.companions}`),
+    e.device,
+  ]
     .filter(Boolean)
     .join(', ')
   return (

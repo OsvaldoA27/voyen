@@ -2,18 +2,14 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from 'wouter'
 import { Tray } from '@phosphor-icons/react'
 import type { home } from '../../server/library.ts'
-import { Advance, Resume } from '../components/Advance.tsx'
-import { Backdrop } from '../components/Backdrop.tsx'
-import { Cover } from '../components/Cover.tsx'
-import { Ribbon } from '../components/Ribbon.tsx'
+import { Featured } from '../components/Featured.tsx'
 import { Shelf } from '../components/Shelf.tsx'
 import { Continue, Tile } from '../components/cards.tsx'
 import { Failed, Loading } from '../components/states.tsx'
 import { api } from '../lib/api.ts'
 import { dayName } from '../lib/format.ts'
 import { t } from '../lib/i18n.ts'
-import { kindName } from '../lib/kinds.ts'
-import { eventLabel, posLabel, whereAmI } from '../lib/progress.ts'
+import { eventLabel, posLabel } from '../lib/progress.ts'
 
 export function Home() {
   const q = useQuery<ReturnType<typeof home>>({ queryKey: ['home'], queryFn: () => api('/home') }),
@@ -43,39 +39,12 @@ export function Home() {
         </div>
       </div>
     )
-  const [c, ...rest] = h.continue,
-    p = c?.progress
+  const rest = h.continue.filter(c => c.id !== h.featured[0]?.id)
   return (
     <div className="page home">
       <h1 className="sr">{t('Voy en', 'Where I am')}</h1>
-      {c ? (
-        <section className="lead" aria-label={c.title}>
-          <Backdrop c={c} />
-          <div className="body">
-            <Link href={`/obra/${c.id}`}>
-              <h2>{c.title}</h2>
-            </Link>
-            <p className="where num">{p.number != null ? whereAmI(c, true) : whereAmI(c)}</p>
-            <p className="soft">
-              {p.next?.number != null
-                ? t(`Sigue ${posLabel(c.kind, p.next)}`, `Next up ${posLabel(c.kind, p.next)}`) +
-                  (p.next.title ? `: ${p.next.title}` : '')
-                : p.total && p.number != null
-                  ? t(`de ${p.total}`, `of ${p.total}`)
-                  : kindName(c.kind)}
-            </p>
-            <Ribbon c={c} />
-            <div className="row wrap do">
-              <Advance c={c} big />
-              <Resume c={c} big />
-            </div>
-          </div>
-          {!c.backdrop && (
-            <Link className="poster" href={`/obra/${c.id}`} tabIndex={-1} aria-hidden>
-              <Cover src={c.cover} kind={c.kind} />
-            </Link>
-          )}
-        </section>
+      {h.featured.length ? (
+        <Featured items={h.featured} />
       ) : (
         <div className="empty">
           <h2>{t('Nada a medias', 'Nothing in progress')}</h2>
@@ -117,7 +86,14 @@ export function Home() {
         </Shelf>
       )}
       {!!h.planned.length && (
-        <Shelf title={t('Pendientes', 'Planned')}>
+        <Shelf
+          title={t('Pendientes', 'Planned')}
+          more={
+            <Link className="link" href="/biblioteca?status=planned">
+              {t('Ver todos', 'See all')}
+            </Link>
+          }
+        >
           {h.planned.map(x => (
             <li key={x.id}>
               <Tile c={x} />

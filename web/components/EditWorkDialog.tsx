@@ -2,15 +2,16 @@ import { type FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import type { WorkDetail } from '../../server/library.ts'
 import { Modal } from './Modal.tsx'
-import { Field, FormActions } from './fields.tsx'
+import { Field, FormActions, Suggest } from './fields.tsx'
+import { KindSelect, Select } from './Select.tsx'
 import { api, refresh } from '../lib/api.ts'
-import { useAct } from '../lib/hooks.ts'
+import { useAct, useFacets } from '../lib/hooks.ts'
 import { t } from '../lib/i18n.ts'
-import { kindName } from '../lib/kinds.ts'
 import { type Me } from '../lib/types.ts'
 
 export function EditWorkDialog({ w, close }: { w: WorkDetail; close: () => void }) {
   const [busy, act] = useAct(),
+    sagas = useFacets().data?.sagas,
     me = useQuery<Me>({ queryKey: ['me'], enabled: false }).data,
     n = (v: unknown) => (v === '' ? null : Number(v))
   return (
@@ -28,6 +29,7 @@ export function EditWorkDialog({ w, close }: { w: WorkDetail; close: () => void 
               total: n(d.total),
               runtime: n(d.runtime),
               resumeUrl: d.resumeUrl,
+              saga: d.saga,
               ended: d.ended === '' ? null : d.ended === '1',
               ...(d.coverUrl ? { coverUrl: d.coverUrl } : {}),
             })
@@ -40,15 +42,7 @@ export function EditWorkDialog({ w, close }: { w: WorkDetail; close: () => void 
           <input className="input" name="title" required defaultValue={w.title} />
         </Field>
         <div className="fields">
-          <Field label={t('Tipo', 'Type')}>
-            <select className="input" name="kind" defaultValue={w.kind}>
-              {me?.kinds.map(k => (
-                <option key={k.slug} value={k.slug}>
-                  {kindName(k.slug)}
-                </option>
-              ))}
-            </select>
-          </Field>
+          <KindSelect me={me} value={w.kind} />
           <Field label={t('Año', 'Year')}>
             <input className="input" name="year" type="number" min={0} max={2200} defaultValue={w.year ?? ''} />
           </Field>
@@ -58,17 +52,28 @@ export function EditWorkDialog({ w, close }: { w: WorkDetail; close: () => void 
           <Field label={t('Minutos por unidad', 'Minutes per unit')}>
             <input className="input" name="runtime" type="number" min={0} step="any" defaultValue={w.runtime ?? ''} />
           </Field>
-          <Field label={t('¿Ya terminó de publicarse?', 'Finished publishing?')}>
-            <select className="input" name="ended" defaultValue={w.ended == null ? '' : +w.ended}>
-              <option value="">{t('No sé', 'Not sure')}</option>
-              <option value="1">{t('Sí', 'Yes')}</option>
-              <option value="0">{t('Sigue saliendo', 'Still running')}</option>
-            </select>
-          </Field>
+          <Select
+            label={t('¿Ya terminó de publicarse?', 'Finished publishing?')}
+            name="ended"
+            defaultValue={w.ended == null ? '' : +w.ended}
+            options={[
+              ['', t('No sé', 'Not sure')],
+              ['1', t('Sí', 'Yes')],
+              ['0', t('Sigue saliendo', 'Still running')],
+            ]}
+          />
         </div>
         <Field label={t('Autor, director o canal', 'Author, director or channel')}>
           <input className="input" name="creator" defaultValue={w.creator ?? ''} />
         </Field>
+        <Suggest
+          label={t('Saga o franquicia', 'Saga or franchise')}
+          name="saga"
+          maxLength={100}
+          defaultValue={w.saga ?? ''}
+          options={sagas}
+          placeholder={t('Reúne sus temporadas, películas y libros', 'Brings its seasons, movies and books together')}
+        />
         <Field label={t('Enlace para seguir', 'Link to resume')}>
           <input className="input" name="resumeUrl" type="url" defaultValue={w.resumeUrl ?? ''} />
         </Field>

@@ -1,28 +1,31 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useLocation } from 'wouter'
-import { DotsThree, Heart } from '@phosphor-icons/react'
+import { ArrowSquareOut, DotsThree, Heart } from '@phosphor-icons/react'
 import type { WorkDetail } from '../../server/library.ts'
-import { Advance, Resume } from '../components/Advance.tsx'
+import { Advance, Open } from '../components/Advance.tsx'
 import { Backdrop } from '../components/Backdrop.tsx'
 import { Cover } from '../components/Cover.tsx'
+import { External } from '../components/External.tsx'
+import { Related } from '../components/Related.tsx'
 import { EditWorkDialog } from '../components/EditWorkDialog.tsx'
 import { LinkSourceDialog } from '../components/LinkSourceDialog.tsx'
 import { LogDialog } from '../components/LogDialog.tsx'
-import { LogRow } from '../components/LogRow.tsx'
 import { Confirm, Modal } from '../components/Modal.tsx'
 import { Ribbon } from '../components/Ribbon.tsx'
 import { SeasonList } from '../components/SeasonList.tsx'
 import { Stars } from '../components/Stars.tsx'
+import { WorkHistory } from '../components/WorkHistory.tsx'
 import { WorkNotes } from '../components/WorkNotes.tsx'
-import { Field, FormActions } from '../components/fields.tsx'
+import { Select, statusOptions } from '../components/Select.tsx'
+import { FormActions, Suggest } from '../components/fields.tsx'
 import { Failed, Loading } from '../components/states.tsx'
 import { api, refresh } from '../lib/api.ts'
 import { dayName, hours, nf } from '../lib/format.ts'
 import { useAct } from '../lib/hooks.ts'
 import { t } from '../lib/i18n.ts'
 import { kindName } from '../lib/kinds.ts'
-import { posLabel, statusName, whereAmI } from '../lib/progress.ts'
+import { posLabel, whereAmI } from '../lib/progress.ts'
 import { toast } from '../lib/toast.ts'
 
 export function Work({ id }: { id: number }) {
@@ -161,7 +164,7 @@ export function Work({ id }: { id: number }) {
                 </p>
               </div>
               <div className="row wrap">
-                <Resume c={w} />
+                <Open c={w} />
                 {!(p.mode === 'once' && p.seen > 0) && !(p.upToDate && p.mode !== 'once') && <Advance c={w} />}
               </div>
             </div>
@@ -177,21 +180,14 @@ export function Work({ id }: { id: number }) {
             <div className="row between wrap">
               <Stars value={w.rating} onChange={r => patch({ rating: r })} />
               <div className="row">
-                <label className="row">
-                  <span className="sr">{t('Estado', 'Status')}</span>
-                  <select
-                    className="input"
-                    value={w.status}
-                    disabled={busy}
-                    onChange={e => (e.target.value === 'dropped' ? setDlg('drop') : patch({ status: e.target.value }))}
-                  >
-                    {['planned', 'active', 'paused', 'done', 'dropped'].map(s => (
-                      <option key={s} value={s}>
-                        {statusName(s)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                <Select
+                  bare
+                  label={t('Estado', 'Status')}
+                  value={w.status}
+                  disabled={busy}
+                  options={statusOptions()}
+                  onPick={v => (v === 'dropped' ? setDlg('drop') : patch({ status: v }))}
+                />
                 <button className="btn" onClick={() => setDlg('log')}>
                   {t('Con detalles', 'With details')}
                 </button>
@@ -206,10 +202,29 @@ export function Work({ id }: { id: number }) {
           {(w.summary || w.watch.length > 0 || w.links.length > 0) && (
             <section className="section">
               {w.watch.length > 0 && (
-                <p>
-                  <span className="muted">{t('Dónde está', 'Where to find it')}: </span>
-                  {w.watch.join(', ')}
-                </p>
+                <div className="places">
+                  <h2>{t('Dónde está', 'Where to find it')}</h2>
+                  <ul className="row wrap">
+                    {w.watch.map(p => {
+                      const url = p.url ?? p.search
+                      return (
+                        <li key={p.name}>
+                          {url ? (
+                            <External className="btn" href={url}>
+                              <ArrowSquareOut size={18} aria-hidden />
+                              {p.url ? p.name : t(`Buscar en ${p.name}`, `Search ${p.name}`)}
+                            </External>
+                          ) : (
+                            <span className="soft">{p.name}</span>
+                          )}
+                        </li>
+                      )
+                    })}
+                  </ul>
+                  <p className="muted small">
+                    {t('La disponibilidad cambia según tu país y tu plan.', 'Availability varies by country and plan.')}
+                  </p>
+                </div>
               )}
               {w.summary && (
                 <p className="soft pre" style={{ maxWidth: '68ch' }}>
@@ -219,13 +234,14 @@ export function Work({ id }: { id: number }) {
               {w.genres.length > 0 && <p className="muted small">{w.genres.join(', ')}</p>}
               <p className="row wrap small" style={{ gap: 16 }}>
                 {w.links.map(l => (
-                  <a key={l.url} className="link" href={l.url} target="_blank" rel="noreferrer">
+                  <External key={l.url} href={l.url}>
                     {l.label}
-                  </a>
+                  </External>
                 ))}
               </p>
             </section>
           )}
+          <Related w={w} />
           {seasons.length > 0 && (
             <section className="section">
               <h2>{t('Episodios', 'Episodes')}</h2>
@@ -247,18 +263,7 @@ export function Work({ id }: { id: number }) {
         </div>
         <div className="stack work-side">
           <WorkNotes key={id} w={w} save={b => patch(b)} />
-          <section className="section">
-            <h2>{t('Historial', 'History')}</h2>
-            {w.events.length ? (
-              <ul>
-                {w.events.map(e => (
-                  <LogRow key={e.id} e={e} showWork={false} />
-                ))}
-              </ul>
-            ) : (
-              <p className="muted">{t('Aún no hay registros', 'No entries yet')}</p>
-            )}
-          </section>
+          <WorkHistory key={`h${id}`} w={w} />
         </div>
       </div>
       {dlg === 'log' && <LogDialog work={w} close={() => setDlg('')} />}
@@ -273,22 +278,19 @@ export function Work({ id }: { id: number }) {
               patch({ status: 'dropped', dropReason: r }).then(() => setDlg(''))
             }}
           >
-            <Field label={t('Motivo, opcional. Lo verás en Números', 'Reason, optional. It shows up in Stats')}>
-              <input
-                className="input"
-                name="r"
-                list="reasons"
-                autoFocus
-                maxLength={300}
-                defaultValue={w.dropReason ?? ''}
-              />
-            </Field>
-            <datalist id="reasons">
-              <option value={t('Me aburrió', 'Got boring')} />
-              <option value={t('Muy larga', 'Too long')} />
-              <option value={t('La quitaron de la plataforma', 'Left the platform')} />
-              <option value={t('No era lo que esperaba', 'Not what I expected')} />
-            </datalist>
+            <Suggest
+              label={t('Motivo, opcional. Lo verás en Números', 'Reason, optional. It shows up in Stats')}
+              name="r"
+              autoFocus
+              maxLength={300}
+              defaultValue={w.dropReason ?? ''}
+              options={[
+                t('Me aburrió', 'Got boring'),
+                t('Muy larga', 'Too long'),
+                t('La quitaron de la plataforma', 'Left the platform'),
+                t('No era lo que esperaba', 'Not what I expected'),
+              ]}
+            />
             <FormActions close={() => setDlg('')} submit={t('Abandonar', 'Drop')} busy={busy} />
           </form>
         </Modal>
@@ -312,8 +314,8 @@ export function Work({ id }: { id: number }) {
         <Confirm
           title={t(`¿Quitar ${w.title}?`, `Remove ${w.title}?`)}
           text={t(
-            `Se borran la ficha y sus ${w.events.length} registros. No se puede deshacer.`,
-            `The title and its ${w.events.length} entries are deleted. This cannot be undone.`,
+            `Se borran la ficha y sus ${w.eventCount} registros. No se puede deshacer.`,
+            `The title and its ${w.eventCount} entries are deleted. This cannot be undone.`,
           )}
           action={t('Quitar', 'Remove')}
           close={() => setDlg('')}

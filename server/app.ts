@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { createReadStream, statSync } from 'node:fs'
 import { Readable } from 'node:stream'
 import { join } from 'node:path'
+import { randomBytes } from 'node:crypto'
 import { type DB, now } from './db.ts'
 import * as auth from './auth.ts'
 import * as lib from './library.ts'
@@ -12,8 +13,11 @@ import * as cap from './capture.ts'
 import * as imp from './importers.ts'
 import * as jobs from './jobs.ts'
 import { stats } from './stats.ts'
+import { groups } from './groups.ts'
+import { config, saveConfig } from './config.ts'
+import { calendar, send } from './notices.ts'
 import { exportAll, exportCsv, restoreAll } from './portability.ts'
-import { PROVIDERS, SEARCHABLE, ctxFor, searchAll } from './providers.ts'
+import { PROVIDERS, SEARCHABLE, checkTmdb, ctxFor, searchAll } from './providers.ts'
 import { BUILTIN, STATUSES } from './kinds.ts'
 import { AppError } from './errors.ts'
 import { norm, validTz } from './text.ts'
@@ -27,6 +31,7 @@ const httpUrl = str(2000).refine(u => /^https?:\/\//i.test(u) && URL.canParse(u)
 const optUrl = httpUrl.nullish().or(z.literal('').transform(() => null))
 const num = z.number().min(0).max(1e6)
 const date = z.string().refine(s => !Number.isNaN(Date.parse(s)), 'Fecha no válida')
+const stars = z.number().min(0.5).max(5).multipleOf(0.5)
 const Log = z.object({
   season: num.int().nullish(),
   numberFrom: num.nullish(),
@@ -39,6 +44,7 @@ const Log = z.object({
   companions: opt(200),
   note: opt(5000),
   url: optUrl,
+  rating: stars.nullish(),
 })
 // `clientId` lo inventa quien registra sin conexión: reenviar el mismo no duplica.
 const NewLog = Log.extend({ clientId: z.uuid().optional() })
@@ -77,6 +83,7 @@ const Settings = z
       .trim()
       .max(400)
       .regex(/^[\w.-]*$/),
+    notifyUrl: httpUrl.or(z.literal('')),
   })
   .partial()
 const Password = z.string().min(10, 'Usa al menos 10 caracteres').max(200)
@@ -166,7 +173,11 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
   })
   app.get('/api/state', c => {
     const t = getCookie(c, COOKIE)
-    return c.json({ setup: !hasUser(), signedIn: !!(t && auth.userBySession(db, t)) })
+    return c.json({
+      setup: !hasUser(),
+      signedIn: !!(t && auth.userBySession(db, t)), // La AGPL pide ofrecer el código a quien usa por red una versión modificada.
+      source: config(db).sourceUrl || null,
+    })
   })
   app.get('/api/credits', c => c.json(Object.values(PROVIDERS).map(p => p.credit)))
   app.post('/api/setup', async c => {
@@ -226,6 +237,14 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
     return c.json(cap.capture(db, uid, ok.data))
   })
 
+  // Las apps de calendario no mandan cabeceras: la dirección es la llave y solo deja leer los estrenos.
+  app.get('/api/calendar/:file', c => {
+    const k = /^([a-f0-9]{48})\.ics$/.exec(c.req.param('file'))?.[1],
+      u = k && db.get("select id from users where json_extract(settings,'$.calendarKey')=?", k)
+    if (!u) throw new AppError(404, 'No existe')
+    return c.body(calendar(db, u.id), 200, { 'content-type': 'text/calendar; charset=utf-8' })
+  })
+
   // ---------- Con sesión o token ----------
   app.use('/api/*', async (c, next) => {
     const bearer = /^Bearer (.+)$/i.exec(c.req.header('authorization') ?? '')?.[1],
@@ -250,7 +269,7 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
   })
   app.get('/api/me', c => {
     const u = db.get('select username,settings from users where id=?', U(c))!,
-      { tmdbKey, ...s } = JSON.parse(u.settings)
+      { tmdbKey, notifiedDay, notifyUrl, calendarKey, ...s } = JSON.parse(u.settings)
     return c.json({
       username: u.username as string,
       settings: { tz: 'UTC', lang: 'es', theme: 'auto', region: 'MX', ...s } as {
@@ -259,6 +278,11 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
         theme: 'auto' | 'light' | 'dark'
         region: string
       },
+      // Son direcciones con llave: un acceso externo no las necesita.
+      private:
+        c.get('via') === 'session'
+          ? { notifyUrl: (notifyUrl as string) || '', calendarKey: (calendarKey as string) || null, server: config(db) }
+          : null,
       hasTmdb: !!(tmdbKey || process.env.TMDB_KEY),
       kinds: lib.allKinds(db),
       credits: Object.values(PROVIDERS).map(p => p.credit),
@@ -268,6 +292,36 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
     const b = await body(c, Settings),
       cur = JSON.parse(db.get('select settings from users where id=?', U(c))!.settings)
     db.run('update users set settings=? where id=?', JSON.stringify({ ...cur, ...b }), U(c))
+    return c.json({ ok: true })
+  })
+  const setCalendar = (uid: number, k: string | null) =>
+    db.run("update users set settings=json_set(settings,'$.calendarKey',?) where id=?", k, uid)
+  app.post('/api/me/calendar', owner, c => {
+    setCalendar(U(c), randomBytes(24).toString('hex'))
+    return c.json({ ok: true }, 201)
+  })
+  app.delete('/api/me/calendar', owner, c => {
+    setCalendar(U(c), null)
+    return c.json({ ok: true })
+  })
+  app.post('/api/me/tmdb-test', owner, async c => {
+    await checkTmdb(ctxFor(db, U(c)))
+    return c.json({ ok: true })
+  })
+  app.patch('/api/server', owner, async c => {
+    saveConfig(
+      db,
+      await body(
+        c,
+        z.object({ contact: str(120), sourceUrl: httpUrl.or(z.literal('')), trustProxy: z.boolean() }).partial(),
+      ),
+    )
+    return c.json({ ok: true })
+  })
+  app.post('/api/me/notify-test', owner, async c => {
+    const { notifyUrl, lang } = JSON.parse(db.get('select settings from users where id=?', U(c))!.settings)
+    if (!notifyUrl) throw new AppError(422, 'Primero guarda una dirección')
+    await send(notifyUrl, lang === 'en' ? 'Voyen: notices work' : 'Voyen: los avisos funcionan')
     return c.json({ ok: true })
   })
   app.post('/api/me/password', owner, async c => {
@@ -362,6 +416,7 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
       }),
     )
   })
+  app.get('/api/groups', c => c.json(groups(db, U(c), c.req.query('by') === 'saga' ? 'saga' : 'platform')))
   app.get('/api/facets', c =>
     c.json({
       platforms: db
@@ -388,6 +443,12 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
           U(c),
         )
         .map(r => r.v as string),
+      sagas: db
+        .all(
+          'select distinct saga v from entries where user_id=? and saga is not null order by saga collate nocase',
+          U(c),
+        )
+        .map(r => r.v as string),
       kinds: db.all(
         'select w.kind k, count(*) n from entries e join works w on w.id=e.work_id where e.user_id=? group by 1 order by n desc',
         U(c),
@@ -406,12 +467,13 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
         z
           .object({
             status: z.enum(STATUSES),
-            rating: z.number().min(0.5).max(5).multipleOf(0.5).nullable(),
+            rating: stars.nullable(),
             favorite: z.boolean(),
             notes: str(20000),
             tags: z.array(str(40).min(1)).max(30),
             resumeUrl: optUrl,
             dropReason: opt(300),
+            saga: opt(100).transform(v => v || null),
             title: str(500).min(1),
             year: num.int().nullable(),
             creator: opt(300),
@@ -437,6 +499,7 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
           tags: 'tags',
           resumeUrl: 'resume_url',
           dropReason: 'drop_reason',
+          saga: 'saga',
         } as const,
         W = {
           title: 'title',
@@ -550,6 +613,8 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
         before: c.req.query('before'),
         kind: c.req.query('kind'),
         q: c.req.query('q')?.trim() || undefined,
+        workId: Number(c.req.query('work')) || undefined,
+        limit: Math.min(200, Math.max(1, Math.trunc(Number(c.req.query('limit'))) || 60)),
       }),
     ),
   )

@@ -5,8 +5,12 @@ import { AsyncLocalStorage } from 'node:async_hooks'
 import { BlockList, isIP } from 'node:net'
 import { AppError } from './errors.ts'
 
-// Wikimedia y Open Library dan más margen a quien se identifica: CONTACT es opcional y lo decide quien instala.
-export const UA = `Voyen/0.1 (self-hosted media log${process.env.CONTACT ? `; ${process.env.CONTACT.replace(/[^\x20-\x7e]|[()]/g, '')}` : ''})`
+// Wikimedia y Open Library dan más margen a quien se identifica. El contacto es opcional y lo decide quien instala.
+export const identity = { contact: '' }
+const ua = () => {
+  const c = identity.contact.replace(/[^\x20-\x7e]|[()]/g, '')
+  return `Voyen/0.1 (self-hosted media log${c ? `; ${c}` : ''})`
+}
 // Las tareas de fondo esperan lo que pida la fuente; una búsqueda en pantalla falla pronto y lo dice.
 export const patient = new AsyncLocalStorage<boolean>()
 
@@ -37,7 +41,7 @@ export async function fetchJson(url: string, init: RequestInit = {}): Promise<an
     try {
       r = await fetch(url, {
         ...init,
-        headers: { 'user-agent': UA, accept: 'application/json', ...init.headers },
+        headers: { 'user-agent': ua(), accept: 'application/json', ...init.headers },
         signal: AbortSignal.timeout(12_000),
       })
     } catch {
@@ -86,12 +90,12 @@ export function isPrivate(ip: string) {
 }
 
 /**
- * Descarga una URL que viene de fuera (portadas, RSS). Rechaza direcciones privadas al resolver el nombre,
+ * Descarga una URL que viene de fuera (portadas, RSS) o le envía un aviso. Rechaza direcciones privadas al resolver el nombre,
  * en la misma conexión que se usa, para que no se pueda cambiar el DNS entre la revisión y la descarga.
  */
 export async function safeGet(
   url: string,
-  opts: { maxBytes: number; accept?: RegExp },
+  opts: { maxBytes: number; accept?: RegExp; post?: { type: string; body: string } },
   hops = 0,
 ): Promise<{ body: Buffer; type: string }> {
   let u: URL
@@ -112,22 +116,32 @@ export async function safeGet(
     })
   await slot(host)
   const res = await new Promise<http.IncomingMessage>((ok, no) => {
-    const req = (u.protocol === 'https:' ? https : http).get(
+    const req = (u.protocol === 'https:' ? https : http).request(
       u,
-      { lookup, timeout: 12_000, headers: { 'user-agent': UA, 'accept-encoding': 'identity' } },
+      {
+        method: opts.post ? 'POST' : 'GET',
+        lookup,
+        timeout: 12_000,
+        headers: {
+          'user-agent': ua(),
+          'accept-encoding': 'identity',
+          ...(opts.post && { 'content-type': opts.post.type, 'content-length': Buffer.byteLength(opts.post.body) }),
+        },
+      },
       ok,
     )
     req.on('timeout', () => req.destroy(new AppError(502, `${host} no responde`)))
     req.on('error', e => no(e instanceof AppError ? e : new AppError(502, `${host} no responde`)))
+    req.end(opts.post?.body)
   })
   const code = res.statusCode ?? 0
-  if (code >= 300 && code < 400 && res.headers.location) {
+  if (code >= 300 && code < 400 && res.headers.location && !opts.post) {
     res.destroy()
     if (hops >= 5) throw new AppError(502, 'Demasiadas redirecciones')
     return safeGet(new URL(res.headers.location, u).href, opts, hops + 1)
   }
   const type = (res.headers['content-type'] ?? '').split(';')[0].trim().toLowerCase()
-  if (code !== 200) {
+  if (opts.post ? code < 200 || code >= 300 : code !== 200) {
     res.destroy()
     if (code === 429) nextSlot.set(host, Date.now() + Math.min(120, Number(res.headers['retry-after']) || 10) * 1000)
     if (code === 429 && patient.getStore() && hops < 5) return safeGet(url, opts, hops + 1)

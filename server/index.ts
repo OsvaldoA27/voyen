@@ -5,17 +5,20 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { openDb } from './db.ts'
 import { createApp } from './app.ts'
+import { applyConfig, config } from './config.ts'
 import { backup, refreshStale } from './jobs.ts'
+import { dailyNotices } from './notices.ts'
 
 // Los datos son personales: solo los lee quien ejecuta Voyen.
 process.umask(0o077)
 const dataDir = process.env.DATA_DIR ?? 'data',
   port = Number(process.env.PORT ?? 4747)
 const db = openDb(join(dataDir, 'voyen.db'))
+applyConfig(db)
 const app = createApp(db, {
   dataDir,
   ip: c =>
-    (process.env.TRUST_PROXY === '1' && c.req.header('x-forwarded-for')?.split(',').at(-1)?.trim()) ||
+    (config(db).trustProxy && c.req.header('x-forwarded-for')?.split(',').at(-1)?.trim()) ||
     getConnInfo(c).remote.address ||
     'local',
 })
@@ -45,6 +48,7 @@ const tick = async () => {
 if (process.env.NO_JOBS !== '1') {
   setTimeout(tick, 60_000).unref()
   setInterval(tick, 6 * 3600e3).unref()
+  setInterval(() => void dailyNotices(db), 15 * 60e3).unref()
 }
 for (const s of ['SIGINT', 'SIGTERM'] as const)
   process.on(s, () => {

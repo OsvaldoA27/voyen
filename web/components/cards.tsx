@@ -1,12 +1,10 @@
 import { Link } from 'wouter'
-import { ArrowSquareOut } from '@phosphor-icons/react'
 import type { Card } from '../../server/library.ts'
-import { Advance, Resume } from './Advance.tsx'
+import { Advance, Open } from './Advance.tsx'
 import { Cover } from './Cover.tsx'
 import { Ribbon } from './Ribbon.tsx'
-import { t } from '../lib/i18n.ts'
 import { kindName } from '../lib/kinds.ts'
-import { posLabel, whereAmI } from '../lib/progress.ts'
+import { whereAmI } from '../lib/progress.ts'
 
 export function Row({ c }: { c: Card }) {
   return (
@@ -23,19 +21,7 @@ export function Row({ c }: { c: Card }) {
       <div className="slot">
         <Ribbon c={c} />
       </div>
-      {c.resumeUrl ? (
-        <a
-          className="btn quiet icon"
-          href={c.resumeUrl}
-          target="_blank"
-          rel="noreferrer"
-          aria-label={t(`Seguir ${c.title}`, `Resume ${c.title}`)}
-        >
-          <ArrowSquareOut size={18} />
-        </a>
-      ) : (
-        <span className="slot gap" />
-      )}
+      {c.open ? <Open c={c} compact /> : <span className="slot gap" />}
       <Advance c={c} compact />
     </li>
   )
@@ -46,17 +32,7 @@ export const Continue = ({ c }: { c: Card }) => (
     <Tile c={c} />
     <div className="row">
       <Advance c={c} compact />
-      {c.resumeUrl && (
-        <a
-          className="btn quiet icon"
-          href={c.resumeUrl}
-          target="_blank"
-          rel="noreferrer"
-          aria-label={t(`Seguir ${c.title}`, `Resume ${c.title}`)}
-        >
-          <ArrowSquareOut size={18} />
-        </a>
-      )}
+      <Open c={c} compact />
     </div>
   </li>
 )
@@ -76,4 +52,3 @@ export function Tile({ c }: { c: Card }) {
     </Link>
   )
 }
-export { posLabel }
