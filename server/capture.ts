@@ -238,6 +238,7 @@ export function dismissCapture(db: DB, userId: number, id: number, forever: bool
 
 // ---------- Webhooks ----------
 
+const numOrNull = (v: unknown) => (v == null || v === '' || Number.isNaN(+(v as string)) ? null : +(v as string))
 export function fromJellyfin(b: any): CaptureInput | null {
   if (
     b?.NotificationType !== 'PlaybackStop' ||
@@ -250,13 +251,17 @@ export function fromJellyfin(b: any): CaptureInput | null {
     ['imdb', b.Provider_imdb],
     ['tmdb', b.Provider_tmdb && `movie/${b.Provider_tmdb}`],
   ] as const
+  // Un archivo que Jellyfin no reconoció llega con su nombre tal cual: "Dark S01E02" o "Coco (2017)".
+  const name = String(b.Name ?? ''),
+    code = /\bS(\d{1,3})\s?E(\d{1,4})\b/i.exec(name),
+    film = /^(.+?) \((\d{4})\)$/.exec(name)
   return {
     kind: ep ? 'tv' : 'movie',
-    title: ep ? b.SeriesName : b.Name,
-    year: ep ? null : Number(b.Year) || null,
-    season: ep ? Number(b.SeasonNumber) : null,
-    number: ep ? Number(b.EpisodeNumber) : null,
-    label: ep ? b.Name : null,
+    title: ep ? (b.SeriesName ?? '') : (film?.[1] ?? name),
+    year: ep ? null : numOrNull(b.Year) || numOrNull(film?.[2]),
+    season: ep ? (numOrNull(b.SeasonNumber) ?? numOrNull(code?.[1])) : null,
+    number: ep ? (numOrNull(b.EpisodeNumber) ?? numOrNull(code?.[2])) : null,
+    label: ep && !code ? name : null,
     platform: 'Jellyfin',
     device: b.DeviceName ?? null,
     source: 'jellyfin',

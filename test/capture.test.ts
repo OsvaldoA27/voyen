@@ -120,3 +120,12 @@ test('episodio sin temporada: título del episodio, luego la temporada en curso'
   capture(db, 1, { kind: 'tv', title: 'Dark', number: 2, at: at(3) })
   assert.deepEqual(last(), [2, 2])
 })
+test('Jellyfin: un archivo sin metadatos no se pierde', () => {
+  const base = { NotificationType: 'PlaybackStop', PlayedToCompletion: true, RunTimeTicks: 0 }
+  const e = fromJellyfin({ ...base, ItemType: 'Episode', SeriesName: 'Dark', SeasonNumber: 1, Name: 'Dark S01E02' })!
+  assert.deepEqual([e.title, e.season, e.number, e.label], ['Dark', 1, 2, null])
+  const f = fromJellyfin({ ...base, ItemType: 'Movie', Name: 'Coco (2017)' })!
+  assert.deepEqual([f.title, f.year], ['Coco', 2017])
+  const n = fromJellyfin({ ...base, ItemType: 'Episode', SeriesName: 'Dark', Name: 'Especial' })!
+  assert.deepEqual([n.season, n.number, n.label], [null, null, 'Especial'])
+})
