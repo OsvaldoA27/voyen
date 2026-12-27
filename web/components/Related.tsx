@@ -67,7 +67,13 @@ export function Related({ w }: { w: WorkDetail }) {
                 aria-label={t(`Agregar ${r.title}`, `Add ${r.title}`)}
                 onClick={() =>
                   act(async () => {
-                    await api('/works', 'POST', { provider: r.provider, externalId: r.externalId, kind: r.kind })
+                    await api('/works', 'POST', {
+                      provider: r.provider,
+                      externalId: r.externalId,
+                      kind: r.kind,
+                      title: r.title,
+                      year: r.year,
+                    })
                     refresh()
                     toast(t(`${r.title} está en tus pendientes`, `${r.title} is on your list`))
                   })

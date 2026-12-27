@@ -7,12 +7,13 @@ process.env.E2E_DIR ??= join(tmpdir(), `voyen-e2e-${Date.now()}`)
 const targets = [
   { name: 'app', port: 4799 },
   { name: 'extension', port: 4798 },
+  { name: 'actions', port: 4797 },
 ]
 
 export default defineConfig({
   testDir: 'e2e',
   timeout: 30_000,
-  workers: 2,
+  workers: 3,
   reporter: 'list',
   use: {
     ...devices['Desktop Chrome'],

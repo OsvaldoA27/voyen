@@ -32,6 +32,15 @@ const str = (max: number) => z.string().trim().max(max)
 const opt = (max: number) => str(max).nullish()
 const httpUrl = str(2000).refine(u => /^https?:\/\//i.test(u) && URL.canParse(u), 'Debe empezar con http:// o https://')
 const optUrl = httpUrl.nullish().or(z.literal('').transform(() => null))
+/** Una obra de una fuente. Título, año y portada solo se usan si la fuente no responde. */
+const FromSource = z.object({
+  provider: str(40),
+  externalId: str(2000),
+  kind: str(40),
+  title: opt(500),
+  year: z.number().int().nullish(),
+  coverUrl: optUrl.catch(null),
+})
 const num = z.number().min(0).max(1e6)
 const date = z.string().refine(s => !Number.isNaN(Date.parse(s)), 'Fecha no válida')
 const stars = z.number().min(0.5).max(5).multipleOf(0.5)
@@ -399,12 +408,7 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
       c,
       z
         .object({ status: z.enum(STATUSES).default('planned') })
-        .and(
-          z.union([
-            z.object({ provider: str(40), externalId: str(2000), kind: str(40) }),
-            z.object({ manual: Manual }),
-          ]),
-        ),
+        .and(z.union([FromSource, z.object({ manual: Manual })])),
     )
     let wid: number
     if ('manual' in b) {
@@ -416,7 +420,7 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
         b.provider,
         b.externalId,
       )?.work_id
-      wid = known ?? lib.saveWork(db, await jobs.fetchDetails(b.provider, b.externalId, b.kind, ctxFor(db, U(c))))
+      wid = known ?? (await jobs.addFrom(db, b, ctxFor(db, U(c))))
     }
     lib.ensureEntry(db, U(c), wid, b.status)
     return c.json({ id: wid }, 201)
@@ -654,11 +658,7 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
     const cid = id(c),
       b = await body(
         c,
-        z.union([
-          z.object({ workId: z.number().int().positive() }),
-          z.object({ provider: str(40), externalId: str(2000), kind: str(40) }),
-          z.object({ create: z.literal(true) }),
-        ]),
+        z.union([z.object({ workId: z.number().int().positive() }), FromSource, z.object({ create: z.literal(true) })]),
       )
     let w: number
     if ('workId' in b) w = b.workId
@@ -670,7 +670,7 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
     } else
       w =
         db.get('select work_id from external_ids where provider=? and external_id=?', b.provider, b.externalId)
-          ?.work_id ?? lib.saveWork(db, await jobs.fetchDetails(b.provider, b.externalId, b.kind, ctxFor(db, U(c))))
+          ?.work_id ?? (await jobs.addFrom(db, b, ctxFor(db, U(c))))
     if (!('workId' in b)) lib.ensureEntry(db, U(c), w, 'active')
     return c.json({ workId: w, logged: cap.resolveCapture(db, U(c), cid, w) })
   })

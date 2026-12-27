@@ -35,6 +35,32 @@ export async function refreshWork(db: DB, workId: number, c: Ctx) {
   return true
 }
 
+export type Pick = {
+  provider: string
+  externalId: string
+  kind: string
+  title?: string | null
+  year?: number | null
+  coverUrl?: string | null
+}
+/** Marca una ficha guardada sin los datos de su fuente. `refreshStale` la retoma si el servidor se reinicia antes. */
+const INCOMPLETE = '1970-01-01T00:00:00.000Z'
+/**
+ * Agrega una obra desde su fuente. Si la fuente no responde o pide esperar, se guarda con lo que ya mostró la búsqueda
+ * y se completa después: agregar algo no debe fallar por un límite ajeno.
+ */
+export async function addFrom(db: DB, p: Pick, c: Ctx) {
+  try {
+    return saveWork(db, await fetchDetails(p.provider, p.externalId, p.kind, c))
+  } catch (e) {
+    if (!(e instanceof AppError && e.status === 502 && p.title)) throw e
+    const id = saveWork(db, { ...p, title: p.title })
+    db.run('update works set refreshed_at=? where id=?', INCOMPLETE, id)
+    void patient.run(true, () => refreshWork(db, id, c)).catch(() => {})
+    return id
+  }
+}
+
 /** Renueva lo que sigue en emisión (cada 3 días) y los datos de TMDB antes de los 6 meses que permite su licencia. */
 export const refreshStale = (db: DB, limit = 20) =>
   patient.run(true, async () => {
@@ -42,6 +68,7 @@ export const refreshStale = (db: DB, limit = 20) =>
     const rows = db.all(
       `select w.id, min(e.user_id) uid from works w join entries e on e.work_id=w.id where w.refreshed_at is not null and (
     (w.refreshed_at<? and w.ended is not 1 and w.kind in ('tv','anime','manga','novel','podcast') and e.status in ('active','planned')) or
+    w.refreshed_at='${INCOMPLETE}' or
     (w.refreshed_at<? and exists(select 1 from external_ids x where x.work_id=w.id and x.provider='tmdb')))
     group by w.id order by w.refreshed_at limit ?`,
       ago(3),

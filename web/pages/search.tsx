@@ -47,6 +47,9 @@ export function Search() {
         provider: h.provider,
         externalId: h.externalId,
         kind: h.kind,
+        title: h.title,
+        year: h.year,
+        coverUrl: h.coverUrl,
         status,
       })
       refresh()

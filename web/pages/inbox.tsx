@@ -61,7 +61,43 @@ export function Inbox() {
           </Link>
         </div>
       )}
+      <Ignored />
     </div>
+  )
+}
+/** Lo que se pidió ignorar siempre, para poder arrepentirse. */
+function Ignored() {
+  const q = useQuery<string[]>({ queryKey: ['ignored'], queryFn: () => api('/ignored') }),
+    [busy, act] = useAct()
+  if (!q.data?.length) return null
+  return (
+    <section className="section">
+      <h2>{t('Ignorados', 'Ignored')}</h2>
+      <ul className="list">
+        {q.data.map(n => {
+          // Se guarda como «grupo:título».
+          const name = n.slice(n.indexOf(':') + 1)
+          return (
+            <li key={n} className="item">
+              <span className="grow clip">{name}</span>
+              <button
+                className="btn quiet small"
+                disabled={busy}
+                aria-label={t(`Dejar de ignorar ${name}`, `Stop ignoring ${name}`)}
+                onClick={() =>
+                  act(async () => {
+                    await api(`/ignored/${encodeURIComponent(n)}`, 'DELETE')
+                    refresh()
+                  })
+                }
+              >
+                {t('Dejar de ignorar', 'Stop ignoring')}
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
   )
 }
 function Pending({ p }: { p: P }) {
@@ -169,7 +205,16 @@ function Find({ p, busy, solve, close }: { p: P; busy: boolean; solve: (b: objec
                 <button
                   className="btn"
                   disabled={busy}
-                  onClick={() => solve({ provider: h.provider, externalId: h.externalId, kind: h.kind })}
+                  onClick={() =>
+                    solve({
+                      provider: h.provider,
+                      externalId: h.externalId,
+                      kind: h.kind,
+                      title: h.title,
+                      year: h.year,
+                      coverUrl: h.coverUrl,
+                    })
+                  }
                 >
                   {t('Es esta', 'This one')}
                 </button>

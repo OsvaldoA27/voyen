@@ -329,7 +329,7 @@ const WIKI_KIND: Record<string, RegExp> = {
   game: /\b(video ?game|videojuego)\b/i,
 }
 const NOT_WORK =
-  /\b(series|franchise|soundtrack|album|song|character|actor|actress|director|company|studio|award|saga|franquicia|canción|personaje|álbum|banda sonora|empresa|list|lista)\b/i
+  /\b(series|franchise|soundtrack|album|song|character|actor|actress|director|company|studio|awards?|premios?|ceremony|ceremonia|festival|saga|franquicia|canción|personaje|álbum|banda sonora|empresa|list|lista)\b/i
 const bare = (s: string) => s.replace(/ \([^()]*(film|movie|película|game|videojuego)[^()]*\)$/i, '')
 const wdLabel = (e: any, lang: string) =>
   e.labels?.[lang]?.value ?? e.labels?.en?.value ?? e.labels?.mul?.value ?? Object.values<any>(e.labels ?? {})[0]?.value
@@ -445,7 +445,7 @@ const wikidata: Provider = {
       loc = c.lang === 'es' ? e.sitelinks?.eswiki?.title : null
     const page = async (site: string, title?: string | null) =>
       title ? (await wiki(site, `titles=${enc(title)}&prop=pageimages|extracts&exintro=1&explaintext=1`))[0] : null
-    // La imagen casi siempre está en la inglesa; si la fuente no responde se avisa, para no guardar una ficha a medias.
+    // Si la fuente no responde se avisa, para no guardar una ficha a medias: `addFrom` la completa después.
     const [a, b] = await Promise.all([page('en', en), page('es', loc)])
     const y = wdYear(e),
       imdb = wdClaim(e, 'P345'),

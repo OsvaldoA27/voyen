@@ -65,7 +65,7 @@ No son los primeros ni los últimos, sino lo más útil de retomar, sin repetir 
 
 ## Fuera de la versión 1, a propósito
 
-Red social, recomendaciones generadas por Voyen (un asistente conectado sí puede sugerir a partir de tu lista), música, app nativa (sus bases están en `06-movil-y-nube.md`), varios usuarios en la interfaz, descarga o reproducción de contenido.
+Red social, recomendaciones generadas por Voyen (un asistente conectado sí puede sugerir a partir de tu lista), música, app nativa (sus bases están en `06-movil-y-nube.md`), varios usuarios en la interfaz (propuesta en `08-perfiles.md`), compartir hacia fuera (propuesta en `07-compartir.md`), descarga o reproducción de contenido.
 
 ## Fases
 
