@@ -1,0 +1,38 @@
+# Decisiones
+
+Registro corto: qué se decidió, por qué y qué la haría cambiar. Las del arranque están en [Producto y plan](02-producto-y-plan.md). Se agregan al final y no se renumeran; el código las cita como D1, D2, etc.
+
+| # | Decisión | Motivo | Se revisa si |
+|---|---|---|---|
+| D1 | Cada persona tiene su propia ficha de cada obra | Corregir, unir o borrar no puede tocar lo de otra persona. Una ficha común con correcciones encima exigía cuidar cada consulta | El tamaño del archivo molesta. Hoy una ficha pesa menos de 2 KB |
+| D2 | Un perfil es un usuario, no una parte de una cuenta | Aprovecha el `user_id` de todas las tablas. Un hijo que crece recibe contraseña sin migrar nada | No se prevé |
+| D3 | El equipo de la casa es una sesión que puede no tener persona | "¿Quién eres?" no revela nada a un desconocido, y cambiar de perfil renueva la sesión | No se prevé |
+| D4 | El PIN solo sirve en equipos de la casa. Quien administra siempre necesita PIN o contraseña | Sin eso, cualquiera en la sala controla el servidor | No se prevé |
+| D5 | Los tipos propios son comunes a la casa y solo se borran si nadie los usa | Duplicarlos por persona rompe "¿Qué vemos hoy?" | Alguien pide tipos privados |
+| D6 | Las rutas nuevas van en `server/routes/`, una por tema, y reciben sus dependencias | `app.ts` ya era grande. Agregar una función no obliga a tocarlo | Se terminan de mover las antiguas |
+| D7 | Lo público se arma campo por campo contra un esquema | Un dato nuevo no se publica por olvido | No se prevé |
+| D8 | Recibir nunca agrega al abrir, y no se leen direcciones privadas | Un enlace no debe escribir en tu biblioteca ni explorar tu red. Si el otro Voyen es local, se usa el archivo | No se prevé |
+| D9 | "Lo vimos juntos" crea un registro por persona, con una clave común | Cada quien es dueño del suyo. Repetir el envío no duplica | No se prevé |
+| D10 | Solo la conexión de Plex o Jellyfin de quien administra reparte entre perfiles | Un acceso de otra persona no debe escribir en diarios ajenos | No se prevé |
+| D11 | Abrir una segunda pestaña no pregunta quién eres; abrir de cero, sí | Preguntar en cada pestaña cansa y se acaba apagando | No se prevé |
+| D12 | Cada petición dice qué perfil cree estar usando, y el servidor rechaza si cambió | Una pestaña vieja anotaría en el diario de otra persona | No se prevé |
+| D13 | Las consultas compartidas de la web se definen una vez, en `web/lib/session.ts` | Dos definiciones de la misma consulta hacían fallar el refresco al guardar | No se prevé |
+| D14 | El historial de Jellyfin se lee con una clave que se usa una vez, solo por quien administra | Llega a la red local, así que no puede pedirlo cualquiera. Guardar la clave no aporta | Se pide sincronización continua |
+| D15 | Lo importado de Jellyfin usa la misma clave que el aviso en vivo | Importar después de haber conectado no duplica | No se prevé |
+| D16 | Sin filtro por edad en el perfil infantil | Los catálogos no dan una clasificación confiable | Una fuente libre la ofrece |
+| D17 | Las casillas cambian al instante y regresan si el servidor falla | Esperar la respuesta parecía que no habían funcionado | No se prevé |
+| D18 | Borrar una obra o una lista borra sus enlaces, desde la propia base | SQLite reutiliza números. Un disparador lo cubre venga de donde venga el borrado | No se prevé |
+| D19 | Un enlace público no lleva direcciones de podcasts ni portadas con parámetros | Pueden contener claves. Quien recibe un podcast lo enlaza a mano | Se distingue un canal público de uno privado |
+| D20 | Deshacer un registro conjunto lo quita de todos solo si lo anotaste tú, en los primeros 10 minutos | Después cada registro es de su dueño | No se prevé |
+
+## Cómo agregar algo
+
+| Quiero agregar | Dónde |
+|---|---|
+| Una fuente de datos | Una entrada en `PROVIDERS` (`server/providers.ts`) y una prueba en `test/live` |
+| Un formato para importar | `FORMATS` y su lector en `server/importers.ts`, y su ayuda en `ImportSection.tsx` |
+| Un tema de la API | Un archivo en `server/routes/` con sus reglas aparte, sin HTTP |
+| Un cambio en la base | Una migración al final de la lista en `server/db.ts`. Nunca se edita una anterior |
+| Un sitio que la extensión no reconoce | Una regla en `extension/detect.js` y un caso en `test/detect.test.ts` |
+| Una herramienta del asistente | `server/mcp.ts`, con su permiso y su forma de deshacer |
+| Una pantalla | `web/pages/`, cargada aparte, más la ruta en `Shell.tsx` y en la prueba de accesibilidad |

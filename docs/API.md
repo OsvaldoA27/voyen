@@ -11,8 +11,11 @@ Base: `/api`. JSON en ambos sentidos. Los errores responden `{ "error": "mensaje
 | `GET /health` | `{ ok, app, api }` |
 | `GET /state` | Si falta crear la cuenta y si hay sesión |
 | `GET /credits` | Fuentes de datos |
-| `POST /setup` | Crea la única cuenta |
+| `POST /setup` | Crea la primera cuenta, que administra |
 | `POST /login` | `{ username, password, device? }` |
+| `GET /public/:code` | Lo que muestra un enlace compartido |
+| `GET /public/:code/covers/:n` · `/public/:code/card.jpg` | Sus imágenes |
+| `GET /profiles/pick` · `POST /profiles/:id/enter` · `/profiles/leave` | Elegir perfil. Solo en un equipo de la casa |
 | `POST /hooks/plex?token=` · `/hooks/jellyfin?token=` | Avisos de esos servidores |
 
 ## Obras
@@ -47,13 +50,29 @@ curl -X POST http://localhost:4747/api/works/12/events \
 
 `clientId` es opcional. Repetirlo devuelve el registro ya existente con `duplicate: true`.
 
+## Listas y casa
+
+| Ruta | Uso |
+|---|---|
+| `GET · POST /lists` | Tus listas. Con `?work=` dice en cuáles está |
+| `GET · PATCH · DELETE /lists/:id` | Una lista |
+| `POST /lists/:id/items` · `PATCH · DELETE /lists/:id/items/:obra` | Agregar, anotar y quitar |
+| `PUT /lists/:id/order` | Orden completo |
+| `GET /tonight?with=&kind=&minutes=&platform=` | Pendientes en común |
+| `GET /suggestions` · `POST /suggestions/:id` | Recomendaciones recibidas |
+| `GET /profiles` | Nombres y colores de la casa |
+
 ## Capturas
 
 `POST /captures` recibe lo que detecta la extensión: `{ kind, title, season?, number?, url?, platform?, source? }`. Responde con `status`: `logged`, `duplicate`, `pending` o `ignored`. Lo dudoso se resuelve en `/captures/:id/resolve`.
 
 ## Solo con sesión *
 
-`/me/settings`, `/me/password`, `/tokens`, `/import/*`, `/export.json`, `/export.csv`, `/restore`, `/kinds`, `/subscriptions`, `/server`, `/me/calendar`, `/me/tmdb-test`, `/me/notify-test`, `/ai-changes`.
+`/me/settings`, `/me/profile`, `/me/password`, `/shares`, `/receive`, `/works/:id/together`, `/works/:id/suggest`, `/tokens`, `/import/*`, `/export.json`, `/export.csv`, `/restore`, `/kinds`, `/subscriptions`, `/server`, `/me/calendar`, `/me/tmdb-test`, `/me/notify-test`, `/ai-changes`.
+
+Solo quien administra: crear y cambiar `/profiles`, `/home-device`, `/media-users`, `/server` e `/import/jellyfin`. Un perfil infantil no importa, exporta, comparte ni crea accesos.
+
+La web manda `x-voyen-profile` con el perfil que cree usar. Si ya no es ese, la respuesta es 409 y no se anota nada.
 
 `POST /tokens` acepta `scope`: `app` (por defecto), `ai-read` o `ai-write`.
 

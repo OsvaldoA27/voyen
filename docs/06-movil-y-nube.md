@@ -23,7 +23,7 @@ La instalación como app exige HTTPS fuera de `localhost`. Dos caminos:
 | Entrar sin cookies | `POST /api/login` con `device` devuelve un acceso propio, sin cookie |
 | Perder el teléfono | Ese acceso aparece en Ajustes y se revoca ahí |
 | Registrar sin conexión | Cada registro lleva un `clientId` (UUID) creado en el teléfono. Reenviarlo no duplica |
-| Varias cuentas | Las tablas personales ya llevan `user_id` |
+| Varias personas | Cada perfil es un usuario con sus propios datos ([Perfiles](08-perfiles.md)) |
 
 `api` solo sube cuando un cambio rompe a una app ya instalada.
 

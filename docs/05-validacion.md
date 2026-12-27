@@ -2,43 +2,54 @@
 
 Fecha: 27 de diciembre de 2026.
 
+Versión 0.2.0.
+
 ## Verificado
 
 | Prueba | Resultado |
 |---|---|
-| Reglas y API (`npm test`) | 82 de 82, incluidas las del asistente |
-| Fuentes reales (`npm run test:live`) | 10 de 10. Las de Wikipedia fallaron a la primera por su límite de peticiones y pasaron al esperar. Sin TMDB, que requiere clave |
-| Navegador (`npm run test:e2e`) | 23 de 23: landing, legales, alta, registro, banner, historial largo, sagas, calendario, asistente, importación, bandeja, inglés, sin conexión, extensión, editar y borrar registros, volver a empezar, restaurar un respaldo, suscripciones, tipos propios, revocar accesos y cambiar contraseña |
-| Accesibilidad con axe, WCAG A y AA | Sin faltas en las páginas, vistas de biblioteca y pestañas de Ajustes, en 5 combinaciones de tamaño y tema |
-| Desbordes horizontales | Ninguno a 375, 768, 1440 y 2340 px |
+| Reglas, API y asistente (`npm test`) | 110 de 110 |
+| Navegador (`npm run test:e2e`) | 39 de 39. Incluye perfiles, PIN, qué vemos hoy, listas, enlaces públicos, recibir y la extensión |
+| Firefox, Safari (WebKit), iPhone 15 y Pixel 7 emulados | El recorrido completo pasa en los cuatro: cuenta, registro, lista, enlace y perfiles |
+| Fuentes reales (`npm run test:live`) | 9 de 10 en la última corrida. Los juegos fallaron por el límite de peticiones de Wikipedia tras varias corridas seguidas |
+| Jellyfin 12.4 real con su complemento Webhook 22 | A medias no anota y al terminar sí. Reparte entre dos usuarios e importa el historial anterior |
+| ntfy real | Recibe el aviso con acentos y saltos de línea |
+| Asistente real (Claude Code por MCP) | Consulta, anota el siguiente episodio y lo deshace |
+| Extensión, detección en sitios reales | YouTube y WEBTOON reconocen obra y número. Wikipedia, xkcd y Gutenberg no generan registros falsos |
+| Accesibilidad con axe, WCAG A y AA | Sin faltas, en claro y oscuro |
+| Desbordes horizontales | Ninguno a 360, 375, 768, 1440 y 2340 px |
 | Dependencias (`npm audit`) | 0 vulnerabilidades conocidas |
-| Docker | Construye, corre sin root, en solo lectura y sin privilegios, responde en `/api/health` y procesa imágenes. |
-| MCP | El inspector oficial se conecta, lista 11 herramientas y busca |
-| Enlaces directos | 12 de 13 responden. Crunchyroll rechaza a los robots, así que se comprueba a mano |
+| Docker | Construye, corre sin root, en solo lectura y sin privilegios |
+| Actualizar desde la versión anterior | La base se convierte y conserva todo |
 
 axe no evalúa el contraste del texto sobre imágenes. Eso se revisó a ojo en capturas.
 
 ## Velocidad
 
-Con 3,000 obras y 63,750 registros, en el equipo de desarrollo:
+Con 3,000 obras, 63,750 registros y dos perfiles, en el equipo de desarrollo:
 
-| Vista | Antes | Ahora |
-|---|---|---|
-| Inicio | 2,674 ms | 171 ms |
-| Biblioteca | 409 ms | 11 ms |
-| Por plataforma | 522 ms | 151 ms |
-| Por saga | no terminaba | 18 ms |
-| Diario | 173 ms | 1 ms |
-| Números, un año | | 83 ms |
-| Números, todo el tiempo | | 286 ms |
+| Vista | Tiempo |
+|---|---|
+| Inicio | 45 ms |
+| Biblioteca | 9 ms |
+| Por plataforma | 136 ms |
+| Diario | 1 ms |
+| Números, todo el tiempo | 201 ms |
+| ¿Qué vemos hoy?, dos personas | 92 ms |
+| Lista de 400 obras | 46 ms |
+| Enlace público de 400 obras | 8 ms |
 
-La página principal pesa 124 KB de JavaScript comprimido. Una portada de 1.5 MB queda en 124 KB.
+La página principal pesa 131 KB de JavaScript comprimido.
 
 ## Fallos encontrados al ampliar las pruebas
 
 - Unir dos fichas perdía las etiquetas y la saga de una de ellas.
 - Si Wikidata o Wikipedia pedían esperar, no se podía agregar una película. Ahora se guarda y se completa después.
 - "Ignorar siempre" no se podía revertir desde la interfaz.
+
+- Guardar el servidor o el perfil en Ajustes se quedaba colgado: dos definiciones de la misma consulta.
+- Un archivo sin metadatos en Jellyfin se perdía.
+- El asistente no recibía la duración de los pendientes y la inventaba.
 
 ## Seguridad
 
@@ -48,16 +59,28 @@ Se revisaron acceso, permisos, entradas y descargas externas. Se corrigió:
 - El respaldo del día se borraba antes de tener listo el nuevo.
 - Los archivos de datos se creaban legibles para otros usuarios del equipo.
 
-Fue una revisión propia, no una auditoría externa.
+Antes de la 0.2.0, una segunda revisión independiente (un agente de IA que no escribió el código) atacó perfiles y enlaces. Encontró nueve fallos, todos corregidos y casi todos con prueba en `test/hardening.test.ts`:
+
+- Quien aparecía en un registro conjunto podía borrar el de la otra persona.
+- Un enlace viejo podía enseñar otra obra, porque la base reutiliza el número de lo borrado.
+- Un enlace público podía llevar la dirección con clave de un podcast o portada.
+- Las copias de seguridad del mismo día se pisaban.
+- Un perfil nuevo podía heredar lo que Plex o Jellyfin mandaba al que se borró.
+- Al entrar otra persona quedaba la copia sin conexión de la anterior.
+- Entrar a la cuenta propia borraba los intentos fallidos contra otra.
+- El calendario seguía activo al convertir un perfil en infantil.
+- Las listas muy grandes y algunos enlaces mal escritos daban error.
+
+No es una auditoría externa.
 
 ## Sin verificar
 
-- Safari y Firefox. Las pruebas de navegador usan Chromium.
-- TMDB con una clave real.
-- Plex y Jellyfin reales. Se probó con mensajes de ejemplo.
-- La extensión en sitios reales. Se probó en una página local con el permiso ya concedido.
-- Una conversación completa con un asistente de IA real.
-- El envío de avisos a un servicio real.
-- Instalación en un teléfono físico.
-- Disponibilidad legal del nombre Voyen.
-- Los textos legales describen lo que hace la app, pero no los revisó un abogado.
+| Qué | Por qué |
+|---|---|
+| TMDB con una clave real | Hace falta la clave de quien instala |
+| Plex real | Los avisos exigen Plex Pass. Se probó con mensajes de ejemplo |
+| Un teléfono físico y Safari de Apple | Se probó emulado y con WebKit, el motor de Safari |
+| La extensión en Netflix, Crunchyroll y sitios con verificación contra robots | Piden cuenta o bloquean navegadores automáticos |
+| La ventana de permisos de Chrome | No se puede pulsar desde una prueba. Se usa una copia con el permiso dado |
+| Un enlace compartido entre dos servidores en internet | Se probó en el mismo servidor y con archivo. Entre servidores hace falta publicar uno |
+| Disponibilidad legal del nombre Voyen y revisión de los textos legales | Es trabajo de un abogado |

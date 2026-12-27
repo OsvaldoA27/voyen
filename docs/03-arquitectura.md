@@ -17,12 +17,17 @@ web, extensión, Plex, Jellyfin, app futura     asistente de IA
 | Archivo | Responsabilidad |
 |---|---|
 | `app.ts` | Rutas, validación con zod, permisos y cabeceras de seguridad |
+| `routes/` | Rutas por tema: perfiles, y lo que se comparte (listas, enlaces, casa) |
+| `http.ts` | Lo común a las rutas: quién llama, permisos y validación |
 | `library.ts` | Obras, eventos, avance y vistas |
 | `capture.ts` | Decide qué hacer con lo que llega de fuera |
-| `importers.ts` | Netflix, YouTube, Letterboxd, Goodreads, MyAnimeList |
+| `importers.ts` | Netflix, YouTube, Letterboxd, Goodreads, MyAnimeList, Trakt, Jellyfin |
 | `providers.ts` | Una entrada por fuente, todas con la misma forma: `search` y `details` |
 | `places.ts` | Servicios donde ver la obra y a dónde lleva el botón |
 | `groups.ts` | Biblioteca por plataforma y por saga |
+| `lists.ts` · `shares.ts` · `page.ts` | Listas, enlaces públicos y vista previa de esas páginas |
+| `together.ts` | Entre perfiles: qué vemos hoy, lo vimos juntos y recomendaciones |
+| `media.ts` | Usuarios e historial de Plex y Jellyfin |
 | `notices.ts` | Calendario y avisos de estrenos |
 | `mcp.ts` · `assistant.ts` | Herramientas del asistente, y registro de sus cambios para deshacerlos |
 | `config.ts` | Ajustes del servidor; las variables de entorno mandan |
@@ -36,9 +41,12 @@ Las reglas no conocen HTTP y las rutas no contienen reglas. Agregar una fuente e
 
 - `lib/`: lógica sin interfaz (API, formato, idioma, avance, tema).
 - `components/`: piezas reutilizables. `components/landing/` solo sirve a la presentación.
-- `pages/`: una por pantalla. Landing, legales, Números y Ajustes se cargan aparte.
+- `pages/`: una por pantalla. Las que no son de uso diario se cargan aparte.
+- `lib/session.ts`: la única definición de quién usa la app.
 
 ## Decisiones que conviene recordar
+
+Las numeradas (D1, D2...) y la guía para agregar funciones están en [Decisiones](09-decisiones.md).
 
 - **El avance no se guarda, se calcula** a partir del historial. Corregir un registro corrige todo.
 - **Las migraciones** son una lista en `db.ts`. Solo se agregan al final; nunca se editan las anteriores.

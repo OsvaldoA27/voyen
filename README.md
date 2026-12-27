@@ -13,7 +13,9 @@ Voyen se instala en tu equipo, guarda todo en un solo archivo y no envía tu his
 - **Temporadas, repeticiones y sagas.** Volver a ver algo abre una vuelta nueva sin borrar la anterior. Las secuelas se enlazan solas.
 - **Abrir donde la ves.** Te lleva a la página donde ibas, a la obra en tu servicio o a su buscador.
 - **Se anota casi solo** con la extensión del navegador, Plex y Jellyfin.
-- **Importa** de Netflix, YouTube, Letterboxd, Goodreads y MyAnimeList, con vista previa.
+- **Para toda la casa.** Un perfil por persona, con PIN, y "¿Qué vemos hoy?" para elegir lo que todos quieren ver.
+- **Listas y enlaces.** Comparte una obra, una lista o tu año. Quien usa Voyen lo agrega al suyo.
+- **Importa** de Netflix, YouTube, Trakt, Letterboxd, Goodreads, MyAnimeList y Jellyfin, con vista previa.
 - **Números:** tiempo por día, tipo, plataforma y compañía, y costo por hora de cada suscripción.
 - **Estrenos** en tu calendario o por ntfy, Discord y Gotify.
 - **Asistente de IA** opcional por MCP, con permisos y cambios reversibles.
@@ -40,7 +42,7 @@ npm run build
 npm start
 ```
 
-Abre http://localhost:4747 y crea tu cuenta. La primera persona que entra queda como dueña, así que hazlo antes de abrirlo a tu red.
+Abre http://localhost:4747 y crea tu cuenta. La primera persona que entra administra la instalación, así que hazlo antes de abrirlo a tu red.
 
 Para probarlo con datos de ejemplo (usuario `demo`, contraseña `demo-voyen-2026`):
 
@@ -92,7 +94,7 @@ Node ejecuta TypeScript directamente. Sin PostgreSQL, Redis ni servicios aparte.
 
 ## Documentos
 
-[Análisis](docs/01-analisis.md) · [Producto y plan](docs/02-producto-y-plan.md) · [Arquitectura](docs/03-arquitectura.md) · [Marca y diseño](docs/04-marca-y-diseno.md) · [Validación](docs/05-validacion.md) · [Móvil y nube](docs/06-movil-y-nube.md) · [Compartir](docs/07-compartir.md) · [Perfiles](docs/08-perfiles.md) · [API y MCP](docs/API.md)
+[Análisis](docs/01-analisis.md) · [Producto y plan](docs/02-producto-y-plan.md) · [Arquitectura](docs/03-arquitectura.md) · [Marca y diseño](docs/04-marca-y-diseno.md) · [Validación](docs/05-validacion.md) · [Móvil y nube](docs/06-movil-y-nube.md) · [Compartir](docs/07-compartir.md) · [Perfiles](docs/08-perfiles.md) · [Decisiones](docs/09-decisiones.md) · [Comparación](docs/10-comparacion.md) · [API y MCP](docs/API.md) · [Cambios](CHANGELOG.md)
 
 ## Licencia
 

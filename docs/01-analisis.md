@@ -127,7 +127,7 @@ Los datos de Trakt y Omniphile vienen de blogs de competidores suyos.
 | Vistas agrupadas | Biblioteca por plataforma y por saga |
 | Asistente de IA | Servidor MCP propio |
 
-**Para después:** perfil público de solo lectura, Audiobookshelf, Kodi, Stremio, Komga, importar de Trakt y Simkl, música y listas compartidas.
+**Para después:** ver [Comparación](10-comparacion.md), que sustituye esta lista.
 
 ### Referencia para el asistente: Drasil
 

@@ -8,7 +8,7 @@
 
 | Tema | Decisión | Motivo |
 |---|---|---|
-| Alcance inicial | Personal, un usuario | Es el uso real de hoy. El esquema ya separa datos por usuario |
+| Alcance | Una persona o una casa | Con un solo perfil la app no muestra nada de varias personas |
 | Despliegue | Un contenedor y un archivo de datos | Ryot exige PostgreSQL y Yamtrack exige Redis |
 | Base de datos | SQLite, incluida en Node | Respaldar es copiar un archivo. Sustituye la idea inicial de PostgreSQL + Prisma |
 | Servidor | Hono sobre Node, TypeScript sin compilar | Una API REST única para la web, la extensión y terceros. Sustituye a Next.js |
@@ -63,9 +63,18 @@ No son los primeros ni los últimos, sino lo más útil de retomar, sin repetir 
 - [x] Calendario, avisos y configuración desde la interfaz
 - [x] Asistente de IA por MCP, con permisos y deshacer
 
+## Versión 0.2.0
+
+- [x] Perfiles, "¿Qué vemos hoy?", registro en conjunto y recomendaciones en casa ([detalle](08-perfiles.md))
+- [x] Listas, enlaces públicos y recibir de otro Voyen ([detalle](07-compartir.md))
+- [x] Metas del año y tiempo restante
+- [x] Importar de Trakt y de Jellyfin
+
+Lo que sigue y lo descartado, con motivos, está en [Comparación](10-comparacion.md).
+
 ## Fuera de la versión 1, a propósito
 
-Red social, recomendaciones generadas por Voyen (un asistente conectado sí puede sugerir a partir de tu lista), música, app nativa (sus bases están en `06-movil-y-nube.md`), varios usuarios en la interfaz (propuesta en `08-perfiles.md`), compartir hacia fuera (propuesta en `07-compartir.md`), descarga o reproducción de contenido.
+Red social, recomendaciones generadas por Voyen (un asistente conectado sí puede sugerir a partir de tu lista), música, app nativa (sus bases están en `06-movil-y-nube.md`), descarga o reproducción de contenido.
 
 ## Fases
 
