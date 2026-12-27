@@ -1,5 +1,16 @@
 import { type DB, now } from './db.ts'
-import { addAlias, ensureEntry, entryRow, kindOf, logEvent, progressOf, saveWork, settle, tzOf } from './library.ts'
+import {
+  addExternal,
+  addAlias,
+  ensureEntry,
+  entryRow,
+  kindOf,
+  logEvent,
+  progressOf,
+  saveWork,
+  settle,
+  tzOf,
+} from './library.ts'
 import { type CaptureInput, dedupeKeyOf, findExact } from './capture.ts'
 import { AppError } from './errors.ts'
 import { localDay, norm } from './text.ts'
@@ -290,7 +301,7 @@ export function runImport(db: DB, userId: number, rows: ImportRow[]) {
       let id = ids[0],
         fresh = false
       if (!id) {
-        id = saveWork(db, {
+        id = saveWork(db, userId, {
           kind: r.kind,
           title: r.title,
           creator: r.creator,
@@ -303,9 +314,7 @@ export function runImport(db: DB, userId: number, rows: ImportRow[]) {
         out.works++
         out.created.push(id)
         fresh = true
-      } else
-        for (const x of r.externalIds ?? [])
-          db.run('insert or ignore into external_ids values(?,?,?)', x.provider, x.externalId, id)
+      } else for (const x of r.externalIds ?? []) addExternal(db, userId, id, x.provider, x.externalId)
       const mode = kindOf(db, entryRow(db, userId, id).kind).mode
       if (r.event) {
         const at = r.day ? noonOf(r.day, tz) : (r.at ?? null)

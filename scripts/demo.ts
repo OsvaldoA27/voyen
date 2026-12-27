@@ -42,12 +42,12 @@ async function find(kind: string, q: string, year?: number) {
         r.items.find(i => (!year || i.year === year) && norm(i.title) === norm(q)) ??
         r.items.find(i => !year || i.year === year) ??
         r.items[0]
-    const id = saveWork(db, await fetchDetails(h.provider, h.externalId, kind, c))
+    const id = saveWork(db, 1, await fetchDetails(h.provider, h.externalId, kind, c))
     ensureEntry(db, 1, id)
     return id
   } catch {
     failed.push(q)
-    const id = saveWork(db, { kind, title: q, year })
+    const id = saveWork(db, 1, { kind, title: q, year })
     ensureEntry(db, 1, id)
     return id
   }

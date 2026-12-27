@@ -155,7 +155,7 @@ test('historial largo: por página, sin perder lo que no tiene fecha, y el avanc
 test('calendario: llave propia, revocable, y líneas válidas', async () => {
   const c = await client()
   await c.setup()
-  const id = L.saveWork(c.db, {
+  const id = L.saveWork(c.db, 1, {
     kind: 'tv',
     title: 'Ñandú; el regreso, con un título larguísimo que obliga a partir la línea en dos o más',
     units: [{ season: 2, number: 3, title: 'Uno', airDate: day(4) }],

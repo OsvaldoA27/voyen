@@ -288,13 +288,13 @@ export const TOOLS: Record<string, Tool> = {
       let w: number
       if (a.provider && a.externalId)
         w =
-          db.get('select work_id from external_ids where provider=? and external_id=?', a.provider, a.externalId)
-            ?.work_id ?? lib.saveWork(db, await jobs.fetchDetails(a.provider, a.externalId, a.kind, ctxFor(db, user)))
+          lib.workBy(db, user, a.provider, a.externalId) ??
+          lib.saveWork(db, user, await jobs.fetchDetails(a.provider, a.externalId, a.kind, ctxFor(db, user)))
       else if (a.title) {
         const same = lib.library(db, user, { q: a.title, kind: a.kind, limit: 5 }).items
         if (same.some(c => c.title.toLowerCase() === a.title!.toLowerCase() && (!a.year || c.year === a.year)))
           throw new AppError(409, 'It is already in the library. Use search_library')
-        w = lib.saveWork(db, { kind: a.kind, title: a.title, year: a.year, creator: a.creator })
+        w = lib.saveWork(db, user, { kind: a.kind, title: a.title, year: a.year, creator: a.creator })
       } else throw new AppError(422, 'Pass provider and externalId, or a title')
       if (db.get('select 1 from entries where user_id=? and work_id=?', user, w))
         return { alreadyThere: true, work: slim(cardOf(e, w)) }

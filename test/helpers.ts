@@ -15,7 +15,7 @@ export function setup(tz = 'America/Mexico_City') {
     new Date().toISOString(),
   )
   const add = (d: Partial<Details> & { kind: string; title: string }, status: any = 'planned') => {
-    const id = saveWork(db, d as Details)
+    const id = saveWork(db, 1, d as Details)
     ensureEntry(db, 1, id, status)
     return id
   }

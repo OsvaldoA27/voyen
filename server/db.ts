@@ -88,12 +88,28 @@ drop index events_work;
 create index events_work on events(user_id, work_id, run, platform, minutes);
 create index events_at on events(user_id, at, id);
 `,
+  // Cada persona tiene su propia ficha: corregir, unir o borrar nunca toca la de otra (docs/09-decisiones.md, D1).
+  `
+alter table works add column user_id integer references users on delete cascade;
+update works set user_id=(select min(user_id) from entries where work_id=works.id);
+delete from works where user_id is null;
+create index works_user on works(user_id);
+create table external_ids_2 (
+  work_id integer not null references works on delete cascade, provider text not null, external_id text not null,
+  primary key (work_id, provider, external_id)
+);
+insert into external_ids_2 select work_id,provider,external_id from external_ids;
+drop table external_ids;
+alter table external_ids_2 rename to external_ids;
+create index external_ids_key on external_ids(provider, external_id);
+`,
 ]
 
 export type DB = ReturnType<typeof openDb>
 export type Row = Record<string, any>
 
-export function openDb(file: string) {
+/** `upTo` solo lo usan las pruebas, para partir de una base antigua. */
+export function openDb(file: string, upTo = MIGRATIONS.length) {
   if (file !== ':memory:') mkdirSync(dirname(file), { recursive: true })
   const raw = new DatabaseSync(file)
   raw.exec('pragma journal_mode=wal; pragma foreign_keys=on; pragma busy_timeout=5000; pragma synchronous=normal')
@@ -133,7 +149,7 @@ export function openDb(file: string) {
     },
     close: () => raw.close(),
   }
-  for (let i = v; i < MIGRATIONS.length; i++)
+  for (let i = v; i < upTo; i++)
     db.tx(() => {
       raw.exec(MIGRATIONS[i])
       raw.exec(`pragma user_version=${i + 1}`)

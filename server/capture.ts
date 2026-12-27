@@ -80,7 +80,7 @@ export function capture(db: DB, userId: number, c: CaptureInput): CaptureResult 
     // En YouTube el canal es exacto: no hay nada que preguntar.
     if (!ids.length && kind.slug === 'channel') {
       const x = c.externalIds?.[0],
-        id = saveWork(db, {
+        id = saveWork(db, userId, {
           kind: 'channel',
           title: c.title,
           provider: x?.provider,

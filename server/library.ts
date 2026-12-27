@@ -80,14 +80,24 @@ export function addAlias(db: DB, workId: number, group: string, title: string | 
   )
 }
 
-export function saveWork(db: DB, d: Details, workId?: number): number {
+/** La ficha de esta persona para un identificador de catálogo. */
+export const workBy = (db: DB, userId: number, provider: string, externalId: string) =>
+  db.get(
+    'select x.work_id from external_ids x join works w on w.id=x.work_id where x.provider=? and x.external_id=? and w.user_id=?',
+    provider,
+    externalId,
+    userId,
+  )?.work_id as number | undefined
+/** Un identificador apunta a una sola ficha por persona: si ya es de otra, se queda ahí. */
+export const addExternal = (db: DB, userId: number, workId: number, provider: string, externalId: string) => {
+  if (!workBy(db, userId, provider, externalId))
+    db.run('insert into external_ids(work_id,provider,external_id) values(?,?,?)', workId, provider, externalId)
+}
+
+export function saveWork(db: DB, userId: number, d: Details, workId?: number): number {
   const kind = kindOf(db, d.kind)
   return db.tx(() => {
-    const known =
-      !workId && d.provider && d.externalId
-        ? db.get('select work_id from external_ids where provider=? and external_id=?', d.provider, d.externalId)
-            ?.work_id
-        : undefined
+    const known = !workId && d.provider && d.externalId ? workBy(db, userId, d.provider, d.externalId) : undefined
     let id = workId ?? known
     const v = [
       d.kind,
@@ -107,7 +117,7 @@ export function saveWork(db: DB, d: Details, workId?: number): number {
       d.provider ? now() : null,
     ] as const
     if (id) {
-      const old = db.get('select cover_url from works where id=?', id)
+      const old = db.get('select cover_url from works where id=? and user_id=?', id, userId)
       if (!old) throw notFound()
       // Un dato vacío de la fuente no borra lo que ya había.
       db.run(
@@ -121,10 +131,11 @@ export function saveWork(db: DB, d: Details, workId?: number): number {
     } else {
       id = Number(
         db.run(
-          `insert into works(kind,title,original_title,year,creator,cover_url,summary,runtime,total,ended,genres,links,watch,relations,refreshed_at,created_at)
-        values(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+          `insert into works(kind,title,original_title,year,creator,cover_url,summary,runtime,total,ended,genres,links,watch,relations,refreshed_at,created_at,user_id)
+        values(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
           ...v,
           now(),
+          userId,
         ).lastInsertRowid,
       )
     }
@@ -139,12 +150,7 @@ export function saveWork(db: DB, d: Details, workId?: number): number {
       ...(d.provider && d.externalId ? [{ provider: d.provider, externalId: d.externalId }] : []),
       ...(d.also ?? []),
     ])
-      db.run(
-        'insert or ignore into external_ids(provider,external_id,work_id) values(?,?,?)',
-        x.provider,
-        x.externalId,
-        id!,
-      )
+      addExternal(db, userId, id!, x.provider, x.externalId)
     for (const a of [d.title, d.originalTitle, ...(d.aliases ?? [])]) addAlias(db, id!, kind.group, a)
     if (d.units?.length && d.kind === 'podcast') {
       // Los RSS recortan episodios viejos: se conserva la numeración ya asignada y solo se agregan los nuevos.
@@ -536,7 +542,7 @@ export function mergeWorks(db: DB, userId: number, from: number, into: number) {
     const g = kindOf(db, b.kind).group
     for (const x of db.all('select norm from aliases where work_id=?', from))
       db.run('insert or ignore into aliases values(?,?,?,1)', into, g, x.norm)
-    db.run('delete from works where id=?', from)
+    db.run('delete from works where id=? and user_id=?', from, userId)
     resolveLabels(db, into)
     settle(db, userId, into, db.get('select 1 from events where work_id=?', into) != null)
   })
@@ -575,7 +581,7 @@ export function removeEntry(db: DB, userId: number, workId: number) {
   entryRow(db, userId, workId)
   db.tx(() => {
     db.run('delete from entries where user_id=? and work_id=?', userId, workId)
-    if (!db.get('select 1 from entries where work_id=?', workId)) db.run('delete from works where id=?', workId)
+    db.run('delete from works where id=? and user_id=?', workId, userId)
   })
 }
 

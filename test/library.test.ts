@@ -108,7 +108,7 @@ test('títulos importados toman número: por nombre y por cantidad', () => {
   for (const [i, l] of ['Uno', 'Dos', 'Tres'].entries())
     L.logEvent(db, 1, b, { season: 1, label: l, at: `2026-01-0${i + 1}T12:00:00Z` })
   for (const id of [a, b]) {
-    L.saveWork(db, { kind: 'tv', title: 'S', units: eps(1, 3), ended: true }, id)
+    L.saveWork(db, 1, { kind: 'tv', title: 'S', units: eps(1, 3), ended: true }, id)
     L.resolveLabels(db, id)
   }
   assert.deepEqual([prog(a).number, prog(b).seen], [2, 3])
@@ -117,7 +117,7 @@ test('podcast: un RSS recortado no cambia la numeración', () => {
   const { db, add } = setup()
   const u = (t: string, n: number) => ({ season: 1, number: n, title: t })
   const id = add({ kind: 'podcast', title: 'P', units: [u('a', 1), u('b', 2)] })
-  L.saveWork(db, { kind: 'podcast', title: 'P', units: [u('b', 1), u('c', 2)] }, id)
+  L.saveWork(db, 1, { kind: 'podcast', title: 'P', units: [u('b', 1), u('c', 2)] }, id)
   assert.deepEqual(
     L.workDetail(db, 1, id).units.map(x => [x.number, x.title]),
     [

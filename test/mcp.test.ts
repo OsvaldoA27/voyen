@@ -17,7 +17,7 @@ async function start(scope = 'ai-write') {
     return { error: result.isError ? (text as string) : null, data: result.isError ? null : JSON.parse(text) }
   }
   const add = (d: any, status: any = 'planned') => {
-    const id = saveWork(c.db, d)
+    const id = saveWork(c.db, 1, d)
     ensureEntry(c.db, 1, id, status)
     return id
   }

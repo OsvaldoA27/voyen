@@ -45,11 +45,14 @@ export function restoreAll(db: DB, userId: number, d: any) {
   try {
     return db.tx(() => {
       db.run('delete from entries where user_id=?', userId)
-      db.run('delete from works where id not in (select work_id from entries)')
+      db.run('delete from works where user_id=?', userId)
       for (const t of ['captures', 'ignored', 'subscriptions']) db.run(`delete from ${t} where user_id=?`, userId)
       for (const k of d.kinds ?? []) insert('kinds', k, 'insert or ignore')
       for (const { id, ...w } of d.works)
-        ids.set(id, Number(insert('works', { ...w, cover_file: null, backdrop_file: null }).lastInsertRowid))
+        ids.set(
+          id,
+          Number(insert('works', { ...w, user_id: userId, cover_file: null, backdrop_file: null }).lastInsertRowid),
+        )
       const at = (r: any) => {
         const w = ids.get(r.work_id)
         if (!w) throw new AppError(422, 'El respaldo tiene datos dañados')

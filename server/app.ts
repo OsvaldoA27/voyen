@@ -413,14 +413,10 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
     let wid: number
     if ('manual' in b) {
       const m = b.manual
-      wid = lib.saveWork(db, { ...m, links: m.url ? [{ label: new URL(m.url).host, url: m.url }] : [] })
+      wid = lib.saveWork(db, U(c), { ...m, links: m.url ? [{ label: new URL(m.url).host, url: m.url }] : [] })
     } else {
-      const known = db.get(
-        'select work_id from external_ids where provider=? and external_id=?',
-        b.provider,
-        b.externalId,
-      )?.work_id
-      wid = known ?? (await jobs.addFrom(db, b, ctxFor(db, U(c))))
+      const known = lib.workBy(db, U(c), b.provider, b.externalId)
+      wid = known ?? (await jobs.addFrom(db, U(c), b, ctxFor(db, U(c))))
     }
     lib.ensureEntry(db, U(c), wid, b.status)
     return c.json({ id: wid }, 201)
@@ -588,13 +584,8 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
     const w = id(c),
       b = await body(c, z.object({ provider: str(40), externalId: str(2000), kind: str(40) }))
     lib.entryRow(db, U(c), w)
-    const other = db.get(
-      'select work_id from external_ids where provider=? and external_id=?',
-      b.provider,
-      b.externalId,
-    )?.work_id
+    const other = lib.workBy(db, U(c), b.provider, b.externalId)
     if (other && other !== w) {
-      lib.ensureEntry(db, U(c), other)
       lib.mergeWorks(db, U(c), w, other)
       return c.json({ id: other as number })
     }
@@ -619,6 +610,7 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
     ['backdrops', 'backdrop'],
   ] as const)
     app.get(`/api/${path}/:id`, async c => {
+      lib.entryRow(db, U(c), id(c))
       const f = await jobs.artFile(db, join(opts.dataDir, 'covers'), id(c), art)
       if (!f) return c.body(null, 404)
       const ext = f.split('.').pop()!
@@ -666,11 +658,14 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
       const p = db.get('select payload from captures where id=? and user_id=?', cid, U(c))
       if (!p) throw new AppError(404, 'Ese registro ya se resolvió')
       const x = JSON.parse(p.payload)
-      w = lib.saveWork(db, { kind: x.kind, title: x.title, creator: x.creator, year: x.year, coverUrl: x.coverUrl })
-    } else
-      w =
-        db.get('select work_id from external_ids where provider=? and external_id=?', b.provider, b.externalId)
-          ?.work_id ?? (await jobs.addFrom(db, b, ctxFor(db, U(c))))
+      w = lib.saveWork(db, U(c), {
+        kind: x.kind,
+        title: x.title,
+        creator: x.creator,
+        year: x.year,
+        coverUrl: x.coverUrl,
+      })
+    } else w = lib.workBy(db, U(c), b.provider, b.externalId) ?? (await jobs.addFrom(db, U(c), b, ctxFor(db, U(c))))
     if (!('workId' in b)) lib.ensureEntry(db, U(c), w, 'active')
     return c.json({ workId: w, logged: cap.resolveCapture(db, U(c), cid, w) })
   })

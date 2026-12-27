@@ -2,7 +2,7 @@ import sharp from 'sharp'
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { type DB, now } from './db.ts'
-import { resolveLabels, saveWork, settle, type Details } from './library.ts'
+import { resolveLabels, saveWork, settle, workBy, type Details } from './library.ts'
 import { type Ctx, PROVIDERS, ctxFor, providerFor } from './providers.ts'
 import { AppError } from './errors.ts'
 import { patient, safeGet } from './net.ts'
@@ -14,13 +14,15 @@ export const fetchDetails = async (provider: string, id: string, kind: string, c
   return p.details(id, kind, c)
 }
 
-/** Aplica datos de una fuente a una ficha y recalcula a quienes la tienen. */
+/** Aplica datos de una fuente a una ficha y recalcula su estado. */
 export function applyDetails(db: DB, workId: number, d: Details) {
   db.tx(() => {
-    saveWork(db, d, workId)
+    // Pudo borrarse mientras respondía la fuente.
+    const w = db.get('select w.user_id,e.status from works w join entries e on e.work_id=w.id where w.id=?', workId)
+    if (!w) return
+    saveWork(db, w.user_id, d, workId)
     resolveLabels(db, workId)
-    for (const e of db.all("select user_id from entries where work_id=? and status in ('active','done')", workId))
-      settle(db, e.user_id, workId, false)
+    if (['active', 'done'].includes(w.status)) settle(db, w.user_id, workId, false)
   })
 }
 export async function refreshWork(db: DB, workId: number, c: Ctx) {
@@ -49,12 +51,12 @@ const INCOMPLETE = '1970-01-01T00:00:00.000Z'
  * Agrega una obra desde su fuente. Si la fuente no responde o pide esperar, se guarda con lo que ya mostró la búsqueda
  * y se completa después: agregar algo no debe fallar por un límite ajeno.
  */
-export async function addFrom(db: DB, p: Pick, c: Ctx) {
+export async function addFrom(db: DB, userId: number, p: Pick, c: Ctx) {
   try {
-    return saveWork(db, await fetchDetails(p.provider, p.externalId, p.kind, c))
+    return saveWork(db, userId, await fetchDetails(p.provider, p.externalId, p.kind, c))
   } catch (e) {
     if (!(e instanceof AppError && e.status === 502 && p.title)) throw e
-    const id = saveWork(db, { ...p, title: p.title })
+    const id = saveWork(db, userId, { ...p, title: p.title })
     db.run('update works set refreshed_at=? where id=?', INCOMPLETE, id)
     void patient.run(true, () => refreshWork(db, id, c)).catch(() => {})
     return id
@@ -66,11 +68,11 @@ export const refreshStale = (db: DB, limit = 20) =>
   patient.run(true, async () => {
     const ago = (d: number) => new Date(Date.now() - d * 864e5).toISOString()
     const rows = db.all(
-      `select w.id, min(e.user_id) uid from works w join entries e on e.work_id=w.id where w.refreshed_at is not null and (
+      `select w.id, w.user_id uid from works w join entries e on e.work_id=w.id where w.refreshed_at is not null and (
     (w.refreshed_at<? and w.ended is not 1 and w.kind in ('tv','anime','manga','novel','podcast') and e.status in ('active','planned')) or
     w.refreshed_at='${INCOMPLETE}' or
     (w.refreshed_at<? and exists(select 1 from external_ids x where x.work_id=w.id and x.provider='tmdb')))
-    group by w.id order by w.refreshed_at limit ?`,
+    order by w.refreshed_at limit ?`,
       ago(3),
       ago(150),
       limit,
@@ -114,10 +116,7 @@ export const linkAll = (db: DB, userId: number) =>
           )
           const exact = w.year ? hits.filter(h => h.year === w.year) : hits,
             hit = exact.length === 1 ? exact[0] : hits.length === 1 ? hits[0] : null
-          if (
-            hit &&
-            !db.get('select 1 from external_ids where provider=? and external_id=?', hit.provider, hit.externalId)
-          ) {
+          if (hit && !workBy(db, userId, hit.provider, hit.externalId)) {
             const d = await fetchDetails(p, hit.externalId, w.kind, c)
             if (db.get('select 1 from works where id=? and refreshed_at is null', w.id)) {
               applyDetails(db, w.id, d)
