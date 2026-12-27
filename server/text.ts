@@ -61,3 +61,15 @@ export const stripHtml = (s?: string | null) =>
         )
         .trim()
     : null
+
+// Una fecha sin hora se guarda a mediodía local, para que no cambie de día.
+export function noonOf(day: string, tz: string) {
+  for (const h of ['12', '00', '23']) {
+    const iso = `${day}T${h}:00:00.000Z`
+    if (localDay(iso, tz) === day) return iso
+  }
+  return `${day}T12:00:00.000Z`
+}
+/** El instante que manda un cliente. Leer una fecha sola como medianoche UTC la movería al día anterior en América. */
+export const instantOf = (at: string, tz: string) =>
+  /^\d{4}-\d\d-\d\d$/.test(at) ? noonOf(at, tz) : new Date(at).toISOString()

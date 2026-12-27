@@ -11,10 +11,14 @@ import { Failed, Loading } from '../components/states.tsx'
 import { MusicShelf } from '../components/MusicShelf.tsx'
 import { useMe } from '../lib/session.ts'
 import { api } from '../lib/api.ts'
-import { dayName } from '../lib/format.ts'
+import { dayName, today } from '../lib/format.ts'
 import { t } from '../lib/i18n.ts'
 import { eventLabel, posLabel } from '../lib/progress.ts'
 
+const yearsAgo = (day: string) => {
+  const n = +today().slice(0, 4) - +day.slice(0, 4)
+  return t(n === 1 ? 'Hace 1 año' : `Hace ${n} años`, n === 1 ? '1 year ago' : `${n} years ago`)
+}
 export function Home() {
   const q = useQuery<ReturnType<typeof home>>({ queryKey: ['home'], queryFn: () => api('/home') }),
     h = q.data
@@ -145,6 +149,15 @@ export function Home() {
             ))}
           </ul>
         </section>
+      )}
+      {!!h.memories.length && (
+        <Shelf title={t('Un día como hoy', 'On this day')}>
+          {h.memories.map(x => (
+            <li key={x.id}>
+              <Tile c={x} note={yearsAgo(x.day)} />
+            </li>
+          ))}
+        </Shelf>
       )}
       {!!h.recent.length && (
         <section className="section">

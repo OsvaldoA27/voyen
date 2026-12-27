@@ -16,6 +16,7 @@ export type Me = {
     togetherLog?: boolean
     goals?: Record<string, number>
     guides?: string[]
+    hideTitles?: boolean
     views?: { name: string; query: string }[]
   }
   hasTmdb: boolean

@@ -121,6 +121,8 @@ const Settings = z
     togetherLog: z.boolean(),
     /** Guías y avisos de bienvenida que este perfil ya vio. */
     guides: z.array(str(40)).max(100),
+    /** No enseñar el título de los episodios sin ver. */
+    hideTitles: z.boolean(),
     /** Filtros de la biblioteca guardados con nombre. */
     views: z.array(z.object({ name: str(40).min(1), query: str(500).min(1) })).max(20),
     /** Meta del año por tipo: cuántas obras quiero terminar. */

@@ -10,7 +10,7 @@ import { Select } from '../components/Select.tsx'
 import { Shelf } from '../components/Shelf.tsx'
 import { Failed, Loading } from '../components/states.tsx'
 import { api } from '../lib/api.ts'
-import { dateOf, dayName, hours, nf } from '../lib/format.ts'
+import { dateOf, dayName, hours, nf, trend } from '../lib/format.ts'
 import { t } from '../lib/i18n.ts'
 
 type M = ReturnType<typeof music>
@@ -25,15 +25,6 @@ function headline(m: M) {
   if (m.period) return t(`Tu ${m.period} sonó a ${top}`, `Your ${m.period} sounded like ${top}`)
   return t(`Nadie te suena tanto como ${top}`, `Nobody plays more for you than ${top}`)
 }
-function trend(m: M) {
-  if (!m.before || m.before < 60) return ' '
-  const p = Math.round((m.minutes / m.before - 1) * 100)
-  if (Math.abs(p) < 5) return t('igual que antes', 'same as before')
-  return p > 0
-    ? t(`${nf(p)}% más que antes`, `${nf(p)}% more than before`)
-    : t(`${nf(-p)}% menos que antes`, `${nf(-p)}% less than before`)
-}
-
 export default function Music() {
   const [sp, setSp] = useSearchParams(),
     artist = sp.get('artista') ?? '',
@@ -149,7 +140,7 @@ export default function Music() {
               <dt>{t('Tiempo', 'Time')}</dt>
               <dd>
                 {hours(m.minutes)}
-                <small>{trend(m)}</small>
+                <small>{trend(m.minutes, m.before) || ' '}</small>
               </dd>
             </div>
             <div>

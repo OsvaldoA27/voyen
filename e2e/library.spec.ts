@@ -88,3 +88,29 @@ test('quitar varias pide confirmar', async () => {
   await expect(tiles()).toHaveCount(2)
   await expect(bar()).toHaveCount(0)
 })
+test('un día como hoy y la comparación con el año anterior', async () => {
+  // La fecha local de la cuenta, no la del equipo que corre la prueba.
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City' }).format(new Date()),
+    year = +today.slice(0, 4)
+  test.skip(today.endsWith('02-29'), 'el 29 de febrero no existe el año anterior')
+  const { id } = await (
+    await page.request.post('/api/works', {
+      data: { status: 'done', manual: { kind: 'movie', title: 'Perfect Blue' } },
+    })
+  ).json()
+  for (const [y, minutes] of [
+    [year - 1, 100],
+    [year, 150],
+  ])
+    await page.request.post(`/api/works/${id}/events`, { data: { at: `${y}${today.slice(4)}`, minutes } })
+  await page.goto('/')
+  const shelf = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Un día como hoy' }) })
+  await expect(shelf).toContainText('Perfect Blue')
+  await expect(shelf).toContainText('Hace 1 año')
+  await check('un día como hoy', page)
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/dia.png`, fullPage: true })
+  await page.goto('/numeros')
+  await page.getByLabel('Periodo').selectOption(String(year))
+  await expect(page.getByText('50% más que antes')).toBeVisible()
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/anual.png` })
+})

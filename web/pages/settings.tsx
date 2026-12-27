@@ -18,6 +18,7 @@ import { type Me } from '../lib/types.ts'
 import { formData } from '../lib/form.ts'
 import { AssistantChanges, AssistantSection } from '../components/AssistantSection.tsx'
 import { Chips } from '../components/Chips.tsx'
+import { Tick } from '../components/Tick.tsx'
 import { LinksSection } from '../components/LinksSection.tsx'
 import { MusicSection } from '../components/MusicSection.tsx'
 import { ConnectionsSection } from '../components/ConnectionsSection.tsx'
@@ -188,6 +189,11 @@ function General({ me }: { me: Me }) {
       <p className="muted small">
         {t('La zona horaria se aplica a los registros nuevos.', 'The time zone applies to new entries.')}
       </p>
+      <Tick
+        label={t('Ocultar el título de los episodios que no he visto', 'Hide titles of episodes I have not seen')}
+        checked={!!s.hideTitles}
+        save={hideTitles => save({ hideTitles })}
+      />
     </section>
   )
 }

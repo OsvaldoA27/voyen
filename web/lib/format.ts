@@ -28,3 +28,13 @@ export const dayName = (d: string) => {
   )
 }
 export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+
+/** Cuánto cambió frente a antes. Con menos de una hora de base, el porcentaje no dice nada. */
+export function trend(now: number, before: number | null) {
+  if (!before || before < 60) return ''
+  const p = Math.round((now / before - 1) * 100)
+  if (Math.abs(p) < 5) return t('igual que antes', 'same as before')
+  return p > 0
+    ? t(`${nf(p)}% más que antes`, `${nf(p)}% more than before`)
+    : t(`${nf(-p)}% menos que antes`, `${nf(-p)}% less than before`)
+}

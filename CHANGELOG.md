@@ -10,6 +10,9 @@
 - **Cambiar varias obras a la vez** en la biblioteca: estado, favoritas, etiquetas, lista o quitar. Se puede deshacer.
 - **Vistas guardadas:** los filtros de la biblioteca con nombre, en todos tus equipos. También se filtra por favoritas.
 - **Importar cualquier hoja CSV,** como la de IMDb, StoryGraph, Simkl o una propia. Reconoce las columnas y se corrigen antes de importar.
+- **Un día como hoy** en el inicio: lo que veías en esta fecha otros años.
+- **Ocultar títulos** de los episodios que no has visto, también en el calendario y los avisos.
+- Los números de un año se comparan con el anterior hasta la misma fecha.
 - Los importadores aceptan el .zip o .gz tal como lo entrega cada servicio, y varios archivos a la vez.
 
 ### Cambia

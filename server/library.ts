@@ -1,6 +1,6 @@
 import { type DB, type Row, now } from './db.ts'
 import { BUILTIN, type Kind, type Status } from './kinds.ts'
-import { localDay, norm } from './text.ts'
+import { localDay, norm, instantOf } from './text.ts'
 import { AppError, notFound } from './errors.ts'
 import { bestOpen, type Place, searchIn } from './places.ts'
 import { relatedTo, type Relation } from './groups.ts'
@@ -385,7 +385,7 @@ export function logEvent(db: DB, userId: number, workId: number, i: LogInput): {
     if (from != null && from > number!) throw new AppError(422, 'El inicio del rango es mayor que el final')
     if (kind.mode === 'time' && !(i.minutes! > 0)) throw new AppError(422, 'Indica cuánto tiempo jugaste')
     if (i.at && Number.isNaN(Date.parse(i.at))) throw new AppError(422, 'Fecha no válida')
-    const at = i.at ? new Date(i.at).toISOString() : null
+    const at = i.at ? instantOf(i.at, tzOf(db, userId)) : null
     const minutes = i.minutes ?? estimate(db, row, kind, { season, from, number, label: i.label ?? null })
     const s = (v?: string | null) => v?.trim() || null
     const { lastInsertRowid } = db.run(
@@ -443,7 +443,7 @@ export function updateEvent(db: DB, userId: number, id: number, i: LogInput) {
     const e = db.get('select * from events where id=? and user_id=?', id, userId)
     if (!e) throw notFound()
     const pick = <T>(k: keyof LogInput, old: T) => (k in i ? (i[k] ?? null) : old) as T
-    const at = 'at' in i ? (i.at ? new Date(i.at).toISOString() : null) : e.at
+    const at = 'at' in i ? (i.at ? instantOf(i.at, tzOf(db, userId)) : null) : e.at
     const season = pick('season', e.season),
       number = pick('number', e.number),
       from = pick('numberFrom', e.number_from)
@@ -701,6 +701,17 @@ export function libraryIds(db: DB, userId: number, f: Filter, max: number) {
     .map(r => r.id as number)
 }
 
+/** Lo que hacías este mismo día en otros años, una vez por obra. Los canales no: son ruido. */
+const memories = (db: DB, userId: number, today: string) =>
+  db
+    .all(
+      `select v.work_id w, max(v.day) day from events v join works w on w.id=v.work_id
+      where v.user_id=? and substr(v.day,6)=? and v.day<? and w.kind<>'channel' group by v.work_id order by day desc limit 8`,
+      userId,
+      today.slice(5),
+      today,
+    )
+    .map(r => ({ ...card(db, entryRow(db, userId, r.w), today), day: r.day as string }))
 export function home(db: DB, userId: number) {
   const today = localDay(now(), tzOf(db, userId))
   const active = db
@@ -727,6 +738,7 @@ export function home(db: DB, userId: number) {
     pending: db.get('select count(*) n from captures where user_id=?', userId)!.n as number,
     suggested: db.get('select count(*) n from suggestions where user_id=?', userId)!.n as number,
     recent: history(db, userId, { limit: 6 }).items,
+    memories: memories(db, userId, today),
     empty: !db.get('select 1 from entries where user_id=?', userId),
     start: start(db, userId),
   }

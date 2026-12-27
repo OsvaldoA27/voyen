@@ -7,12 +7,11 @@ import * as lib from './library.ts'
 import * as jobs from './jobs.ts'
 import { changes, record, undo } from './assistant.ts'
 import { groups } from './groups.ts'
-import { noonOf } from './importers.ts'
 import { SEARCHABLE, ctxFor, searchAll } from './providers.ts'
 import { STATUSES } from './kinds.ts'
 import { AppError } from './errors.ts'
 import { stats } from './stats.ts'
-import { localDay } from './text.ts'
+import { localDay, instantOf, noonOf } from './text.ts'
 
 /**
  * Servidor MCP: deja que un asistente de IA consulte y anote en Voyen. Va por HTTP en el mismo puerto,
@@ -88,7 +87,7 @@ function when(e: Env, date?: string) {
   if (date === 'unknown') return null
   if (!date) return now()
   const tz = lib.tzOf(e.db, e.user),
-    at = date.length === 10 ? noonOf(date, tz) : new Date(date).toISOString()
+    at = instantOf(date, tz)
   if (localDay(at, tz) > localDay(now(), tz)) throw new AppError(422, 'The date is in the future')
   return at
 }

@@ -48,6 +48,16 @@ export function stats(db: DB, userId: number, year?: number) {
     'select sum(case when v.estimated=1 then v.minutes else 0 end) e, sum(v.minutes) t from events v where $W',
   )[0]
 
+  // El año anterior hasta la misma fecha: comparar medio año con uno entero siempre daría menos.
+  const before = year
+    ? (db.get(
+        'select coalesce(sum(minutes),0) m from events where user_id=? and day between ? and ?',
+        userId,
+        `${year - 1}-01-01`,
+        `${year - 1}-${String(year) === today.slice(0, 4) ? today.slice(5) : '12-31'}`,
+      )!.m as number)
+    : null
+
   // Rachas de días seguidos con algún registro.
   let best = 0,
     run = 0,
@@ -113,6 +123,7 @@ export function stats(db: DB, userId: number, year?: number) {
     year: year ?? null,
     years,
     minutes: est.t ?? 0,
+    before,
     estimatedShare: est.t ? est.e / est.t : 0,
     events: days.reduce((s, d) => s + d.n, 0),
     activeDays: days.length,

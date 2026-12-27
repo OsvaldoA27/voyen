@@ -16,7 +16,7 @@ import { fromListen } from './links/listenbrainz.ts'
 import { type ColumnMap, type DateOrder, type SheetInfo, readSheet } from './sheet.ts'
 import type { Listen } from './music.ts'
 import { AppError } from './errors.ts'
-import { localDay, norm } from './text.ts'
+import { norm, noonOf } from './text.ts'
 import { youtubeId } from './providers.ts'
 import type { Status } from './kinds.ts'
 
@@ -447,15 +447,6 @@ function jellyfin(text: string): { rows: ImportRow[]; skipped: number } {
   })
   if (!rows.length) throw new AppError(422, 'Ese usuario no tiene nada marcado como visto')
   return { rows, skipped }
-}
-
-// Una fecha sin hora se guarda a mediodía local, para que no cambie de día.
-export function noonOf(day: string, tz: string) {
-  for (const h of ['12', '00', '23']) {
-    const iso = `${day}T${h}:00:00.000Z`
-    if (localDay(iso, tz) === day) return iso
-  }
-  return `${day}T12:00:00.000Z`
 }
 
 export function previewImport(db: DB, userId: number, rows: ImportRow[]) {

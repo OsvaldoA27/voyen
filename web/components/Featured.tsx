@@ -7,6 +7,7 @@ import { Backdrop } from './Backdrop.tsx'
 import { Cover } from './Cover.tsx'
 import { Ribbon } from './Ribbon.tsx'
 import { today } from '../lib/format.ts'
+import { useEpisodeTitle } from '../lib/spoilers.ts'
 import { t } from '../lib/i18n.ts'
 import { kindName, kindUnit } from '../lib/kinds.ts'
 import { posLabel, whereAmI } from '../lib/progress.ts'
@@ -39,6 +40,7 @@ function why(c: Slide) {
 
 /** Portada giratoria de Inicio. Gira sola hasta que la tocas; se detiene con el puntero, el foco o la pestaña oculta. */
 export function Featured({ items }: { items: Slide[] }) {
+  const name = useEpisodeTitle()
   const [id, setId] = useState(items[0].id),
     [auto, setAuto] = useState(() => !matchMedia('(prefers-reduced-motion: reduce)').matches),
     [hold, setHold] = useState(false),
@@ -92,7 +94,7 @@ export function Featured({ items }: { items: Slide[] }) {
           <p className="soft next">
             {p.next?.number != null
               ? t(`Sigue ${posLabel(c.kind, p.next)}`, `Next up ${posLabel(c.kind, p.next)}`) +
-                (p.next.title ? `: ${p.next.title}` : '')
+                (name(p.next.title) ? `: ${name(p.next.title)}` : '')
               : p.total && p.number != null
                 ? t(`de ${p.total}`, `of ${p.total}`)
                 : ''}

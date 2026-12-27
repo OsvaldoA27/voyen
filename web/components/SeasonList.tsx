@@ -5,6 +5,7 @@ import { undo } from '../lib/actions.ts'
 import { api, refresh } from '../lib/api.ts'
 import { dateOf, nf, today } from '../lib/format.ts'
 import { useAct } from '../lib/hooks.ts'
+import { useEpisodeTitle } from '../lib/spoilers.ts'
 import { t } from '../lib/i18n.ts'
 import { toast } from '../lib/toast.ts'
 
@@ -36,6 +37,7 @@ export function SeasonList({ w, s, open }: { w: WorkDetail; s: number; open: boo
     const f = us.find(u => !u.seen)!
     log({ numberFrom: f.number, number: n, at: null })
   }
+  const name = useEpisodeTitle()
   return (
     <details className="season" open={show} onToggle={e => setShow(e.currentTarget.open)}>
       <summary>
@@ -60,7 +62,8 @@ export function SeasonList({ w, s, open }: { w: WorkDetail; s: number; open: boo
           )}
           <ul style={{ paddingBottom: 12 }}>
             {list.slice(0, pod ? 100 : undefined).map(u => {
-              const future = !!u.airDate && u.airDate > today()
+              const future = !!u.airDate && u.airDate > today(),
+                title = pod ? u.title : name(u.title, u.seen)
               return (
                 <li key={u.number} className="ep">
                   <button
@@ -69,14 +72,14 @@ export function SeasonList({ w, s, open }: { w: WorkDetail; s: number; open: boo
                     disabled={busy || future}
                     onClick={() => toggle(u)}
                     aria-label={t(
-                      `Episodio ${u.number}${u.title ? `, ${u.title}` : ''}`,
-                      `Episode ${u.number}${u.title ? `, ${u.title}` : ''}`,
+                      `Episodio ${u.number}${title ? `, ${title}` : ''}`,
+                      `Episode ${u.number}${title ? `, ${title}` : ''}`,
                     )}
                   >
                     <Check size={16} weight="bold" />
                   </button>
                   <span className="n num">{nf(u.number)}</span>
-                  <span className="grow clip">{u.title}</span>
+                  <span className="grow clip">{title}</span>
                   {!u.seen && !future && !pod && us.find((x: (typeof us)[number]) => !x.seen)!.number < u.number && (
                     <button
                       className="btn quiet small upto"
