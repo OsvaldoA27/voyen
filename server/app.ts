@@ -92,6 +92,12 @@ const Capture = Log.extend({
     .regex(/^[a-z-]{1,30}$/)
     .optional(),
 })
+const validRange = [
+  (c: { number?: number | null; numberFrom?: number | null }) =>
+    c.numberFrom == null || (c.number != null && c.numberFrom <= c.number && c.number - c.numberFrom < 3000),
+  'El tramo no es válido',
+] as const
+const Episode = z.object({ season: num.int().nullish(), number: num })
 const Manual = z.object({
   kind: str(40),
   title: str(500).min(1),
@@ -722,9 +728,12 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
   })
 
   app.post('/api/captures', async c => {
-    const b = await body(c, Capture)
+    const b = await body(c, Capture.refine(...validRange))
     return c.json(cap.capture(db, U(c), { ...b, source: b.source ?? 'api' }))
   })
+  app.post('/api/captures/check', async c =>
+    c.json(cap.check(db, U(c), await body(c, Capture.extend({ episodes: z.array(Episode).max(3000).optional() })))),
+  )
   app.get('/api/captures', c => c.json(cap.pending(db, U(c))))
   app.post('/api/captures/:id/resolve', async c => {
     const cid = id(c),

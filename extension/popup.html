@@ -16,6 +16,10 @@
     </form>
     <form id="log" hidden>
       <p id="hint"></p>
+      <div id="seen" class="card" hidden>
+        <p><b id="seen-title"></b><br /><span id="seen-list"></span></p>
+        <button type="button" class="main"></button>
+      </div>
       <label>Título<input name="title" required maxlength="500" /></label>
       <div class="grid">
         <label
@@ -32,9 +36,12 @@
         ><label>Temporada<input name="season" type="number" min="0" /></label
         ><label>Número<input name="number" type="number" min="0" step="any" /></label>
       </div>
-      <button class="main">Registrar</button>
+      <label class="check" id="before" hidden
+        ><input type="checkbox" name="before" /><span>También los anteriores que falten</span></label
+      >
+      <button class="main" id="save">Registrar</button>
       <label class="check"
-        ><input type="checkbox" id="auto" /><span>Registrar solo en <b id="site"></b></span
+        ><input type="checkbox" id="auto" /><span>Anotar sin preguntar en <b id="site"></b></span
       ></label>
     </form>
     <button id="receive" class="main" hidden>Abrir en mi Voyen</button>

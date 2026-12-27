@@ -1,5 +1,21 @@
 # Cambios
 
+## 0.3.1 - 27 de diciembre de 2026
+
+### Nuevo
+
+- **La extensión entiende la página de una serie.** Reconoce título, temporada y episodio, te dice dónde vas en tu Voyen y anota juntos los que el sitio marca como vistos y te faltan. Se guardan sin fecha.
+- Al registrar un capítulo puedes incluir los anteriores que falten.
+- El registro automático funciona en reproductores que no dicen qué episodio es, si lo abriste desde la lista de la serie.
+
+### Corregido
+
+- Los sitios que siguen contando entre temporadas, como Crunchyroll, anotaban el episodio 171 de una temporada de 13.
+- La extensión proponía "Video" para cualquier serie, y dejaba el nombre del sitio en el título.
+- El texto de la extensión se veía más chico de lo debido.
+
+Quien ya tenía la extensión debe descargarla otra vez desde Ajustes, Conexiones.
+
 ## 0.3.0 - 27 de diciembre de 2026
 
 ### Nuevo

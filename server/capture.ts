@@ -1,5 +1,17 @@
 import { type DB, type Row, now } from './db.ts'
-import { addAlias, ensureEntry, entryRow, kindOf, logEvent, saveWork, tzOf, type LogInput } from './library.ts'
+import {
+  addAlias,
+  ensureEntry,
+  entryRow,
+  kindOf,
+  logEvent,
+  progressOf,
+  saveWork,
+  tzOf,
+  unitsIn,
+  type LogInput,
+} from './library.ts'
+import { relatedTo } from './groups.ts'
 import { AppError, notFound } from './errors.ts'
 import { localDay, norm, similarity, instantOf } from './text.ts'
 import { youtubeId } from './providers.ts'
@@ -21,7 +33,10 @@ export type CaptureResult = {
   eventId?: number
   title?: string
   captureId?: number
+  /** Cuántos capítulos se anotaron, cuando se mandó un tramo ya visto. */
+  count?: number
 }
+export type Episode = { season?: number | null; number: number }
 
 // Las fuentes de anime separan cada temporada en su propia ficha: "Título" T2 se busca como "titulo season 2".
 const aliasKey = (c: { title: string; season?: number | null }, mode: string) =>
@@ -74,8 +89,10 @@ export function dedupeKeyOf(db: DB, userId: number, c: CaptureInput) {
 export function capture(db: DB, userId: number, c: CaptureInput): CaptureResult {
   if (!c.title?.trim()) throw new AppError(422, 'Falta el título')
   const kind = kindOf(db, c.kind)
-  c = { ...c, at: c.at ? instantOf(c.at, tzOf(db, userId)) : now() }
-  c.dedupeKey = dedupeKeyOf(db, userId, c)
+  // Sin fecha es ahora. Nulo es "ya lo había visto y no sé cuándo".
+  c = { ...c, at: c.at ? instantOf(c.at, tzOf(db, userId)) : c.at === null ? null : now() }
+  // Del 1 al 9 y del 5 al 9 son tramos distintos aunque acaben igual.
+  c.dedupeKey = dedupeKeyOf(db, userId, c) + (c.at === null && !c.dedupeKey && c.numberFrom ? `:${c.numberFrom}` : '')
   return db.tx(() => {
     const n = `${kind.group}:${norm(c.title)}`
     if (db.get('select 1 from ignored where user_id=? and norm=?', userId, n)) return { status: 'ignored' }
@@ -100,6 +117,7 @@ export function capture(db: DB, userId: number, c: CaptureInput): CaptureResult 
         workId: ids[0],
         eventId: r.id,
         title: entryRow(db, userId, ids[0]).title,
+        count: r.count,
       }
     }
     if (db.get('select 1 from events where user_id=? and dedupe_key=?', userId, c.dedupeKey!))
@@ -136,9 +154,112 @@ function seasonOf(db: DB, userId: number, workId: number, c: CaptureInput) {
   )
 }
 
-function logCapture(db: DB, userId: number, workId: number, c: CaptureInput) {
-  if (c.number != null && c.season == null && kindOf(db, entryRow(db, userId, workId).kind).mode === 'episodes')
-    c = { ...c, season: seasonOf(db, userId, workId, c) }
+/**
+ * Pasa la numeración del sitio a la de tu ficha. Crunchyroll sigue contando entre temporadas: su T2 empieza en el
+ * E171, y en tu ficha es el 1.
+ */
+function placer(db: DB, userId: number, workId: number) {
+  const row = entryRow(db, userId, workId),
+    mode = kindOf(db, row.kind).mode
+  if (mode === 'episodes') {
+    const seasons = db.all(
+      'select season s,count(*) n,max(number) top from units where work_id=? and season>0 group by season',
+      workId,
+    )
+    return (season: number, number: number) => {
+      const top = seasons.find(x => x.s === season)?.top ?? 0,
+        before = seasons.reduce((n, x) => n + (x.s < season ? x.n : 0), 0)
+      // Un poco más que el último conocido es un estreno que la fuente aún no trae, no otra numeración.
+      return number > top + 3 && number > before && number - before <= top ? number - before : number
+    }
+  }
+  if (mode !== 'count') return (_: number, number: number) => number
+  const reached = row.total ?? (progressOf(db, row).number ?? 0) + 24
+  let before: number | null = null
+  // ponytail: sin total se pide una distancia de más de 24, así que una temporada corta en emisión se queda como viene.
+  return (_: number, number: number) => {
+    if (number <= reached) return number
+    before ??= relatedTo(db, userId, row)
+      .owned.filter(x => x.role === 'before' && x.kind === row.kind)
+      .reduce((n, x) => n + (x.progress.total ?? 0), 0)
+    return before && number > before && number - before <= (row.total ?? Infinity) ? number - before : number
+  }
+}
+
+/** Dice qué capítulos no están anotados, en la numeración de tu ficha. */
+function finder(db: DB, userId: number, workId: number) {
+  const row = entryRow(db, userId, workId),
+    byEpisode = kindOf(db, row.kind).mode === 'episodes',
+    place = placer(db, userId, workId)
+  const ev = db.all(
+    'select season,number_from,number from events where user_id=? and work_id=? and number is not null',
+    userId,
+    workId,
+  )
+  const top = ev.reduce((m, e) => Math.max(m, e.number), 0)
+  return (e: Episode) => {
+    const season = byEpisode ? (e.season ?? seasonOf(db, userId, workId, { kind: row.kind, title: '', ...e })) : null,
+      number = place(season ?? 1, e.number)
+    const has = byEpisode
+      ? ev.some(x => (x.season ?? 1) === season && number >= (x.number_from ?? x.number) && number <= x.number)
+      : number <= top // Donde se cuenta corrido, ir en el 178 es haber visto los anteriores.
+    return has ? null : { season, number }
+  }
+}
+
+/** Antes de anotar: qué obra tuya es, dónde vas y cuáles de los que enseña la página te faltan. */
+export function check(db: DB, userId: number, c: CaptureInput & { episodes?: Episode[] }) {
+  const ids = findExact(db, userId, c)
+  if (ids.length !== 1) return { work: null, missing: c.episodes ?? [] }
+  const row = entryRow(db, userId, ids[0]),
+    { season, number, mode } = progressOf(db, row)
+  const missing = mode === 'episodes' || mode === 'count' ? finder(db, userId, ids[0]) : () => null
+  return {
+    work: { id: ids[0], title: row.title as string, kind: row.kind as string, season, number },
+    missing: (c.episodes ?? []).filter(e => missing(e)),
+  }
+}
+
+/** Un tramo ya visto, sin fecha: solo agrega los que faltan, así que repetirlo no duplica. */
+function logSeen(db: DB, userId: number, workId: number, c: CaptureInput) {
+  const first = c.numberFrom ?? c.number!,
+    missing = finder(db, userId, workId),
+    runs: { season: number | null; from: number; to: number }[] = []
+  let count = 0,
+    id = 0
+  for (let n = first; n <= c.number!; n++) {
+    const e = missing({ season: c.season, number: n })
+    if (!e) continue
+    count++
+    const last = runs.at(-1)
+    if (last && last.season === e.season && last.to + 1 === e.number) last.to = e.number
+    else runs.push({ season: e.season, from: e.number, to: e.number })
+  }
+  for (const r of runs)
+    id = logEvent(db, userId, workId, {
+      ...c,
+      season: r.season,
+      numberFrom: r.from === r.to ? null : r.from,
+      number: r.to,
+      label: first === c.number ? c.label : null,
+      dedupeKey: `${c.dedupeKey}:${r.season ?? ''}:${r.from}-${r.to}`,
+    }).id
+  return { id, duplicate: !count, count }
+}
+
+function logCapture(
+  db: DB,
+  userId: number,
+  workId: number,
+  c: CaptureInput,
+): { id: number; duplicate: boolean; count?: number } {
+  const { mode } = kindOf(db, entryRow(db, userId, workId).kind)
+  if (c.number != null && (mode === 'episodes' || mode === 'count')) {
+    if (c.at === null && Number.isInteger(c.number) && Number.isInteger(c.numberFrom ?? 0))
+      return logSeen(db, userId, workId, c)
+    const season = mode === 'episodes' ? (c.season ?? seasonOf(db, userId, workId, c)) : c.season
+    c = { ...c, season, number: placer(db, userId, workId)(season ?? 1, c.number) }
+  }
   // El mismo capítulo por dos vías (extensión y Jellyfin) en menos de 12 horas es una sola vista.
   if (c.at && c.number != null) {
     const near = db.get(
@@ -176,7 +297,8 @@ export function pending(db: DB, userId: number) {
           at: r.at,
         })
         .get(key)
-    g.count++
+    g.count += unitsIn({ number_from: p.numberFrom ?? null, number: p.number ?? null })
+    if (p.numberFrom != null) g.numbers.push(p.numberFrom)
     if (p.number != null) g.numbers.push(p.number)
   }
   const lib = db.all(

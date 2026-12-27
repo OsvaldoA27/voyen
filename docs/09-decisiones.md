@@ -37,6 +37,10 @@ Registro corto: qué se decidió, por qué y qué la haría cambiar. Las del arr
 | D31 | Un tomo leído en Komga no mueve el avance de un manga que ya sigues | Voyen cuenta manga por capítulos, y el tomo 3 no es el capítulo 3. Si no lo seguías, se lleva como cómic, por número | Una fuente libre da qué capítulos trae cada tomo |
 | D32 | Una acción en lote se aplica completa o no se aplica | La mitad hecha no se nota y no se puede revisar a mano | No se prevé |
 | D33 | La hoja CSV se adivina y se enseña antes de importar | Cada servicio nombra distinto sus columnas. Un lector por servicio no termina nunca | Un formato necesita reglas que no caben en una tabla de nombres |
+| D34 | El total de otra edición se adapta si viene de una fuente, y se rechaza si se escribe a mano | Una sincronización no puede preguntar. Una persona sí puede corregir su error | No se prevé |
+| D35 | La extensión lee la lista de episodios por el texto visible, no por las clases del sitio | Las clases cambian seguido y no se pueden vigilar: esos sitios bloquean navegadores automáticos | Un sitio no muestra el dato como texto |
+| D36 | Lo que un sitio marca como visto se anota sin fecha y solo cuando se pulsa el botón | No se sabe cuándo se vio, y ponerle hoy falsearía los números del día | No se prevé |
+| D37 | La lista de la serie se recuerda en la pestaña, en `sessionStorage` | Es dato del propio sitio, no sale de ahí y se borra al cerrar la pestaña | No se prevé |
 
 ## Cómo agregar algo
 

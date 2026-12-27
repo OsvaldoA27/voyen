@@ -2,14 +2,14 @@
 
 Fecha: 27 de diciembre de 2026.
 
-Versión 0.3.0. Lo marcado con (0.2.0) se comprobó en esa versión y no se repitió.
+Versión 0.3.1. Lo marcado con (0.2.0) se comprobó en esa versión y no se repitió.
 
 ## Verificado
 
 | Prueba | Resultado |
 |---|---|
-| Reglas, API y asistente (`npm test`) | 141 de 141 |
-| Navegador (`npm run test:e2e`) | 50 de 50. Incluye perfiles, PIN, listas, enlaces públicos, la extensión, música, hojas CSV, acciones en lote y vistas guardadas |
+| Reglas, API y asistente (`npm test`) | 152 de 152 |
+| Navegador (`npm run test:e2e`) | 51 de 51. Incluye perfiles, PIN, listas, enlaces públicos, la extensión, música, hojas CSV, acciones en lote y vistas guardadas |
 | Firefox, Safari (WebKit), iPhone 15 y Pixel 7 emulados | El recorrido completo pasa en los cuatro: cuenta, registro, lista, enlace y perfiles |
 | Fuentes reales (`npm run test:live`) | 10 de 10 sin clave. Las 2 de TMDB pasaron con clave en la 0.2.0 |
 | TMDB con clave real (0.2.0) | Reconoce las dos claves que entrega y rechaza una falsa. Trae títulos en español, episodios, sagas y dónde verla en México |
@@ -108,6 +108,6 @@ No es una auditoría externa.
 | La verificación automática en GitHub con las reglas nuevas | Corre con el primer envío de la rama |
 | Plex real | Los avisos exigen Plex Pass. Se probó con mensajes de ejemplo |
 | Un teléfono físico | Se probó en simulador de iPhone y emulador de Android, no en un aparato |
-| La extensión en Netflix, Crunchyroll y sitios con verificación contra robots | Piden cuenta o bloquean navegadores automáticos |
+| La extensión en Netflix, Crunchyroll, HBO Max y sitios con verificación contra robots | Piden cuenta o bloquean navegadores automáticos. Crunchyroll y HBO Max se probaron con réplicas hechas a partir de capturas de pantalla, con la extensión instalada en Chromium |
 | La ventana de permisos de Chrome | No se puede pulsar desde una prueba. Se usa una copia con el permiso dado |
 | Registro legal del nombre Voyen y revisión de los textos legales | Una búsqueda en la web no encontró otra app con ese nombre, pero no se consultaron los registros de marcas. Es trabajo de un abogado |

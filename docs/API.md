@@ -80,6 +80,10 @@ curl -X POST http://localhost:4747/api/works/12/events \
 
 `POST /captures` recibe lo que detecta la extensión: `{ kind, title, season?, number?, url?, platform?, source? }`. Responde con `status`: `logged`, `duplicate`, `pending` o `ignored`. Lo dudoso se resuelve en `/captures/:id/resolve`.
 
+Para un tramo ya visto manda `numberFrom`, `number` y `at: null`. Solo agrega los capítulos que faltan, sin fecha, y responde con `count`. Sin `at`, la fecha es la de ahora.
+
+`POST /captures/check` recibe lo mismo más `episodes: [{ season?, number }]` y no anota nada. Responde con `work` (tu obra y dónde vas, o nulo si no la tienes) y `missing`, los episodios de la lista que no has anotado.
+
 ## Solo con sesión *
 
 `/me/settings`, `/me/profile`, `/me/password`, `/shares`, `/receive`, `/works/:id/together`, `/works/:id/suggest`, `/tokens`, `/import/*`, `/export.json`, `/export.csv`, `/restore`, `/kinds`, `/subscriptions`, `/server`, `/me/calendar`, `/me/tmdb-test`, `/me/notify-test`, `/ai-changes`.
