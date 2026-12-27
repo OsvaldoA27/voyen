@@ -1,6 +1,7 @@
 import { serve } from '@hono/node-server'
 import { serveStatic } from '@hono/node-server/serve-static'
 import { getConnInfo } from '@hono/node-server/conninfo'
+import type { Context } from 'hono'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { openDb } from './db.ts'
@@ -29,13 +30,16 @@ if (existsSync('dist/index.html')) {
     await next()
     if (c.res.ok) c.header('cache-control', 'public, max-age=31536000, immutable')
   })
-  app.use(serveStatic({ root: 'dist' }))
-  app.get('*', c => {
+  const html = (c: Context) => {
     const u = new URL(c.req.url)
     // Detrás de un proxy con HTTPS la dirección pública no es la que ve Node.
     if (c.req.header('x-forwarded-proto') === 'https') u.protocol = 'https:'
     return c.html(page(db, readFileSync('dist/index.html', 'utf8'), u))
-  })
+  }
+  // La portada va antes que los archivos: si no, saldría el index.html tal cual, sin su dirección completa.
+  app.get('/', html)
+  app.use(serveStatic({ root: 'dist' }))
+  app.get('*', html)
 }
 const server = serve({ fetch: app.fetch, port, hostname: process.env.HOST ?? '127.0.0.1' }, i =>
   console.log(`Voyen en http://localhost:${i.port}`),

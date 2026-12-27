@@ -1,0 +1,25 @@
+# HTTPS delante de Voyen. Se usa junto con el otro archivo:
+#   docker compose -f compose.yml -f compose.https.yml up -d --build
+# Sin DOMAIN responde en https://localhost con un certificado propio de este equipo.
+# Con DOMAIN=voyen.ejemplo.org y LISTEN=0.0.0.0 en .env pide uno público: el dominio debe apuntar aquí y los puertos 80 y 443 estar abiertos.
+services:
+  voyen:
+    environment:
+      TRUST_PROXY: '1'
+  https:
+    image: caddy:2-alpine
+    command: caddy reverse-proxy --from ${DOMAIN:-localhost} --to voyen:4747
+    ports:
+      - '${LISTEN:-127.0.0.1}:80:80'
+      - '${LISTEN:-127.0.0.1}:443:443'
+    volumes:
+      - caddy:/data
+    depends_on:
+      voyen:
+        condition: service_healthy
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ['no-new-privileges:true']
+    restart: unless-stopped
+volumes:
+  caddy:

@@ -3,7 +3,7 @@ services:
     build: .
     ports:
       # Solo este equipo. Para la red local usa "4747:4747"; para internet, pon delante un proxy con HTTPS.
-      - '127.0.0.1:4747:4747'
+      - '127.0.0.1:${VOYEN_PORT:-4747}:4747'
     volumes:
       - voyen:/data
     env_file:

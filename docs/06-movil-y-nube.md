@@ -10,10 +10,11 @@ Empezar por la nube obligaría a pagar servidores, custodiar historiales ajenos 
 
 ## Usarlo hoy desde el teléfono
 
-La instalación como app exige HTTPS fuera de `localhost`. Dos caminos:
+La instalación como app exige HTTPS fuera de `localhost`. Tres caminos:
 
 - **Tailscale.** Red privada entre tus equipos. No abre nada a internet y `tailscale serve 4747` da HTTPS.
-- **Proxy inverso con dominio propio** (Caddy, por ejemplo). En ese caso responde que sí a "¿Hay un proxy inverso tuyo delante?" en Ajustes.
+- **Caddy incluido.** `docker compose -f compose.yml -f compose.https.yml up -d --build` responde en `https://localhost`. El navegador avisa hasta que confíes en su certificado. Para internet, pon en `.env` tu `DOMAIN` y `LISTEN=0.0.0.0`: Caddy pide un certificado público solo.
+- **Otro proxy inverso tuyo.** Responde que sí a "¿Hay un proxy inverso tuyo delante?" en Ajustes.
 
 ## Bases que ya están en el código
 
