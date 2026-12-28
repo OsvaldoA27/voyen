@@ -38,7 +38,8 @@ export default function CloudGate({ create }: { create: boolean }) {
         onSubmit={e => {
           const d = formData(e)
           setErr('')
-          if (!create) return void (location.href = `${location.protocol}//${name}.${location.host}/entrar`)
+          if (!create)
+            return void (location.href = `${location.protocol}//${encodeURIComponent(name)}.${location.host}/entrar`)
           act(async () => {
             try {
               const r = await api('/cloud/homes', 'POST', {

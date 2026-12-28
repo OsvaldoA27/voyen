@@ -135,7 +135,7 @@ test('página y canal: sin HTML ajeno, y buscadores solo si se permite', async (
   assert.match(at(), /noindex/)
   assert.match(at(), /application\/atom\+xml/)
   const feed = (await open('/api/public/u/anita/feed.xml')).text
-  assert.ok(!/<script|<b>|\u0007/.test(feed))
+  assert.ok(!/<script|<b>|\u0007/i.test(feed))
   await publish({ index: true })
   assert.ok(!at().includes('noindex'))
   assert.equal((await open()).headers.get('x-robots-tag'), null)
