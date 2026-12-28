@@ -16,6 +16,8 @@ Voyen se instala en tu equipo, guarda todo en un solo archivo y no envía tu his
 - **Tu música,** desde ListenBrainz, Last.fm o cualquier app que envíe a ListenBrainz: artistas, discos, canciones y tiempo.
 - **Para toda la casa.** Un perfil por persona, con PIN, y "¿Qué vemos hoy?" para elegir lo que todos quieren ver.
 - **Listas y enlaces.** Comparte una obra, una lista o tu año. Quien usa Voyen lo agrega al suyo.
+- **Tu página pública,** si la enciendes: favoritas, reseñas, en qué vas y tus enlaces, en una sola dirección.
+- **Sigue a otras personas** que usen Voyen, en cualquier servidor, y compara gustos.
 - **Importa** de Netflix, YouTube, Spotify, Trakt, TV Time, Letterboxd, Goodreads, MyAnimeList, ListenBrainz y Jellyfin, o cualquier hoja CSV, con vista previa.
 - **Ordena mucho a la vez:** cambia varias obras en un paso, con deshacer, y guarda tus filtros como vistas.
 - **Números:** tiempo por día, tipo, género, época, plataforma y compañía, comparación con el año anterior, y costo por hora de cada suscripción.
@@ -57,14 +59,17 @@ DATA_DIR=data-demo npm start
 
 Casi todo se cambia en **Ajustes**: clave de TMDB, avisos, calendario, proxy, contacto y accesos. Las variables son opcionales y, si existen, mandan sobre Ajustes.
 
-| Variable                                           | Uso                          | Por defecto                        |
-| -------------------------------------------------- | ---------------------------- | ---------------------------------- |
-| `PORT`                                             | Puerto                       | `4747`                             |
-| `HOST`                                             | Dirección donde escucha      | `127.0.0.1` (en Docker, `0.0.0.0`) |
-| `DATA_DIR`                                         | Carpeta de datos             | `data`                             |
-| `TMDB_KEY`, `CONTACT`, `SOURCE_URL`, `TRUST_PROXY` | Lo mismo que está en Ajustes |                                    |
+| Variable                                           | Uso                                                        | Por defecto                        |
+| -------------------------------------------------- | ---------------------------------------------------------- | ---------------------------------- |
+| `PORT`                                             | Puerto                                                     | `4747`                             |
+| `HOST`                                             | Dirección donde escucha                                    | `127.0.0.1` (en Docker, `0.0.0.0`) |
+| `DATA_DIR`                                         | Carpeta de datos                                           | `data`                             |
+| `TMDB_KEY`, `CONTACT`, `SOURCE_URL`, `TRUST_PROXY` | Lo mismo que está en Ajustes                               |                                    |
+| `PUBLIC_URL`                                       | Dirección con la que otros llegan. También está en Ajustes |                                    |
+| `PUBLIC_PORT`                                      | Segundo puerto que solo enseña lo que compartes            | Apagado                            |
+| `CLOUD_HOST`                                       | Enciende el modo nube para ese dominio                     | Apagado                            |
 
-Para usarlo fuera de casa o instalarlo en el teléfono necesitas HTTPS: ver [Móvil y nube](docs/06-movil-y-nube.md).
+Para usarlo fuera de casa o instalarlo en el teléfono necesitas HTTPS: ver [Móvil y nube](docs/06-movil-y-nube.md). Para enseñar tu página pública sin exponer el resto, ver [Compartir](docs/07-compartir.md).
 
 ## Extensión del navegador
 
@@ -96,7 +101,7 @@ Node ejecuta TypeScript directamente. Sin PostgreSQL, Redis ni servicios aparte.
 
 ## Documentos
 
-[Análisis](docs/01-analisis.md) · [Producto y plan](docs/02-producto-y-plan.md) · [Arquitectura](docs/03-arquitectura.md) · [Marca y diseño](docs/04-marca-y-diseno.md) · [Validación](docs/05-validacion.md) · [Móvil y nube](docs/06-movil-y-nube.md) · [Compartir](docs/07-compartir.md) · [Perfiles](docs/08-perfiles.md) · [Decisiones](docs/09-decisiones.md) · [Comparación](docs/10-comparacion.md) · [API y MCP](docs/API.md) · [Cambios](CHANGELOG.md)
+[Análisis](docs/01-analisis.md) · [Producto y plan](docs/02-producto-y-plan.md) · [Arquitectura](docs/03-arquitectura.md) · [Marca y diseño](docs/04-marca-y-diseno.md) · [Validación](docs/05-validacion.md) · [Móvil y nube](docs/06-movil-y-nube.md) · [Compartir](docs/07-compartir.md) · [Perfiles](docs/08-perfiles.md) · [Decisiones](docs/09-decisiones.md) · [Comparación](docs/10-comparacion.md) · [Servicios opcionales](docs/11-servicios-opcionales.md) · [API y MCP](docs/API.md) · [Cambios](CHANGELOG.md)
 
 ## Contribuir
 

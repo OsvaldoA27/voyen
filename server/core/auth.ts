@@ -1,6 +1,6 @@
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
 import { promisify } from 'node:util'
-import { type DB, now } from './db.ts'
+import { type DB, now, perDb } from './db.ts'
 import { AppError } from './errors.ts'
 
 const kdf = promisify(scrypt) as (p: string, s: Buffer, n: number, o: object) => Promise<Buffer>
@@ -21,8 +21,10 @@ async function verify(p: string, stored: string) {
 
 // ponytail: contador en memoria, se reinicia con el servidor; basta para una instancia.
 const fails = new Map<string, { n: number; until: number }>()
+// El perfil 1 existe en cada base: sin distinguirlas, fallar en una bloquearía a otra.
+const where = perDb(() => randomBytes(6).toString('hex'))
 /** Cuenta el intento antes de verificarlo: si no, varios simultáneos se saltan el límite. Devuelve cómo perdonarlo. */
-function attempt(key: string, max: number, minutes: number) {
+export function attempt(key: string, max: number, minutes: number) {
   const f = fails.get(key)
   if (f && f.until < Date.now()) fails.delete(key)
   else if (f && f.n >= max) throw new AppError(429, `Demasiados intentos. Espera ${minutes} minutos`)
@@ -33,12 +35,15 @@ function attempt(key: string, max: number, minutes: number) {
   return () => void now.n--
 }
 export async function login(db: DB, username: string, password: string, ip: string, keep = true) {
-  const forgive = attempt(ip, 8, 15),
+  // En la nube, equivocarse en una cuenta no bloquea las demás de la misma red; el segundo tope frena a quien prueba en todas.
+  const all = attempt(`entrar:${ip}`, 40, 15),
+    forgive = attempt(`entrar:${where(db)}:${ip}`, 8, 15),
     u = db.get('select id,password_hash from users where username=?', username)
   // Se calcula siempre el hash para no revelar si el usuario existe o no tiene contraseña.
   const ok = await verify(password, u?.password_hash || NOBODY)
   if (!u?.password_hash || !ok) throw new AppError(401, 'Usuario o contraseña incorrectos')
   forgive()
+  all()
   return openSession(db, u.id, false, keep)
 }
 /** `home` marca un equipo de la casa: ahí se elige perfil, y `userId` nulo es que nadie ha elegido. */
@@ -71,7 +76,7 @@ export async function enterProfile(db: DB, token: string, userId: number, secret
   const u = db.get('select id,role,pin_hash,password_hash from users where id=?', userId)
   if (!u) throw new AppError(404, 'Ese perfil ya no existe')
   if (u.pin_hash || u.role === 'admin') {
-    const forgive = attempt(`perfil:${userId}`, 5, 5)
+    const forgive = attempt(`perfil:${where(db)}:${userId}`, 5, 5)
     if (!(await verify(secret, u.pin_hash || u.password_hash || NOBODY)))
       throw new AppError(403, u.pin_hash ? 'PIN incorrecto' : 'Contraseña incorrecta')
     forgive()
@@ -80,11 +85,15 @@ export async function enterProfile(db: DB, token: string, userId: number, secret
   return openSession(db, userId, true)
 }
 
-export async function changePassword(db: DB, userId: number, current: string, next: string, keep?: string) {
-  const forgive = attempt(`clave:${userId}`, 8, 15)
-  if (!(await verify(current, db.get('select password_hash h from users where id=?', userId)!.h || NOBODY)))
+/** Pide otra vez la contraseña antes de algo que no se debe hacer con una sesión olvidada abierta. */
+export async function confirm(db: DB, userId: number, password: string) {
+  const forgive = attempt(`clave:${where(db)}:${userId}`, 8, 15)
+  if (!(await verify(password, db.get('select password_hash h from users where id=?', userId)!.h || NOBODY)))
     throw new AppError(403, 'La contraseña actual no es correcta')
   forgive()
+}
+export async function changePassword(db: DB, userId: number, current: string, next: string, keep?: string) {
+  await confirm(db, userId, current)
   const h = await hashPassword(next)
   db.tx(() => {
     db.run('update users set password_hash=? where id=?', h, userId)

@@ -15,6 +15,7 @@ let profile = 0
 export const setProfile = (id: number) => (profile = id)
 export async function api<T = any>(path: string, method = 'GET', body?: unknown): Promise<T> {
   let r: Response
+  const sent = body === undefined ? undefined : JSON.stringify(body)
   try {
     r = await fetch(`/api${path}`, {
       method,
@@ -22,7 +23,10 @@ export async function api<T = any>(path: string, method = 'GET', body?: unknown)
         ...(body !== undefined && { 'content-type': 'application/json' }),
         ...(profile && { 'x-voyen-profile': String(profile) }),
       },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: sent,
+      // Lo anotado llega aunque se recargue o se cierre la página al instante.
+      // El navegador admite 64 KB entre todos los envíos así: lo grande va normal.
+      keepalive: method !== 'GET' && (sent?.length ?? 0) < 4000,
     })
   } catch {
     throw new ApiError(0, t('Sin conexión con Voyen', 'Cannot reach Voyen'))

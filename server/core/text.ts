@@ -47,14 +47,17 @@ export const validTz = (tz: string) => {
   }
 }
 
-/** Se repite hasta que no cambia, para que quitar una etiqueta nunca deje armada otra. */
+/** Avanza una sola vez por el texto: con una expresión regular, miles de `<` sin cerrar detienen el proceso. */
 function dropTags(s: string) {
-  let before
-  do {
-    before = s
-    s = s.replace(/<[^>]*>/g, '')
-  } while (s !== before)
-  return s
+  let out = '',
+    i = 0
+  for (;;) {
+    const a = s.indexOf('<', i),
+      b = a < 0 ? -1 : s.indexOf('>', a)
+    if (b < 0) return out + s.slice(i)
+    out += s.slice(i, a)
+    i = b + 1
+  }
 }
 export const stripHtml = (s?: string | null) =>
   s

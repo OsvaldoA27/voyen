@@ -66,7 +66,7 @@ export function transferRoutes(app: App, { db, dataDir }: Kit) {
     void jobs.linkAll(db, U(c))
     return c.json(r)
   })
-  app.get('/api/link-job', c => c.json({ job: jobs.jobOf(U(c)), unlinked: jobs.unlinked(db, U(c)).length }))
+  app.get('/api/link-job', c => c.json({ job: jobs.jobOf(db, U(c)), unlinked: jobs.unlinked(db, U(c)).length }))
   app.get('/api/unlinked', c => c.json(jobs.unlinkedList(db, U(c))))
   app.post('/api/link-job', owner, c => {
     void jobs.linkAll(db, U(c))

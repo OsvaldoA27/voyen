@@ -13,6 +13,8 @@ Solo la última versión publicada.
 ## Qué entra
 
 - Leer o cambiar datos de otro perfil, o entrar sin contraseña ni PIN.
+- En modo nube, leer, cambiar o bloquear otra cuenta, o alcanzar la red del servidor.
+- Llegar a algo privado por el puerto público.
 - Tomar la cuenta con un acceso de la API o del asistente de IA.
 - Que una página, un enlace compartido o un archivo importado ejecute código o alcance tu red local.
 - Que la extensión envíe datos a un lugar distinto de tu Voyen.

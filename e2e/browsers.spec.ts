@@ -88,9 +88,14 @@ test('de punta a punta: cuenta, registro, perfiles, lista y enlace', async ({ pa
 
   await page.goto('/')
   await expect(steps).toContainText('2 de 4')
-  await steps.getByRole('button', { name: 'Quitar Primeros pasos' }).click()
-  await expect(steps).toHaveCount(0)
-  await page.reload()
+  // Se recarga en el mismo instante del toque: lo guardado no se pierde.
+  await Promise.all([
+    page.waitForEvent('load'),
+    steps.getByRole('button', { name: 'Quitar Primeros pasos' }).evaluate((b: HTMLElement) => {
+      b.click()
+      location.reload()
+    }),
+  ])
   await expect(page.locator('.lead')).toBeVisible()
   await expect(steps).toHaveCount(0)
 

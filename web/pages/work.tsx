@@ -22,6 +22,7 @@ import { SeasonList } from '../components/work/SeasonList.tsx'
 import { Tour } from '../components/ui/Tour.tsx'
 import { Stars } from '../components/ui/Stars.tsx'
 import { WorkHistory } from '../components/work/WorkHistory.tsx'
+import { WorkReview } from '../components/work/WorkReview.tsx'
 import { WorkNotes } from '../components/work/WorkNotes.tsx'
 import { Select, statusOptions } from '../components/ui/Select.tsx'
 import { FormActions, Suggest } from '../components/ui/fields.tsx'
@@ -109,6 +110,13 @@ export function Work({ id, me }: { id: number; me: Me }) {
                 {me.role !== 'child' && (
                   <button className="btn quiet" onClick={() => setDlg('share')}>
                     {t('Compartir enlace', 'Share a link')}
+                  </button>
+                )}
+                {me.role !== 'child' && (
+                  <button className="btn quiet" onClick={() => patch({ hidden: !w.hidden })}>
+                    {w.hidden
+                      ? t('Mostrar en mi página', 'Show on my page')
+                      : t('Ocultar de mi página', 'Hide from my page')}
                   </button>
                 )}
                 <button className="btn quiet" onClick={() => setDlg('edit')}>
@@ -288,6 +296,7 @@ export function Work({ id, me }: { id: number; me: Me }) {
           )}
         </div>
         <div className="stack work-side">
+          {me.role !== 'child' && <WorkReview key={`r${id}`} w={w} save={patch} />}
           <WorkNotes key={id} w={w} save={b => patch(b)} />
           <WorkHistory key={`h${id}`} w={w} />
         </div>

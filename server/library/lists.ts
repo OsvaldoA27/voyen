@@ -8,12 +8,15 @@ export type List = {
   name: string
   description: string
   count: number
+  public: boolean
   covers: { kind: string; src: string | null }[]
 }
 export type ListDetail = {
   id: number
   name: string
   description: string
+  /** Sale en mi perfil público. */
+  public: boolean
   updatedAt: string
   items: (Card & { note: string })[]
 }
@@ -36,6 +39,7 @@ export const lists = (db: DB, me: number, workId?: number): (List & { has: boole
       name: l.name,
       description: l.description,
       count: l.n,
+      public: !!l.public,
       has: !!l.has,
       covers: db
         .all(
@@ -50,6 +54,7 @@ export function listDetail(db: DB, me: number, id: number): ListDetail {
     id,
     name: l.name,
     description: l.description,
+    public: !!l.public,
     updatedAt: l.updated_at,
     items: db
       .all('select work_id,note from list_items where list_id=? order by position', id)
@@ -70,12 +75,13 @@ export function createList(db: DB, me: number, name: string, description = '') {
     ).lastInsertRowid,
   )
 }
-export function editList(db: DB, me: number, id: number, d: { name?: string; description?: string }) {
+export function editList(db: DB, me: number, id: number, d: { name?: string; description?: string; public?: boolean }) {
   const l = own(db, me, id)
   db.run(
-    'update lists set name=?,description=?,updated_at=? where id=?',
+    'update lists set name=?,description=?,public=?,updated_at=? where id=?',
     d.name ?? l.name,
     d.description ?? l.description,
+    +(d.public ?? !!l.public),
     now(),
     id,
   )

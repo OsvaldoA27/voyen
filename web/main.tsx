@@ -5,6 +5,7 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { useLocation } from 'wouter'
 import { Shell } from './components/layout/Shell.tsx'
 import { Toasts } from './components/ui/Toasts.tsx'
+import { Guard } from './components/ui/Guard.tsx'
 import { Failed } from './components/ui/states.tsx'
 import { qc } from './lib/api.ts'
 import { useSession } from './lib/session.ts'
@@ -14,6 +15,9 @@ const Landing = lazy(() => import('./pages/landing.tsx'))
 const Legal = lazy(() => import('./pages/legal.tsx'))
 const Who = lazy(() => import('./pages/who.tsx'))
 const Shared = lazy(() => import('./pages/shared.tsx'))
+const PublicPage = lazy(() => import('./pages/public.tsx'))
+const NoPage = lazy(() => import('./pages/public.tsx').then(m => ({ default: m.NoPage })))
+const CloudGate = lazy(() => import('./pages/cloud-gate.tsx'))
 const LEGAL = ['/privacidad', '/terminos', '/creditos']
 
 function App() {
@@ -28,26 +32,34 @@ function App() {
         <Failed error={s.error} retry={() => s.refetch()} />
       </main>
     )
-  const { setup, signedIn, home } = s.data ?? {},
+  const { setup, signedIn, home, publicOnly, hosted, front } = s.data ?? {},
     code = /^\/c\/(?:.*-)?([a-f0-9]{24})$/.exec(path)?.[1]
   return (
     <>
       {s.data && (
-        <Suspense fallback={null}>
-          {LEGAL.includes(path) ? (
-            <Legal path={path} signedIn={!!signedIn} setup={!!setup} />
-          ) : path.startsWith('/c/') ? (
-            <Shared code={code ?? 'x'} signedIn={!!signedIn} />
-          ) : signedIn ? (
-            <Shell />
-          ) : home ? (
-            <Who />
-          ) : path === '/' ? (
-            <Landing setup={!!setup} />
-          ) : (
-            <SignIn setup={!!setup} />
-          )}
-        </Suspense>
+        <Guard>
+          <Suspense fallback={null}>
+            {path.startsWith('/c/') ? (
+              <Shared code={code ?? 'x'} signedIn={!!signedIn} />
+            ) : path.startsWith('/u/') ? (
+              <PublicPage handle={path.slice(3).replace(/\/$/, '')} signedIn={!!signedIn} />
+            ) : publicOnly ? (
+              <NoPage />
+            ) : LEGAL.includes(path) ? (
+              <Legal path={path} signedIn={!!signedIn} setup={!!setup} />
+            ) : signedIn ? (
+              <Shell />
+            ) : home ? (
+              <Who />
+            ) : front && path !== '/' ? (
+              <CloudGate create={path === '/crear'} />
+            ) : path === '/' && (front || !hosted) ? (
+              <Landing setup={!!setup} hosted={!!front} />
+            ) : (
+              <SignIn setup={!!setup} />
+            )}
+          </Suspense>
+        </Guard>
       )}
       <Toasts />
     </>

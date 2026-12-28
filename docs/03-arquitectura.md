@@ -14,7 +14,7 @@ web, extensión, Plex, Jellyfin, scrobblers     asistente de IA
 
 ## Servidor (`server/`)
 
-En la raíz solo están los puntos de entrada: `index.ts` arranca, `app.ts` arma la API en orden y `backup.ts` hace un respaldo a mano. Lo demás se agrupa por tema.
+En la raíz solo están los puntos de entrada: `index.ts` arranca, `app.ts` arma la API en orden (y la versión que solo enseña lo público), `schedule.ts` reparte las tareas de fondo y `backup.ts` hace un respaldo a mano. Lo demás se agrupa por tema.
 
 | Carpeta | Qué contiene |
 |---|---|
@@ -23,9 +23,10 @@ En la raíz solo están los puntos de entrada: `index.ts` arranca, `app.ts` arma
 | `sources/` | De dónde salen los datos de una obra. `providers/` tiene un archivo por fuente, todos con `search` y `details`; `providers` las reúne y busca en ellas; `places` dice dónde verla; `jobs` son las tareas de fondo e imágenes |
 | `links/` | Servidores y cuentas que se revisan cada 15 minutos, un archivo por servicio. `index` es lo común; `media`, los usuarios de Plex y Jellyfin |
 | `transfer/` | Entrar y salir con archivos: `formats/` tiene un lector por formato; `importers` los reúne, enseña qué traerán y los guarda; `sheet` lee cualquier CSV; `portability` exporta y restaura |
-| `social/` | `shares` son los enlaces públicos; `together`, lo que pasa entre perfiles |
+| `social/` | `shares` son los enlaces públicos; `profile`, la página de cada persona y su canal Atom; `follow`, leer la de otros y comparar; `together`, lo que pasa entre perfiles |
+| `cloud/` | Modo nube: `registry` es el directorio de cuentas e invitaciones, `cloud` reparte cada petición a la cuenta de su subdominio y `cli` son las órdenes de quien opera |
 | `assistant/` | `mcp` son las herramientas del asistente; `assistant`, el registro de sus cambios para deshacerlos |
-| `routes/` | HTTP, un archivo por tema. `guard` pone cabeceras, límites y la exigencia de sesión; `http` es lo común: quién llama, permisos y validación; `schemas`, lo que varias rutas aceptan igual; `page`, la vista previa de los enlaces |
+| `routes/` | HTTP, un archivo por tema. `guard` pone cabeceras, límites y la exigencia de sesión; `http` es lo común: quién llama, permisos y validación; `schemas`, lo que varias rutas aceptan igual; `page`, la vista previa de los enlaces; `web`, la interfaz compilada; `cloud`, el límite de espacio y el cierre de cuenta |
 
 Las reglas no conocen HTTP y las rutas no contienen reglas. En `app.ts` el orden importa: lo que se registra después de `requireUser` exige sesión. Agregar una fuente es agregar una entrada en `PROVIDERS`.
 
@@ -48,6 +49,8 @@ Las numeradas (D1, D2...) y la guía para agregar funciones están en [Decisione
 - **Cambiar la contraseña cierra las demás sesiones, no los accesos.** Los de la extensión y el teléfono se revocan en Ajustes.
 - **Las direcciones que vienen de fuera** se revisan al conectar, no antes, para que un cambio de DNS no abra la red local.
 
+- **El estado en memoria va por base,** con `perDb`. En la nube hay varias en el mismo proceso y el perfil 1 existe en todas.
+- **La red local solo se alcanza con `lan`,** que la nube tiene cerrada. Todo lo demás sale por `safeGet` o a un servidor fijo.
 - **Un acceso tiene un solo alcance:** `app`, `ai-read` o `ai-write`. El de un asistente no abre la API y el de una app no abre MCP.
 - **Deshacer no pisa lo que cambiaste después.** Si editaste lo mismo a mano, el cambio del asistente se queda.
 - **Las portadas se reducen al guardarlas** (480 px; fondos, 1920 px) en WebP con `sharp`, la única dependencia nativa.

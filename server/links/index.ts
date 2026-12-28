@@ -1,8 +1,8 @@
 import { join } from 'node:path'
 import { z } from 'zod'
-import { type DB, now } from '../core/db.ts'
+import { type DB, now, perDb } from '../core/db.ts'
 import { AppError } from '../core/errors.ts'
-import { patient } from '../core/net.ts'
+import { hosted, patient } from '../core/net.ts'
 import { audiobookshelf } from './audiobookshelf.ts'
 import { komga } from './komga.ts'
 import { keepCover, linkAll } from '../sources/jobs.ts'
@@ -57,16 +57,17 @@ export type LinkInfo = {
   error: string | null
   running: boolean
 }
-const running = new Set<number>()
+const running = perDb(() => new Set<number>())
 export const links = (db: DB, userId: number): LinkInfo[] =>
   db.all('select id,kind,name,synced_at syncedAt,error from links where user_id=? order by id', userId).map(r => ({
     ...(r as Omit<LinkInfo, 'running'>),
-    running: running.has(r.id),
+    running: running(db).has(r.id),
   }))
 
 export async function addLink(db: DB, dir: string, userId: number, kind: string, raw: unknown, isAdmin: boolean) {
   const s = Object.hasOwn(SERVICES, kind) ? SERVICES[kind] : null
   if (!s) throw new AppError(404, 'No existe')
+  if (s.local && hosted()) throw new AppError(422, 'Ese servicio vive en tu red y la nube no la alcanza')
   if (s.local && !isAdmin) throw new AppError(403, 'Solo quien administra puede hacer esto')
   const r = s.config.safeParse(raw)
   if (!r.success) throw new AppError(422, `${r.error.issues[0].path.join('.')}: ${r.error.issues[0].message}`)
@@ -103,11 +104,15 @@ export function removeLink(db: DB, userId: number, id: number) {
   // Aunque el servicio no conteste, aquí ya se quitó.
   if (l) SERVICES[l.kind].close?.(JSON.parse(l.config)).catch(() => {})
 }
+/** Al cerrar una cuenta de la nube: no se dejan sesiones abiertas en otros servicios. */
+export const closeLinks = (db: DB) => {
+  for (const l of db.all('select id,user_id from links')) removeLink(db, l.user_id, l.id)
+}
 
 export async function syncLink(db: DB, dir: string, id: number) {
   const l = db.get('select * from links where id=?', id)
-  if (!l || running.has(id)) return
-  running.add(id)
+  if (!l || running(db).has(id)) return
+  running(db).add(id)
   const s = SERVICES[l.kind],
     config = JSON.parse(l.config),
     start = now()
@@ -145,14 +150,16 @@ export async function syncLink(db: DB, dir: string, id: number) {
     if (!(e instanceof AppError)) console.error(`Conexión ${l.kind}:`, e)
   }
   db.run('update links set synced_at=?, error=? where id=?', now(), error, id)
-  running.delete(id)
+  running(db).delete(id)
   // Estos servidores dan poco más que el título: sinopsis, año y demás se buscan en las fuentes de siempre.
   // Solo lo recién llegado: insistir cada 15 minutos con lo que no se encuentra molesta a las fuentes.
   if ((s.local || s.enrich) && process.env.NO_JOBS !== '1') void linkAll(db, l.user_id, start)
 }
-let all: Promise<void> | null = null
+const all = perDb((): { now: Promise<void> | null } => ({ now: null }))
 /** Una tras otra: son tareas de fondo y no deben competir con lo que hay en pantalla. */
-export const syncAll = (db: DB, dir: string) =>
-  (all ??= (async () => {
+export function syncAll(db: DB, dir: string) {
+  const a = all(db)
+  return (a.now ??= (async () => {
     for (const { id } of db.all('select id from links order by synced_at')) await syncLink(db, dir, id)
-  })().finally(() => (all = null)))
+  })().finally(() => (a.now = null)))
+}

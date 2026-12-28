@@ -5,7 +5,8 @@ let customKinds: K[] = []
 export const setKinds = (k: K[]) => {
   customKinds = k
 }
-export const kindMode = (s: string) => customKinds.find(k => k.slug === s)?.mode ?? 'once'
+// Sin sesión no llegan los tipos: solo el de las series cambia cómo se escribe el avance.
+export const kindMode = (s: string) => customKinds.find(k => k.slug === s)?.mode ?? (s === 'tv' ? 'episodes' : 'once')
 const KIND: Record<string, () => [one: string, many: string, unit: string, short: string, verb: string]> = {
   movie: () => [t('Película', 'Movie'), t('Películas', 'Movies'), '', '', t('Ya la vi', 'Watched it')],
   tv: () => [t('Serie', 'TV show'), t('Series', 'TV shows'), t('episodio', 'episode'), 'E', t('Ya vi', 'Watched')],
@@ -41,7 +42,15 @@ const KIND: Record<string, () => [one: string, many: string, unit: string, short
 /** Nombre, plural, unidad, prefijo corto y verbo de cada tipo. */
 export const kindWords = (s: string) => {
   const c = customKinds.find(k => k.slug === s && k.label)
-  return KIND[s]?.() ?? [c?.label ?? s, c?.plural ?? s, c?.unit ?? '', '', t('Registrar', 'Log')]
+  return (
+    (Object.hasOwn(KIND, s) ? KIND[s]() : null) ?? [
+      c?.label ?? s,
+      c?.plural ?? s,
+      c?.unit ?? '',
+      '',
+      t('Registrar', 'Log'),
+    ]
+  )
 }
 export const kindName = (s: string) => kindWords(s)[0]
 export const kindPlural = (s: string) => kindWords(s)[1]

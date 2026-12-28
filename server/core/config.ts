@@ -3,7 +3,7 @@ import { identity } from './net.ts'
 
 // Ajustes de la instalación, no de la persona. Se cambian en la interfaz; una variable de entorno manda si existe,
 // para quien despliega con archivos. PORT, HOST y DATA_DIR quedan fuera: hacen falta antes de abrir la base.
-const ENV = { contact: 'CONTACT', sourceUrl: 'SOURCE_URL', trustProxy: 'TRUST_PROXY' } as const
+const ENV = { contact: 'CONTACT', sourceUrl: 'SOURCE_URL', trustProxy: 'TRUST_PROXY', publicUrl: 'PUBLIC_URL' } as const
 /** Código del proyecto. La AGPL pide ofrecerlo; quien publique una versión modificada pone aquí la suya desde Ajustes. */
 const REPO = 'https://github.com/OsvaldoA27/voyen'
 export type ConfigKey = keyof typeof ENV
@@ -17,11 +17,16 @@ export function config(db: DB) {
     contact: v('contact'),
     sourceUrl: /^https?:\/\//.test(v('sourceUrl')) ? v('sourceUrl').replace(/\/+$/, '') : REPO,
     trustProxy: v('trustProxy') === '1',
+    /** Dirección con la que otros llegan, si no es la misma con la que lo abres tú. Con ella se arman los enlaces. */
+    publicUrl: /^https?:\/\//.test(v('publicUrl')) ? v('publicUrl').replace(/\/+$/, '') : '',
     /** Los que fija el entorno: la interfaz los muestra, pero no los cambia. */
     locked: KEYS.filter(fixed),
   }
 }
-export function saveConfig(db: DB, c: { contact?: string; sourceUrl?: string; trustProxy?: boolean }) {
+export function saveConfig(
+  db: DB,
+  c: { contact?: string; sourceUrl?: string; trustProxy?: boolean; publicUrl?: string },
+) {
   db.tx(() => {
     for (const k of KEYS) {
       const v = c[k]

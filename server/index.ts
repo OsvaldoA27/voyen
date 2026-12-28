@@ -1,70 +1,60 @@
 import { serve } from '@hono/node-server'
-import { serveStatic } from '@hono/node-server/serve-static'
 import { getConnInfo } from '@hono/node-server/conninfo'
 import type { Context } from 'hono'
-import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { openDb } from './core/db.ts'
-import { createApp } from './app.ts'
+import { createApp, createPublicApp } from './app.ts'
+import { createCloud } from './cloud/cloud.ts'
 import { applyConfig, config } from './core/config.ts'
-import { backup, complete, refreshStale } from './sources/jobs.ts'
-import { syncAll } from './links/index.ts'
-import { dailyNotices } from './library/notices.ts'
-import { page } from './routes/page.ts'
+import { identity } from './core/net.ts'
+import { webRoutes } from './routes/web.ts'
+import { schedule } from './schedule.ts'
 
 // Los datos son personales: solo los lee quien ejecuta Voyen.
 process.umask(0o077)
 const dataDir = process.env.DATA_DIR ?? 'data',
-  port = Number(process.env.PORT ?? 4747)
-const db = openDb(join(dataDir, 'voyen.db'))
-applyConfig(db)
-const app = createApp(db, {
-  dataDir,
-  ip: c =>
-    (config(db).trustProxy && c.req.header('x-forwarded-for')?.split(',').at(-1)?.trim()) ||
-    getConnInfo(c).remote.address ||
-    'local',
-})
+  port = Number(process.env.PORT ?? 4747),
+  hostname = process.env.HOST ?? '127.0.0.1',
+  jobs = process.env.NO_JOBS !== '1',
+  closers: (() => void)[] = []
+const listen = (fetch: (req: Request, env: any) => Response | Promise<Response>, port: number, what: string) => {
+  const s = serve({ fetch, port, hostname }, i => console.log(`${what} en http://localhost:${i.port}`))
+  closers.unshift(() => s.close())
+}
+const ipOf = (proxied: () => boolean) => (c: Context) =>
+  (proxied() && c.req.header('x-forwarded-for')?.split(',').at(-1)?.trim()) || getConnInfo(c).remote.address || 'local'
 
-if (existsSync('dist/index.html')) {
-  app.use('/assets/*', async (c, next) => {
-    await next()
-    if (c.res.ok) c.header('cache-control', 'public, max-age=31536000, immutable')
+if (process.env.CLOUD_HOST) {
+  const cloud = createCloud({
+    root: dataDir,
+    host: process.env.CLOUD_HOST,
+    ip: ipOf(() => process.env.TRUST_PROXY === '1'),
+    max: Number(process.env.CLOUD_MAX) || undefined,
+    quotaMb: Number(process.env.CLOUD_QUOTA_MB) || undefined,
   })
-  const html = (c: Context) => {
-    const u = new URL(c.req.url)
-    // Detrás de un proxy con HTTPS la dirección pública no es la que ve Node.
-    if (c.req.header('x-forwarded-proto') === 'https') u.protocol = 'https:'
-    return c.html(page(db, readFileSync('dist/index.html', 'utf8'), u))
+  identity.contact = process.env.CONTACT ?? ''
+  // Algo a medias en una cuenta que se acaba de cerrar no debe tirar a las demás.
+  process.on('unhandledRejection', e => console.error('Tarea suelta:', e))
+  closers.push(cloud.close)
+  listen(cloud.fetch, port, `Nube de Voyen para ${process.env.CLOUD_HOST}`)
+  if (jobs) schedule(cloud.places)
+} else {
+  const db = openDb(join(dataDir, 'voyen.db'))
+  applyConfig(db)
+  closers.push(() => db.close())
+  const app = createApp(db, { dataDir, ip: ipOf(() => config(db).trustProxy) })
+  webRoutes(app, db)
+  listen(app.fetch, port, 'Voyen')
+  // Un segundo puerto, opcional, que solo sabe enseñar lo que se comparte. Es el que conviene abrir a internet.
+  if (Number(process.env.PUBLIC_PORT)) {
+    const shared = createPublicApp(db, { dataDir })
+    webRoutes(shared, db)
+    listen(shared.fetch, Number(process.env.PUBLIC_PORT), 'Solo lo compartido')
   }
-  // La portada va antes que los archivos: si no, saldría el index.html tal cual, sin su dirección completa.
-  app.get('/', html)
-  app.use(serveStatic({ root: 'dist' }))
-  app.get('*', html)
-}
-const server = serve({ fetch: app.fetch, port, hostname: process.env.HOST ?? '127.0.0.1' }, i =>
-  console.log(`Voyen en http://localhost:${i.port}`),
-)
-
-const tick = async () => {
-  try {
-    backup(db, join(dataDir, 'backups'))
-    await complete(db)
-    await refreshStale(db)
-  } catch (e) {
-    console.error('Tarea diaria:', e)
-  }
-}
-if (process.env.NO_JOBS !== '1') {
-  setTimeout(tick, 60_000).unref()
-  setInterval(tick, 6 * 3600e3).unref()
-  setInterval(() => void dailyNotices(db), 15 * 60e3).unref()
-  setTimeout(() => void syncAll(db, dataDir), 30_000).unref()
-  setInterval(() => void syncAll(db, dataDir), 15 * 60e3).unref()
+  if (jobs) schedule(() => [{ db, dataDir }])
 }
 for (const s of ['SIGINT', 'SIGTERM'] as const)
   process.on(s, () => {
-    server.close()
-    db.close()
+    for (const close of closers) close()
     process.exit(0)
   })

@@ -23,6 +23,7 @@ export function ServerSection({ me }: { me: Me }) {
           act(async () => {
             await api('/server', 'PATCH', {
               contact: d.contact,
+              publicUrl: d.publicUrl,
               sourceUrl: d.sourceUrl,
               ...(d.trustProxy && { trustProxy: d.trustProxy === '1' }),
             })
@@ -34,6 +35,23 @@ export function ServerSection({ me }: { me: Me }) {
           })
         }}
       >
+        <Field label={t('Dirección pública, opcional', 'Public address, optional')}>
+          <input
+            className="input"
+            name="publicUrl"
+            type="url"
+            maxLength={2000}
+            defaultValue={s.publicUrl}
+            disabled={locked('publicUrl')}
+            placeholder="https://voyen.ejemplo.org"
+          />
+        </Field>
+        <p className="muted small">
+          {t(
+            'Con ella se arman los enlaces que compartes. Escríbela si otros llegan por una dirección distinta a la tuya.',
+            'Used to build the links you share. Set it if others reach Voyen at a different address than you do.',
+          )}
+        </p>
         <Field label={t('Contacto para las fuentes de datos, opcional', 'Contact for data sources, optional')}>
           <input
             className="input"

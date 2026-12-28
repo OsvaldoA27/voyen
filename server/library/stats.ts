@@ -3,10 +3,14 @@ import { tzOf } from '../core/config.ts'
 import { localDay } from '../core/text.ts'
 import { taste } from './taste.ts'
 
-export function stats(db: DB, userId: number, year?: number) {
+/** `visible` deja fuera lo oculto: es para lo que otra persona va a leer. */
+export function stats(db: DB, userId: number, year?: number, visible = false) {
   const span = year ? ' and v.day between ? and ?' : '',
     p = year ? [userId, `${year}-01-01`, `${year}-12-31`] : [userId]
-  const q = (sql: string) => db.all(sql.replace('$W', `v.user_id=?${span}`), ...p)
+  const shown = visible
+    ? ' and not exists(select 1 from entries h where h.user_id=v.user_id and h.work_id=v.work_id and h.hidden=1)'
+    : ''
+  const q = (sql: string) => db.all(sql.replace('$W', `v.user_id=?${span}${shown}`), ...p)
   const N =
     'sum(case when v.number is null or v.number_from is null then 1 else max(1, cast(v.number as int)-cast(v.number_from as int)+1) end)'
   const today = localDay(now(), tzOf(db, userId))

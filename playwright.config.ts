@@ -12,6 +12,8 @@ const targets: { name: string; port: number; spec?: string; use?: object }[] = [
   { name: 'share', port: 4794 },
   { name: 'music', port: 4789 },
   { name: 'library', port: 4786 },
+  { name: 'people', port: 4787 },
+  { name: 'cloud', port: 4796 },
   // Los mismos pasos básicos en los otros motores y en teléfonos.
   { name: 'firefox', port: 4793, spec: 'browsers', use: devices['Desktop Firefox'] },
   { name: 'safari', port: 4792, spec: 'browsers', use: devices['Desktop Safari'] },
@@ -40,6 +42,12 @@ export default defineConfig({
     command: 'node --disable-warning=ExperimentalWarning server/index.ts',
     url: `http://127.0.0.1:${port}/api/health`,
     reuseExistingServer: false,
-    env: { PORT: String(port), DATA_DIR: join(process.env.E2E_DIR!, name), NO_JOBS: '1' },
+    env: {
+      PORT: String(port),
+      DATA_DIR: join(process.env.E2E_DIR!, name),
+      NO_JOBS: '1',
+      PUBLIC_PORT: name === 'people' ? '4788' : '',
+      CLOUD_HOST: name === 'cloud' ? `localhost:${port}` : '',
+    },
   })),
 })

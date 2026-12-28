@@ -17,17 +17,23 @@ import {
   parse,
   stars,
   str,
+  urlOf,
 } from './http.ts'
 import { sendFile } from './files.ts'
 import { Item, findItem } from '../sources/jobs.ts'
 import { allKinds } from '../library/kinds.ts'
 import * as L from '../library/lists.ts'
+import { config } from '../core/config.ts'
 import { safeGet } from '../core/net.ts'
 import * as S from '../social/shares.ts'
+import * as P from '../social/profile.ts'
+import * as F from '../social/follow.ts'
 import * as T from '../social/together.ts'
 
 const People = z.array(z.number().int().positive()).min(1).max(20)
 
+const jpeg = (c: Context, b: Buffer) =>
+  c.body(new Uint8Array(b), 200, { 'content-type': 'image/jpeg', 'cache-control': 'private, max-age=3600' })
 /** Lo que cualquiera con el enlace puede ver. Sin sesión, sin buscadores y solo de lectura. */
 export function publicRoutes(app: App, { db, dataDir }: Kit) {
   const code = (c: Context) => {
@@ -36,6 +42,22 @@ export function publicRoutes(app: App, { db, dataDir }: Kit) {
     c.header('x-robots-tag', 'noindex, nofollow')
     return k
   }
+  // La página de una persona. Van antes: "u" no es el código de un enlace.
+  const handle = (c: Context) => {
+    const h = c.req.param('handle') ?? ''
+    if (!P.isIndexed(db, h)) c.header('x-robots-tag', 'noindex, nofollow')
+    return h
+  }
+  app.get('/api/public/u/:handle', c => c.json(P.publicProfile(db, handle(c), c.req.query('full') === '1')))
+  app.get('/api/public/u/:handle/covers/:id', async c =>
+    sendFile(c, await P.profileCover(db, dataDir, handle(c), id(c)), 'private, max-age=3600'),
+  )
+  app.get('/api/public/u/:handle/card.jpg', async c => jpeg(c, await P.profileCard(db, dataDir, handle(c))))
+  app.get('/api/public/u/:handle/feed.xml', c =>
+    c.body(P.profileFeed(db, handle(c), config(db).publicUrl || urlOf(c).origin), 200, {
+      'content-type': 'application/atom+xml; charset=utf-8',
+    }),
+  )
   app.get('/api/public/:code', c => {
     const d = S.shared(db, code(c))
     if (c.req.query('download') === '1') c.header('content-disposition', `attachment; filename="voyen-${d.kind}.json"`)
@@ -44,15 +66,10 @@ export function publicRoutes(app: App, { db, dataDir }: Kit) {
   app.get('/api/public/:code/covers/:id', async c =>
     sendFile(c, await S.sharedCover(db, dataDir, code(c), id(c)), 'private, max-age=3600'),
   )
-  app.get('/api/public/:code/card.jpg', async c =>
-    c.body(new Uint8Array(await S.shareCard(db, dataDir, code(c))), 200, {
-      'content-type': 'image/jpeg',
-      'cache-control': 'private, max-age=3600',
-    }),
-  )
+  app.get('/api/public/:code/card.jpg', async c => jpeg(c, await S.shareCard(db, dataDir, code(c))))
 }
 
-export function socialRoutes(app: App, { db }: Kit) {
+export function socialRoutes(app: App, { db, dataDir }: Kit) {
   // ---------- Listas ----------
   const ListBody = z.object({ name: str(120).min(1), description: str(2000).default('') })
   app.get('/api/lists', c => c.json(L.lists(db, U(c), Number(c.req.query('work')) || undefined)))
@@ -62,7 +79,12 @@ export function socialRoutes(app: App, { db }: Kit) {
   })
   app.get('/api/lists/:id', c => c.json(L.listDetail(db, U(c), id(c))))
   app.patch('/api/lists/:id', async c => {
-    L.editList(db, U(c), id(c), await body(c, z.object({ name: str(120).min(1), description: str(2000) }).partial()))
+    L.editList(
+      db,
+      U(c),
+      id(c),
+      await body(c, z.object({ name: str(120).min(1), description: str(2000), public: z.boolean() }).partial()),
+    )
     return c.json({ ok: true })
   })
   app.delete('/api/lists/:id', c => {
@@ -137,6 +159,35 @@ export function socialRoutes(app: App, { db }: Kit) {
   app.post('/api/shares', adult, async c => c.json(S.createShare(db, U(c), await body(c, S.ShareInput)), 201))
   app.delete('/api/shares/:id', adult, c => {
     S.removeShare(db, U(c), id(c))
+    return c.json({ ok: true })
+  })
+
+  // ---------- Mi página pública y la gente que sigo ----------
+  app.get('/api/me/public', adult, c => c.json(P.myProfile(db, U(c))))
+  app.put('/api/me/public', adult, async c => {
+    P.saveProfile(db, U(c), await body(c, P.ProfileInput))
+    return c.json({ ok: true })
+  })
+  app.get('/api/follows', adult, c => c.json(F.follows(db, U(c))))
+  app.post('/api/follows', adult, async c => {
+    const b = await body(c, z.object({ url: httpUrl })),
+      mine = [urlOf(c).host, config(db).publicUrl && new URL(config(db).publicUrl).host]
+    return c.json({ id: await F.follow(db, U(c), b.url, mine) }, 201)
+  })
+  app.get('/api/follows/news', adult, c => c.json(F.news(db, U(c))))
+  app.post('/api/follows/refresh', adult, async c => {
+    await F.refreshFollows(db, U(c))
+    return c.json({ ok: true })
+  })
+  app.get('/api/follows/:id', adult, c => c.json(F.compare(db, U(c), id(c))))
+  app.get('/api/follows/:id/covers/:work', adult, async c =>
+    c.body(new Uint8Array(await F.followCover(db, dataDir, U(c), id(c), id(c, 'work'))), 200, {
+      'content-type': 'image/webp',
+      'cache-control': 'private, max-age=604800',
+    }),
+  )
+  app.delete('/api/follows/:id', adult, c => {
+    F.unfollow(db, U(c), id(c))
     return c.json({ ok: true })
   })
 

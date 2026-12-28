@@ -1,7 +1,7 @@
 import sharp from 'sharp'
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { type DB, now } from '../core/db.ts'
+import { type DB, now, perDb } from '../core/db.ts'
 import { ensureEntry, saveWork, workBy, type Details } from '../library/works.ts'
 import { resolveLabels, settle } from '../library/events.ts'
 import { type Ctx } from './providers/common.ts'
@@ -71,10 +71,11 @@ export const completeLater = (db: DB, workId: number) => {
   db.run('update works set refreshed_at=? where id=?', INCOMPLETE, workId)
   void complete(db)
 }
-let completing: Promise<void> | null = null
+const completing = perDb((): { now: Promise<void> | null } => ({ now: null }))
 /** Completa lo que se guardó a medias, de una en una. Lo que falle por la red se queda para la siguiente vuelta. */
-export const complete = (db: DB) =>
-  (completing ??= patient
+export function complete(db: DB) {
+  const c = completing(db)
+  return (c.now ??= patient
     .run(true, async () => {
       const tried = new Set<number>()
       for (;;) {
@@ -93,7 +94,8 @@ export const complete = (db: DB) =>
       }
     })
     .catch(() => {})
-    .finally(() => (completing = null)))
+    .finally(() => (c.now = null)))
+}
 
 /** Una obra tal como viaja entre personas: lo justo para reconocerla y volver a pedir el resto a su fuente. */
 export const Item = z.object({
@@ -189,8 +191,8 @@ export const refreshStale = (db: DB, limit = 20) =>
 // ---------- Completar fichas importadas ----------
 
 export type Job = { running: boolean; done: number; total: number; matched: number }
-const jobs = new Map<number, Job>()
-export const jobOf = (userId: number) => jobs.get(userId) ?? null
+const jobs = perDb(() => new Map<number, Job>())
+export const jobOf = (db: DB, userId: number) => jobs(db).get(userId) ?? null
 const LINKABLE = "('movie','tv','anime','manga','novel','book','audiobook','game')"
 export const unlinked = (db: DB, userId: number, since = '') =>
   db.all(
@@ -213,11 +215,11 @@ export const unlinkedList = (db: DB, userId: number) =>
 /** Busca cada ficha sin fuente y solo la enlaza si hay una única coincidencia exacta. */
 export const linkAll = (db: DB, userId: number, since?: string) =>
   patient.run(true, async () => {
-    if (jobs.get(userId)?.running) return
+    if (jobs(db).get(userId)?.running) return
     const list = unlinked(db, userId, since),
       job: Job = { running: true, done: 0, total: list.length, matched: 0 },
       c = ctxFor(db, userId)
-    jobs.set(userId, job)
+    jobs(db).set(userId, job)
     try {
       for (const w of list) {
         try {
@@ -259,23 +261,53 @@ const EXT: Record<string, string> = {
 type Art = 'cover' | 'backdrop'
 sharp.cache(false)
 sharp.concurrency(1)
+/**
+ * Lo que dice el servidor sobre el tipo no basta: un SVG con nombre de PNG se dibujaría, y sus filtros pueden
+ * tardar minutos. Se mira cómo empieza el archivo.
+ */
+export function isPicture(b: Uint8Array) {
+  const h = Buffer.from(b.subarray(0, 12)).toString('latin1')
+  return (
+    h.startsWith('\xff\xd8\xff') ||
+    h.startsWith('\x89PNG\r\n\x1a\n') ||
+    /^GIF8[79]a/.test(h) ||
+    (h.startsWith('RIFF') && h.slice(8) === 'WEBP') ||
+    (h[0] === '\0' && /^ftyp(avif|avis|mif1)$/.test(h.slice(4)))
+  )
+}
+// Convertir ocupa los mismos hilos que comprobar contraseñas y leer archivos: de dos en dos siempre queda lugar.
+let busy = 0
+const waiting: (() => void)[] = []
 /** Las fuentes mandan originales de más de 1 MB. Se guardan al doble de lo que se ve en pantalla, y no más. */
-export const shrink = (body: Uint8Array, art: Art) =>
-  sharp(body, { limitInputPixels: 60e6 })
-    .rotate()
-    .resize({ width: art === 'cover' ? 480 : 1920, withoutEnlargement: true })
-    .webp({ quality: art === 'cover' ? 80 : 72 })
-    .toBuffer()
+export async function shrink(body: Uint8Array, art: Art) {
+  if (!isPicture(body)) throw new AppError(422, 'Eso no es una imagen')
+  if (busy < 2) busy++
+  else await new Promise<void>(ok => waiting.push(ok))
+  try {
+    return await sharp(body, { limitInputPixels: 60e6 })
+      .rotate()
+      .resize({ width: art === 'cover' ? 480 : 1920, withoutEnlargement: true })
+      .webp({ quality: art === 'cover' ? 80 : 72 })
+      .timeout({ seconds: 10 })
+      .toBuffer()
+  } finally {
+    // El turno pasa directo a quien espera; solo se libera si no hay nadie.
+    const next = waiting.shift()
+    if (next) next()
+    else busy--
+  }
+}
 
 /** Guarda una portada que ya se tiene en la mano, sin dirección de dónde volver a bajarla. */
 export async function keepCover(db: DB, dir: string, workId: number, body: Uint8Array) {
   const small = await shrink(body, 'cover')
+  if (!db.get('select 1 from works where id=?', workId)) return
   mkdirSync(dir, { recursive: true })
   writeFileSync(join(dir, `${workId}.webp`), small)
   db.run('update works set cover_file=? where id=?', `${workId}.webp`, workId)
 }
 
-const inflight = new Map<string, Promise<string | null>>()
+const inflight = perDb(() => new Map<string, Promise<string | null>>())
 /** Copia local de la portada o de la imagen ancha de una obra. Se descarga la primera vez que se pide. */
 export function artFile(db: DB, dir: string, workId: number, art: Art): Promise<string | null> {
   const w = db.get(`select ${art}_url url,${art}_file file from works where id=?`, workId),
@@ -284,13 +316,16 @@ export function artFile(db: DB, dir: string, workId: number, art: Art): Promise<
   if (old && (old.endsWith('.webp') || old.includes('-o.'))) return Promise.resolve(old)
   if (!old && !w?.url) return Promise.resolve(null)
   const key = `${art}:${workId}`,
-    cur = inflight.get(key)
+    cur = inflight(db).get(key)
   if (cur) return cur
   const get = async () => {
     const { body, type } = old
       ? { body: readFileSync(old), type: '' }
       : await patient.run(true, () => safeGet(w!.url, { maxBytes: 8e6, accept: /^image\/(jpeg|png|webp|gif|avif)$/ }))
+    if (!isPicture(body)) return null
     const small = await shrink(body, art).catch(() => null)
+    // La obra o la cuenta entera pudieron borrarse mientras bajaba: no debe quedar nada escrito.
+    if (!db.get('select 1 from works where id=?', workId)) return null
     mkdirSync(dir, { recursive: true })
     const ext = small ? '.webp' : `-o.${EXT[type] ?? old!.split('.').pop()}`,
       f = `${workId}${art === 'cover' ? '' : '-ancha'}${ext}`
@@ -301,8 +336,8 @@ export function artFile(db: DB, dir: string, workId: number, art: Art): Promise<
   }
   const p = get()
     .catch(() => null)
-    .finally(() => inflight.delete(key))
-  inflight.set(key, p)
+    .finally(() => inflight(db).delete(key))
+  inflight(db).set(key, p)
   return p
 }
 

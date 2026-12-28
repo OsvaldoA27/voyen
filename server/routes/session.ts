@@ -9,7 +9,7 @@ import { AppError } from '../core/errors.ts'
 import { COOKIE, type Kit, Password, body, str, type App } from './http.ts'
 
 /** Lo que responde sin haber entrado. */
-export function sessionRoutes(app: App, { db, ip, session }: Kit) {
+export function sessionRoutes(app: App, { db, ip, session, cloud }: Kit) {
   const hasUser = () => !!db.get('select 1 from users')
   app.get('/api/health', c => {
     db.get('select 1')
@@ -26,6 +26,7 @@ export function sessionRoutes(app: App, { db, ip, session }: Kit) {
       home: !!s?.home,
       // La AGPL pide ofrecer el código a quien usa por red una versión modificada.
       source: config(db).sourceUrl || null,
+      hosted: !!cloud,
     })
   })
   app.get('/api/credits', c => c.json(Object.values(PROVIDERS).map(p => p.credit)))

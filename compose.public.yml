@@ -1,0 +1,10 @@
+# Un segundo puerto que solo enseña lo que compartes: tu página pública y tus enlaces. Se usa junto con el otro archivo:
+#   docker compose -f compose.yml -f compose.public.yml up -d --build
+# Por aquí no se puede entrar ni llegar a lo privado. Es el que conviene abrir a internet (proxy, túnel o Tailscale Funnel).
+# Escribe su dirección en Ajustes, Servidor, Dirección pública para que tus enlaces salgan con ella.
+services:
+  voyen:
+    environment:
+      PUBLIC_PORT: '4749'
+    ports:
+      - '127.0.0.1:${VOYEN_PUBLIC_PORT:-4749}:4749'

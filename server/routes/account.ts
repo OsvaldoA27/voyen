@@ -56,7 +56,7 @@ export const Settings = z
   })
   .partial()
 
-export function accountRoutes(app: App, { db }: Kit) {
+export function accountRoutes(app: App, { db, cloud }: Kit) {
   app.post('/api/logout', owner, c => {
     auth.closeSession(db, getCookie(c, COOKIE)!)
     deleteCookie(c, COOKIE, { path: '/' })
@@ -91,11 +91,14 @@ export function accountRoutes(app: App, { db }: Kit) {
           ? {
               notifyUrl: (notifyUrl as string) || '',
               calendarKey: (calendarKey as string) || null,
-              server: u.role === 'admin' ? config(db) : null,
+              server: u.role === 'admin' && !cloud ? config(db) : null,
             }
           : null,
       /** Sin nada escuchado, la app no enseña la sección. */
       music: hasMusic(db, U(c)),
+      /** Cuánta gente sigo: sin nadie, la app no enseña la sección. */
+      follows: db.get('select count(*) n from follows where user_id=?', U(c))!.n as number,
+      publicUrl: config(db).publicUrl,
       hasTmdb: !!ctxFor(db, U(c)).tmdbKey,
       kinds: lib.allKinds(db),
       credits: Object.values(PROVIDERS).map(p => p.credit),

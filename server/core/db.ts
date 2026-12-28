@@ -179,6 +179,24 @@ create table pages (
   name text not null, url text not null, primary key (work_id, season, number, name)
 ) without rowid;
 `,
+  // Perfil público, reseñas y a quién se sigue. La reseña es otra cosa que las notas: esas nunca salen (D53).
+  `
+alter table entries add column review text not null default '';
+alter table entries add column review_spoiler integer not null default 0;
+alter table entries add column reviewed_at text;
+alter table entries add column hidden integer not null default 0;
+alter table lists add column public integer not null default 0;
+create table public_profiles (
+  user_id integer primary key references users on delete cascade, handle text not null unique collate nocase,
+  live integer not null default 0, options text not null default '{}'
+);
+create table follows (
+  id integer primary key autoincrement, user_id integer not null references users on delete cascade, url text not null,
+  name text not null, color integer not null default 0, bio text not null default '', data text not null,
+  news text not null default '[]', created_at text not null, checked_at text not null, error text,
+  unique (user_id, url)
+);
+`,
 ]
 
 export type DB = ReturnType<typeof openDb>
@@ -233,3 +251,16 @@ export function openDb(file: string, upTo = MIGRATIONS.length) {
   return db
 }
 export const now = () => new Date().toISOString()
+
+/**
+ * Estado en memoria de una base. En modo nube hay varias en el mismo proceso y sus números se repiten:
+ * el perfil 1 de una no es el perfil 1 de otra.
+ */
+export function perDb<T>(make: () => T) {
+  const all = new WeakMap<DB, T>()
+  return (db: DB) => {
+    let v = all.get(db)
+    if (v === undefined) all.set(db, (v = make()))
+    return v
+  }
+}

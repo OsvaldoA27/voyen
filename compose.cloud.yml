@@ -1,0 +1,55 @@
+# Modo nube: cuentas ajenas entre sí en un mismo servidor, cada una en su subdominio y con su propio archivo de datos.
+#   docker compose -f compose.yml -f compose.cloud.yml up -d --build
+#   docker compose -f compose.yml -f compose.cloud.yml exec voyen node server/cloud/cli.ts invitar
+# En .env: DOMAIN=voyen.ejemplo.org y LISTEN=0.0.0.0. Apunta aquí el dominio y también *.voyen.ejemplo.org.
+# Sin DOMAIN responde en https://localhost, para probarlo. Lee antes docs/06-movil-y-nube.md.
+services:
+  voyen:
+    environment:
+      CLOUD_HOST: ${CLOUD_HOST:-${DOMAIN:-localhost}}
+      TRUST_PROXY: '1'
+    volumes:
+      # Aparte de los datos de una instalación normal.
+      - nube:/data
+  https:
+    image: caddy:2-alpine
+    configs:
+      - source: caddyfile
+        target: /etc/caddy/Caddyfile
+    ports:
+      - '${LISTEN:-127.0.0.1}:${HTTP_PORT:-80}:80'
+      - '${LISTEN:-127.0.0.1}:${HTTPS_PORT:-443}:443'
+    volumes:
+      - caddy-nube:/data
+    depends_on:
+      voyen:
+        condition: service_healthy
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ['no-new-privileges:true']
+    restart: unless-stopped
+configs:
+  caddyfile:
+    # Un certificado por cuenta, y solo si esa cuenta existe: sin la pregunta, cualquiera agotaría el límite de emisión.
+    content: |
+      {
+        on_demand_tls {
+          ask http://voyen:4747/api/cloud/ask
+        }
+      }
+      https:// {
+        tls {
+          on_demand
+        }
+        reverse_proxy voyen:4747
+      }
+      https://localhost, https://*.localhost {
+        tls {
+          on_demand
+          issuer internal
+        }
+        reverse_proxy voyen:4747
+      }
+volumes:
+  nube:
+  caddy-nube:

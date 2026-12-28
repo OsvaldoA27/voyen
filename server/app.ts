@@ -4,6 +4,8 @@ import { compress } from 'hono/compress'
 import type { DB } from './core/db.ts'
 import { bulkRoutes } from './routes/bulk.ts'
 import { linkRoutes, musicRoutes, scrobbleRoutes } from './routes/music.ts'
+import { config } from './core/config.ts'
+import { PROVIDERS } from './sources/providers.ts'
 import { AppError } from './core/errors.ts'
 import { COOKIE, type Env, type Kit } from './routes/http.ts'
 import { profileRoutes, pickerRoutes } from './routes/profiles.ts'
@@ -16,10 +18,10 @@ import { libraryRoutes } from './routes/library.ts'
 import { workRoutes } from './routes/works.ts'
 import { captureRoutes } from './routes/captures.ts'
 import { transferRoutes } from './routes/transfer.ts'
+import { closeRoute, quota } from './routes/cloud.ts'
 import { guard, requireUser } from './routes/guard.ts'
 
-/** Arma la API: qué grupos de rutas hay y en qué orden. Cada grupo vive en `routes/`. */
-export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => string; secureCookie?: boolean }) {
+export function base() {
   const app = new Hono<Env>()
   app.use(compress())
   app.onError((e, c) => {
@@ -28,7 +30,35 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
     return c.json({ error: 'Error interno' }, 500)
   })
   guard(app)
+  return app
+}
+export const nothing = (app: Hono<Env>) =>
+  app.all('/api/*', () => {
+    throw new AppError(404, 'No existe')
+  })
 
+/**
+ * Solo lo que se comparte: páginas públicas y enlaces, de lectura y sin sesión. Es para un puerto que sí da a internet:
+ * lo privado no está escondido detrás de un permiso, ahí no existe.
+ */
+export function createPublicApp(db: DB, { dataDir }: { dataDir: string }) {
+  const app = base()
+  app.get('/api/health', c => c.json({ ok: true, app: 'voyen', api: 1 }))
+  app.get('/api/state', c =>
+    c.json({ setup: false, signedIn: false, home: false, publicOnly: true, source: config(db).sourceUrl }),
+  )
+  app.get('/api/credits', c => c.json(Object.values(PROVIDERS).map(p => p.credit)))
+  publicRoutes(app, { db, dataDir, ip: () => '', session: () => {} })
+  nothing(app)
+  return app
+}
+
+/** Arma la API: qué grupos de rutas hay y en qué orden. Cada grupo vive en `routes/`. */
+export function createApp(
+  db: DB,
+  opts: { dataDir: string; ip?: (c: Context) => string; secureCookie?: boolean; cloud?: Kit['cloud'] },
+) {
+  const app = base()
   const session = (c: Context, s: { token: string; maxAge?: number }) =>
     setCookie(c, COOKIE, s.token, {
       httpOnly: true,
@@ -39,8 +69,9 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
         opts.secureCookie ??
         (c.req.header('x-forwarded-proto') === 'https' || new URL(c.req.url).protocol === 'https:'),
     })
-  const kit: Kit = { db, dataDir: opts.dataDir, ip: c => opts.ip?.(c) ?? 'local', session }
+  const kit: Kit = { db, dataDir: opts.dataDir, ip: c => opts.ip?.(c) ?? 'local', session, cloud: opts.cloud }
 
+  if (opts.cloud) quota(app, opts.cloud)
   // Sin sesión. El orden cuenta: lo que se registre después de `requireUser` la exige.
   sessionRoutes(app, kit)
   hookRoutes(app, kit)
@@ -49,6 +80,7 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
   publicRoutes(app, kit)
 
   requireUser(app, kit)
+  if (opts.cloud) closeRoute(app, kit)
   profileRoutes(app, kit)
   socialRoutes(app, kit)
   musicRoutes(app, kit)
@@ -60,9 +92,6 @@ export function createApp(db: DB, opts: { dataDir: string; ip?: (c: Context) => 
   workRoutes(app, kit)
   captureRoutes(app, kit)
   transferRoutes(app, kit)
-
-  app.all('/api/*', () => {
-    throw new AppError(404, 'No existe')
-  })
+  nothing(app)
   return app
 }

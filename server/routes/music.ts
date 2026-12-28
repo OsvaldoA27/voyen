@@ -43,7 +43,7 @@ export function scrobbleRoutes(app: App, { db }: Kit) {
       ),
       l = b.payload.map(fromListen).filter(x => x !== null)
     if (!l.length) throw new AppError(400, 'Faltan el artista y la canción')
-    if (b.listen_type === 'playing_now') M.setPlaying(uid, l[0])
+    if (b.listen_type === 'playing_now') M.setPlaying(db, uid, l[0])
     else if (M.addListens(db, uid, l, 'app').skipped === l.length) throw new AppError(400, 'Fecha no válida')
     return c.json({ status: 'ok' })
   })
